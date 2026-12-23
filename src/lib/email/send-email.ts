@@ -29,6 +29,8 @@ export const sendEmail: EmailSender = async (message) => {
     body: JSON.stringify({ from, to: message.to, subject: message.subject, html: message.html, text: message.text }),
   });
   if (!res.ok) {
-    throw new Error(`Resend rejected the email (HTTP ${res.status})`);
+    // Resend's error body describes the problem (e.g. unverified domain). It never echoes the API key.
+    const detail = await res.text().catch(() => "");
+    throw new Error(`Resend rejected the email (HTTP ${res.status}): ${detail.slice(0, 300)}`);
   }
 };
