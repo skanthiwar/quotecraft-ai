@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system · QuoteCraft AI (mockup)</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .page { max-width: 1040px; margin: 0 auto; padding: 40px 24px 80px; }
+  h2.sec { font-size: 22px; margin: 48px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .sw div { border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: #fff; }
+  .sw i { display: block; height: 64px; }
+  .sw b { display: block; padding: 8px 10px 0; font-size: 13px; }
+  .sw span { display: block; padding: 0 10px 8px; font-size: 12px; color: var(--ink-3); font-family: ui-monospace, monospace; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .type-row { display: flex; align-items: baseline; gap: 24px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .type-row small { width: 150px; color: var(--ink-3); font-size: 12px; flex: none; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 700px) { .two { grid-template-columns: 1fr; } .type-row { flex-direction: column; gap: 4px; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="t-h1">QuoteCraft AI design system <span class="badge badge-draft">v0.1 proposal</span></h1>
+  <p class="t-small" style="margin-top:4px">Personality: precise, calm, confident. A well-tailored tool. Every value below becomes a design token in code.</p>
+
+  <h2 class="sec">Colour</h2>
+  <div class="sw">
+    <div><i style="background:#0B1020"></i><b>Midnight ink</b><span>#0B1020</span></div>
+    <div><i style="background:#475069"></i><b>Ink 2</b><span>#475069</span></div>
+    <div><i style="background:#4F46E5"></i><b>Indigo (primary)</b><span>#4F46E5</span></div>
+    <div><i style="background:#4338CA"></i><b>Indigo hover</b><span>#4338CA</span></div>
+    <div><i style="background:#7C3AED"></i><b>Violet (AI only)</b><span>#7C3AED</span></div>
+    <div><i style="background:#E0E7FF"></i><b>Lavender</b><span>#E0E7FF</span></div>
+    <div><i style="background:#F7F8FC"></i><b>Background</b><span>#F7F8FC</span></div>
+    <div><i style="background:#E3E6F0"></i><b>Border</b><span>#E3E6F0</span></div>
+    <div><i style="background:#10B981"></i><b>Success</b><span>#10B981</span></div>
+    <div><i style="background:#F59E0B"></i><b>Warning</b><span>#F59E0B</span></div>
+    <div><i style="background:#DC2626"></i><b>Danger</b><span>#DC2626</span></div>
+    <div><i style="background:linear-gradient(135deg,#4F46E5,#7C3AED)"></i><b>AI gradient</b><span>indigo → violet</span></div>
+  </div>
+  <p class="t-small" style="margin-top:12px">Rule: the violet gradient appears only on AI actions, so users learn what is AI. Contrast of every text pair will be verified against WCAG AA before build.</p>
+
+  <h2 class="sec">Typography</h2>
+  <div class="type-row"><small>Display · Jakarta 800 / 56</small><span class="t-display" style="font-size:44px">Quote faster</span></div>
+  <div class="type-row"><small>Page title · 700 / 28</small><span class="t-h1">Quotations</span></div>
+  <div class="type-row"><small>Section · 700 / 20</small><span class="t-h2">Line items</span></div>
+  <div class="type-row"><small>Card title · Inter 600 / 16</small><span class="t-h3">Payment terms</span></div>
+  <div class="type-row"><small>Body · Inter 400 / 14</small><span>The quick brown fox drafts a scope of work.</span></div>
+  <div class="type-row"><small>Label · Inter 600 / 12</small><span class="t-label">Client name</span></div>
+  <div class="type-row"><small>Figures · tabular</small><span class="num" style="font-size:20px;font-weight:600">₹1,84,965.00<br>₹ 8,250.00</span></div>
+
+  <h2 class="sec">Buttons</h2>
+  <div class="row">
+    <button class="btn btn-primary">Primary</button><button class="btn btn-secondary">Secondary</button>
+    <button class="btn btn-ghost">Ghost</button><button class="btn btn-ai">✦ AI action</button>
+    <button class="btn btn-dark">Dark</button><button class="btn btn-primary btn-sm">Small</button>
+  </div>
+
+  <h2 class="sec">Inputs, badges, card</h2>
+  <div class="two">
+    <div class="card card-pad" style="display:grid;gap:12px">
+      <div class="field"><label class="t-label">Client name</label><input class="input" value="Northwind Retail"></div>
+      <div class="field"><label class="t-label">Tax</label><select class="select"><option>GST 18%</option></select></div>
+      <div class="field"><label class="t-label">Notes</label><textarea class="textarea">Hosting not included.</textarea></div>
+    </div>
+    <div class="card card-pad">
+      <h3 class="t-h3" style="margin-bottom:12px">Document statuses</h3>
+      <div class="row"><span class="badge badge-draft">Draft</span><span class="badge badge-sent">Sent</span><span class="badge badge-accepted">Accepted</span><span class="badge badge-rejected">Rejected</span><span class="badge badge-expired">Expired</span></div>
+      <p class="t-small" style="margin-top:12px">"Viewed" is deliberately absent until real view-tracking exists.</p>
+    </div>
+  </div>
+
+  <h2 class="sec">Spacing, radius, motion</h2>
+  <p>8px grid (8, 16, 24, 32, 48). Radii 8 / 12 / 16. Motion 150–250 ms ease-out, state changes only, disabled when the user prefers reduced motion.</p>
+</div>
+</body>
+</html>

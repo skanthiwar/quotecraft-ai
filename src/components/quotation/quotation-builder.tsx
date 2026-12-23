@@ -1,0 +1,320 @@
+"use client";
+
+import { ChevronDown, ChevronUp, Download, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { formatMoney } from "@/lib/money";
+import { computeQuoteForm, type LineForm, type QuoteForm } from "@/lib/quotation/compute-form";
+
+const CURRENCY = "INR";
+
+const inputClass =
+  "h-10 w-full rounded-sm border bg-surface px-3 text-sm placeholder:text-ink-3 hover:border-[#c9cee0]";
+
+function newLine(): LineForm {
+  return { id: crypto.randomUUID(), description: "", quantity: "1", unitPrice: "" };
+}
+
+const initial: QuoteForm = {
+  currency: CURRENCY,
+  lines: [{ id: "line-1", description: "", quantity: "1", unitPrice: "" }],
+  discountKind: "none",
+  discountValue: "",
+  taxKind: "gst_intra",
+  gstRatePercent: "18",
+};
+
+export function QuotationBuilder() {
+  const [clientName, setClientName] = useState("");
+  const [title, setTitle] = useState("");
+  const [form, setForm] = useState<QuoteForm>(initial);
+  const [businessName, setBusinessName] = useState("");
+  const [notes, setNotes] = useState("");
+  const [downloading, setDownloading] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+
+  async function downloadPdf() {
+    setDownloading(true);
+    setPdfError(null);
+    try {
+      const res = await fetch("/api/quotations/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ businessName, clientName, title, notes, form }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? "Could not generate the PDF");
+      }
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = res.headers.get("Content-Disposition")?.match(/filename="(.+)"/)?.[1] ?? "quotation.pdf";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setPdfError(e instanceof Error ? e.message : "Could not generate the PDF");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  // Live preview only. The server will recompute and validate every figure
+  // again before anything is saved or turned into a PDF.
+  const outcome = useMemo(() => computeQuoteForm(form), [form]);
+  const lineAmounts = new Map(outcome.ok ? outcome.result.lines.map((l) => [l.id, l.amount]) : []);
+  const errors = outcome.ok ? null : outcome.errors;
+
+  const patch = (p: Partial<QuoteForm>) => setForm((f) => ({ ...f, ...p }));
+  const patchLine = (id: string, p: Partial<LineForm>) =>
+    setForm((f) => ({ ...f, lines: f.lines.map((l) => (l.id === id ? { ...l, ...p } : l)) }));
+  const removeLine = (id: string) =>
+    setForm((f) => ({ ...f, lines: f.lines.length > 1 ? f.lines.filter((l) => l.id !== id) : f.lines }));
+  const moveLine = (index: number, dir: -1 | 1) =>
+    setForm((f) => {
+      const to = index + dir;
+      if (to < 0 || to >= f.lines.length) return f;
+      const lines = [...f.lines];
+      [lines[index], lines[to]] = [lines[to], lines[index]];
+      return { ...f, lines };
+    });
+
+  const money = (v: bigint) => formatMoney(v, CURRENCY);
+
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-6">
+        {/* Details */}
+        <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
+          <h2 className="text-lg font-bold">Details</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-1.5 text-xs font-semibold text-ink-2 sm:col-span-2">
+              Your business name
+              <input
+                className={`${inputClass} border-border font-normal`}
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+                placeholder="e.g. Arista Digital"
+              />
+            </label>
+            <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
+              Client name
+              <input
+                className={`${inputClass} border-border font-normal`}
+                value={clientName}
+                onChange={(e) => setClientName(e.target.value)}
+                placeholder="e.g. Northwind Retail Pvt. Ltd."
+              />
+            </label>
+            <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
+              Project title
+              <input
+                className={`${inputClass} border-border font-normal`}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. E-commerce redesign"
+              />
+            </label>
+          </div>
+        </section>
+
+        {/* Line items */}
+        <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
+          <h2 className="text-lg font-bold">Line items</h2>
+          <div className="mt-4 grid gap-3">
+            {form.lines.map((line, i) => {
+              const e = errors?.lines[line.id];
+              return (
+                <div key={line.id} className="rounded-md border border-border p-3">
+                  <div className="grid gap-3 sm:grid-cols-[1fr_88px_140px_130px_auto] sm:items-start">
+                    <label className="grid gap-1 text-xs font-semibold text-ink-2 sm:col-span-1">
+                      Description
+                      <input
+                        className={`${inputClass} border-border font-normal`}
+                        value={line.description}
+                        onChange={(ev) => patchLine(line.id, { description: ev.target.value })}
+                        placeholder="Service or deliverable"
+                      />
+                    </label>
+                    <label className="grid gap-1 text-xs font-semibold text-ink-2">
+                      Qty
+                      <input
+                        inputMode="decimal"
+                        className={`${inputClass} num font-normal ${e?.quantity ? "border-danger" : "border-border"}`}
+                        value={line.quantity}
+                        onChange={(ev) => patchLine(line.id, { quantity: ev.target.value })}
+                        aria-invalid={!!e?.quantity}
+                      />
+                    </label>
+                    <label className="grid gap-1 text-xs font-semibold text-ink-2">
+                      Rate (₹)
+                      <input
+                        inputMode="decimal"
+                        className={`${inputClass} num font-normal ${e?.unitPrice ? "border-danger" : "border-border"}`}
+                        value={line.unitPrice}
+                        onChange={(ev) => patchLine(line.id, { unitPrice: ev.target.value })}
+                        placeholder="0.00"
+                        aria-invalid={!!e?.unitPrice}
+                      />
+                    </label>
+                    <div className="grid gap-1 text-xs font-semibold text-ink-2">
+                      Amount
+                      <div className="num flex h-10 items-center justify-end text-sm font-semibold text-ink">
+                        {lineAmounts.has(line.id) ? money(lineAmounts.get(line.id)!) : "–"}
+                      </div>
+                    </div>
+                    <div className="flex items-end gap-1 sm:pt-[18px]">
+                      <Button size="sm" variant="ghost" aria-label="Move line up" disabled={i === 0} onClick={() => moveLine(i, -1)}>
+                        <ChevronUp className="size-4" aria-hidden />
+                      </Button>
+                      <Button size="sm" variant="ghost" aria-label="Move line down" disabled={i === form.lines.length - 1} onClick={() => moveLine(i, 1)}>
+                        <ChevronDown className="size-4" aria-hidden />
+                      </Button>
+                      <Button size="sm" variant="ghost" aria-label="Remove line" disabled={form.lines.length === 1} onClick={() => removeLine(line.id)}>
+                        <Trash2 className="size-4" aria-hidden />
+                      </Button>
+                    </div>
+                  </div>
+                  {(e?.quantity || e?.unitPrice) && (
+                    <p role="alert" className="mt-2 text-xs text-danger-ink">
+                      {e.quantity ?? e.unitPrice}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <Button variant="ghost" size="sm" className="mt-3" onClick={() => patch({ lines: [...form.lines, newLine()] })}>
+            <Plus className="size-4" aria-hidden /> Add line item
+          </Button>
+        </section>
+
+        <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
+          <h2 className="text-lg font-bold">Notes</h2>
+          <label className="mt-4 grid gap-1.5 text-xs font-semibold text-ink-2">
+            Shown at the bottom of the PDF (optional)
+            <textarea
+              className="min-h-24 w-full rounded-sm border border-border bg-surface px-3 py-2.5 text-sm font-normal placeholder:text-ink-3"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              maxLength={2000}
+              placeholder="e.g. Payment terms, what is not included, validity…"
+            />
+          </label>
+        </section>
+      </div>
+
+      {/* Settings + totals */}
+      <aside className="grid gap-6 lg:sticky lg:top-24">
+        <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
+          <h2 className="text-lg font-bold">Discount &amp; tax</h2>
+          <div className="mt-4 grid gap-4">
+            <div className="grid grid-cols-[1fr_110px] gap-2">
+              <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
+                Discount
+                <select
+                  className={`${inputClass} border-border font-normal`}
+                  value={form.discountKind}
+                  onChange={(e) => patch({ discountKind: e.target.value as QuoteForm["discountKind"] })}
+                >
+                  <option value="none">None</option>
+                  <option value="percent">Percent (%)</option>
+                  <option value="fixed">Fixed amount (₹)</option>
+                </select>
+              </label>
+              <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
+                Value
+                <input
+                  inputMode="decimal"
+                  disabled={form.discountKind === "none"}
+                  className={`${inputClass} num border-border font-normal disabled:opacity-50`}
+                  value={form.discountValue}
+                  onChange={(e) => patch({ discountValue: e.target.value })}
+                />
+              </label>
+            </div>
+            {errors?.discount && <p role="alert" className="text-xs text-danger-ink">{errors.discount}</p>}
+
+            <div className="grid grid-cols-[1fr_110px] gap-2">
+              <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
+                Tax
+                <select
+                  className={`${inputClass} border-border font-normal`}
+                  value={form.taxKind}
+                  onChange={(e) => patch({ taxKind: e.target.value as QuoteForm["taxKind"] })}
+                >
+                  <option value="gst_intra">GST: same state (CGST + SGST)</option>
+                  <option value="gst_inter">GST: other state (IGST)</option>
+                  <option value="none">No tax</option>
+                </select>
+              </label>
+              <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
+                Rate (%)
+                <select
+                  disabled={form.taxKind === "none"}
+                  className={`${inputClass} border-border font-normal disabled:opacity-50`}
+                  value={form.gstRatePercent}
+                  onChange={(e) => patch({ gstRatePercent: e.target.value })}
+                >
+                  {["5", "12", "18", "28"].map((r) => (
+                    <option key={r} value={r}>{r}%</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-lg border border-border bg-surface p-5 shadow-sm" aria-live="polite">
+          <h2 className="text-lg font-bold">Summary</h2>
+          {outcome.ok ? (
+            <>
+              <dl className="num mt-4 grid gap-2 text-sm">
+                <Row label="Subtotal" value={money(outcome.result.subtotal)} />
+                {outcome.result.discount > 0n && (
+                  <Row label="Discount" value={`−${money(outcome.result.discount)}`} />
+                )}
+                <Row label="Taxable amount" value={money(outcome.result.taxable)} />
+                {outcome.result.taxLines.map((t) => (
+                  <Row key={t.label} label={t.label} value={money(t.amount)} />
+                ))}
+              </dl>
+              <div className="num mt-3 flex items-baseline justify-between border-t-2 border-ink pt-3 font-display text-xl font-bold">
+                <span>Total</span>
+                <span>{money(outcome.result.total)}</span>
+              </div>
+              <p className="mt-3 inline-flex items-center gap-1.5 rounded-sm bg-success-bg px-2 py-1 text-[11px] font-semibold text-success-ink">
+                <ShieldCheck className="size-3.5" aria-hidden /> Preview. Re-verified by the server on save
+              </p>
+              <Button
+                className="mt-4 w-full justify-center"
+                disabled={downloading || !businessName.trim() || !clientName.trim()}
+                onClick={downloadPdf}
+              >
+                <Download className="size-4" aria-hidden />
+                {downloading ? "Generating…" : "Download PDF"}
+              </Button>
+              {(!businessName.trim() || !clientName.trim()) && (
+                <p className="mt-2 text-xs text-ink-3">Add your business and client name to enable the PDF.</p>
+              )}
+              {pdfError && <p role="alert" className="mt-2 text-xs text-danger-ink">{pdfError}</p>}
+            </>
+          ) : (
+            <p role="alert" className="mt-4 text-sm text-danger-ink">
+              {errors?.general ?? "Fix the highlighted fields to see totals."}
+            </p>
+          )}
+        </section>
+      </aside>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between text-ink-2">
+      <dt>{label}</dt>
+      <dd className="text-ink">{value}</dd>
+    </div>
+  );
+}

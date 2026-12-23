@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · QuoteCraft AI (mockup)</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat .v { font: 700 28px var(--font-display); letter-spacing: -0.02em; margin-top: 6px; }
+  .stat .d { font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+  .stat.hero { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .stat.hero .t-label, .stat.hero .d { color: #AEB5CC; }
+  .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  .card-h { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px; border-bottom: 1px solid var(--border); }
+  .activity { list-style: none; padding: 8px 20px 16px; display: grid; gap: 14px; }
+  .activity li { display: flex; gap: 12px; font-size: 13px; color: var(--ink-2); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--indigo); margin-top: 6px; flex: none; }
+  .dot.g { background: var(--success); } .dot.r { background: var(--danger); }
+  .banner { background: var(--warning-bg); color: var(--warning-ink); padding: 8px 14px; border-radius: var(--r-sm); font-size: 12px; margin-bottom: 20px; }
+  .bars { display: flex; align-items: flex-end; gap: 10px; height: 120px; padding: 8px 20px 20px; }
+  .bars i { flex: 1; background: var(--lavender); border-radius: 6px 6px 0 0; }
+  .bars i:last-child { background: var(--ai-gradient); }
+  @media (max-width: 1000px) { .stats { grid-template-columns: repeat(2, 1fr); } .grid-2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">Q</span> QuoteCraft</div>
+    <a class="nav-item active" href="dashboard.html"><span class="ico">▦</span><span class="label">Overview</span></a>
+    <a class="nav-item" href="#"><span class="ico">✎</span><span class="label">Proposals</span></a>
+    <a class="nav-item" href="quotation-editor.html"><span class="ico">₹</span><span class="label">Quotations</span></a>
+    <a class="nav-item" href="#"><span class="ico">☺</span><span class="label">Clients</span></a>
+    <a class="nav-item" href="#"><span class="ico">❏</span><span class="label">Templates</span></a>
+    <a class="nav-item" href="#"><span class="ico">⚙</span><span class="label">Settings</span></a>
+    <div class="nav-spacer"></div>
+    <div class="plan-card">
+      <strong style="color:#fff">Starter plan</strong>
+      <div class="meter"><i style="width:38%"></i></div>
+      38 of 100 AI credits used
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <input class="input search" placeholder="Search documents or clients…" aria-label="Search">
+      <span style="flex:1"></span>
+      <button class="btn btn-primary btn-sm">+ New</button>
+      <div class="avatar">SK</div>
+    </header>
+
+    <main class="content">
+      <div class="banner">Mockup with sample data. The real dashboard will show only figures calculated from the database.</div>
+      <div class="page-head">
+        <div><h1 class="t-h1">Good morning, Swapnil</h1><p class="t-small">Here is where your quotes stand.</p></div>
+        <div style="display:flex;gap:8px"><button class="btn btn-secondary">New quotation</button><button class="btn btn-ai">✦ Generate proposal</button></div>
+      </div>
+
+      <section class="stats" aria-label="Key figures">
+        <div class="card card-pad stat hero"><div class="t-label">Total quoted value</div><div class="v num">₹42,86,500</div><div class="d">Across 61 quotations</div></div>
+        <div class="card card-pad stat"><div class="t-label">Proposals</div><div class="v num">24</div><div class="d">7 drafts</div></div>
+        <div class="card card-pad stat"><div class="t-label">Accepted</div><div class="v num">11</div><div class="d">3 rejected</div></div>
+        <div class="card card-pad stat"><div class="t-label">Conversion</div><div class="v num">46%</div><div class="d">Accepted ÷ sent</div></div>
+      </section>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-h"><h2 class="t-h3">Recent documents</h2><a class="btn btn-ghost btn-sm" href="#">View all</a></div>
+          <table>
+            <thead><tr><th>Document</th><th>Client</th><th>Status</th><th class="right">Amount</th></tr></thead>
+            <tbody>
+              <tr><td><strong>QT-2026-0042</strong><div class="t-small">E-commerce redesign</div></td><td>Northwind Retail</td><td><span class="badge badge-sent">Sent</span></td><td class="right num">₹1,84,965</td></tr>
+              <tr><td><strong>PR-2026-0018</strong><div class="t-small">SEO retainer proposal</div></td><td>Greenleaf Foods</td><td><span class="badge badge-draft">Draft</span></td><td class="right num">₹96,000</td></tr>
+              <tr><td><strong>QT-2026-0041</strong><div class="t-small">Mobile app MVP</div></td><td>Zenith Labs</td><td><span class="badge badge-accepted">Accepted</span></td><td class="right num">₹6,20,000</td></tr>
+              <tr><td><strong>QT-2026-0040</strong><div class="t-small">Brand identity</div></td><td>Kaveri Studio</td><td><span class="badge badge-rejected">Rejected</span></td><td class="right num">₹54,500</td></tr>
+              <tr><td><strong>QT-2026-0039</strong><div class="t-small">WordPress maintenance</div></td><td>Orbit Clinics</td><td><span class="badge badge-expired">Expired</span></td><td class="right num">₹18,000</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <div style="display:grid;gap:16px;align-content:start">
+          <section class="card">
+            <div class="card-h"><h2 class="t-h3">Quoted value, last 6 months</h2></div>
+            <div class="bars" role="img" aria-label="Bar chart of quoted value by month"><i style="height:35%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:70%"></i><i style="height:61%"></i><i style="height:92%"></i></div>
+          </section>
+          <section class="card">
+            <div class="card-h"><h2 class="t-h3">Recent activity</h2></div>
+            <ul class="activity">
+              <li><span class="dot g"></span>Zenith Labs quotation marked Accepted · 2h ago</li>
+              <li><span class="dot"></span>QT-2026-0042 marked as Sent · yesterday</li>
+              <li><span class="dot"></span>AI drafted PR-2026-0018 · yesterday</li>
+              <li><span class="dot r"></span>Kaveri Studio quotation marked Rejected · 3 days ago</li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

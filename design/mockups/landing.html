@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuoteCraft AI · landing (mockup)</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body { background: #fff; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  nav.site { display: flex; align-items: center; gap: 28px; height: 72px; }
+  nav.site .logo { color: var(--ink); padding: 0; }
+  nav.site a.l { color: var(--ink-2); font-weight: 500; }
+  .hero { background: radial-gradient(900px 400px at 80% -10%, #E0E7FF 0%, transparent 60%), linear-gradient(180deg, #F7F8FC, #fff); padding: 56px 0 72px; }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; }
+  .eyebrow { display: inline-flex; gap: 8px; align-items: center; background: var(--lavender); color: var(--indigo-hover); font-weight: 600; font-size: 12px; padding: 6px 12px; border-radius: 99px; margin-bottom: 20px; }
+  .grad { background: var(--ai-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 18px; color: var(--ink-2); margin: 20px 0 28px; max-width: 480px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .proof { display: flex; gap: 20px; margin-top: 28px; color: var(--ink-3); font-size: 13px; flex-wrap: wrap; }
+  .proof span::before { content: '✓ '; color: var(--success); font-weight: 700; }
+  .doc-card { background: #fff; border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); padding: 28px; transform: rotate(1.2deg); font-size: 12px; }
+  .doc-card .top { display: flex; justify-content: space-between; border-bottom: 2px solid var(--ink); padding-bottom: 12px; margin-bottom: 14px; }
+  .doc-card .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .doc-card .tot { display: flex; justify-content: space-between; font: 700 16px var(--font-display); padding-top: 12px; }
+  .chip { position: absolute; right: -8px; top: -14px; background: var(--ai-gradient); color: #fff; font-weight: 600; padding: 6px 12px; border-radius: 99px; font-size: 12px; box-shadow: var(--shadow-md); }
+  section.s { padding: 72px 0; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 32px; }
+  .step .n { width: 32px; height: 32px; border-radius: 10px; background: var(--ink); color: #fff; display: grid; place-items: center; font: 700 14px var(--font-display); margin-bottom: 14px; }
+  .feat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 32px; }
+  .band { background: var(--ink); color: #fff; border-radius: 24px; padding: 56px; text-align: center; }
+  .band p { color: #AEB5CC; margin: 12px 0 24px; }
+  footer { padding: 32px 0; color: var(--ink-3); font-size: 13px; }
+  @media (max-width: 900px) { .hero-grid, .steps, .feat { grid-template-columns: 1fr; } nav.site a.l { display: none; } .band { padding: 36px 20px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="site">
+    <a class="logo" href="#"><span class="logo-mark">Q</span> QuoteCraft AI</a>
+    <span style="flex:1"></span>
+    <a class="l" href="#how">How it works</a><a class="l" href="#features">Features</a><a class="l" href="#">Pricing</a>
+    <a class="btn btn-secondary btn-sm" href="#">Log in</a>
+    <a class="btn btn-primary btn-sm" href="#">Start free</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">✦ Built for Indian freelancers &amp; agencies</span>
+      <h1 class="t-display">Client brief in.<br><span class="grad">GST-ready quote</span> out.</h1>
+      <p class="lead">Paste what your client asked for. QuoteCraft AI drafts the scope and line items. Your numbers are calculated exactly, and your PDF looks like your brand.</p>
+      <div class="cta"><a class="btn btn-primary btn-lg" href="#">Create your first quote</a><a class="btn btn-secondary btn-lg" href="#how">See how it works</a></div>
+      <div class="proof"><span>INR &amp; GST built in</span><span>Exact totals, never AI-guessed</span><span>No card to start</span></div>
+    </div>
+    <div style="position:relative">
+      <span class="chip">✦ Drafted in 40 seconds</span>
+      <div class="doc-card">
+        <div class="top"><strong style="font:800 15px var(--font-display)">Arista Digital</strong><span class="num"><strong style="color:var(--indigo)">QUOTATION</strong> · QT-2026-0042</span></div>
+        <div class="row"><span>UI/UX design (5 pages)</span><span class="num">₹45,000.00</span></div>
+        <div class="row"><span>Frontend development</span><span class="num">₹80,000.00</span></div>
+        <div class="row"><span>CMS &amp; payment integration</span><span class="num">₹25,000.00</span></div>
+        <div class="row"><span>Maintenance × 3 months</span><span class="num">₹15,000.00</span></div>
+        <div class="row"><span>Discount (5%)</span><span class="num">−₹8,250.00</span></div>
+        <div class="row"><span>GST 18%</span><span class="num">₹28,215.00</span></div>
+        <div class="tot num"><span>Total</span><span>₹1,84,965.00</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="s" id="how"><div class="wrap">
+  <h2 class="t-h1">From messy brief to sent quote in three steps</h2>
+  <div class="steps">
+    <div class="card card-pad step"><div class="n">1</div><h3 class="t-h3">Paste the brief</h3><p class="t-small" style="font-size:14px;margin-top:6px">A WhatsApp message, an email or call notes. We pull out the requirements and flag what is missing.</p></div>
+    <div class="card card-pad step"><div class="n">2</div><h3 class="t-h3">Review and edit</h3><p class="t-small" style="font-size:14px;margin-top:6px">AI drafts scope and line items. You set the prices and adjust anything. Totals and GST are computed for you.</p></div>
+    <div class="card card-pad step"><div class="n">3</div><h3 class="t-h3">Send a polished PDF</h3><p class="t-small" style="font-size:14px;margin-top:6px">Your logo, your terms, consistent pages. Download and send in seconds.</p></div>
+  </div>
+</div></section>
+
+<section class="s" id="features" style="background:var(--bg)"><div class="wrap">
+  <h2 class="t-h1">Made for how you actually work</h2>
+  <div class="feat">
+    <div class="card card-pad"><h3 class="t-h3">GST and multi-currency</h3><p class="t-small" style="font-size:14px;margin-top:6px">CGST/SGST/IGST, GSTIN, lakh-crore formatting. Also works with other currencies and no-tax quotes.</p></div>
+    <div class="card card-pad"><h3 class="t-h3">Totals you can trust</h3><p class="t-small" style="font-size:14px;margin-top:6px">AI writes words. A tested calculation engine handles every rupee.</p></div>
+    <div class="card card-pad"><h3 class="t-h3">Clients and history</h3><p class="t-small" style="font-size:14px;margin-top:6px">Every proposal and quote per client, ready to duplicate for the next job.</p></div>
+  </div>
+</div></section>
+
+<section class="s"><div class="wrap"><div class="band">
+  <h2 class="t-h1" style="font-size:36px">Spend your time on the work, not the paperwork</h2>
+  <p>Free during private beta. Early users help shape the product.</p>
+  <a class="btn btn-primary btn-lg" href="#">Join the beta</a>
+</div></div></section>
+
+<footer><div class="wrap">© 2026 QuoteCraft AI · Privacy · Terms · AI-generated text should be reviewed before sending to clients.</div></footer>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quotation editor · QuoteCraft AI (mockup)</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body { background: var(--bg); }
+  .ed-top { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+  .ed-top .title { font: 700 16px var(--font-display); }
+  .ed { display: grid; grid-template-columns: 220px minmax(0, 1fr) 320px; gap: 20px; padding: 20px; max-width: 1500px; margin: 0 auto; align-items: start; }
+  .rail, .panel { position: sticky; top: 80px; display: grid; gap: 16px; }
+  .sec-list { list-style: none; padding: 8px; display: grid; gap: 2px; }
+  .sec-list li { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: var(--r-sm); color: var(--ink-2); cursor: grab; }
+  .sec-list li:hover { background: var(--lavender-soft); }
+  .sec-list li.on { background: var(--lavender); color: var(--indigo-hover); font-weight: 600; }
+  .grip { color: var(--ink-3); font-size: 11px; letter-spacing: -2px; }
+
+  /* The document "paper" */
+  .paper { background: #fff; border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-md); padding: 56px 56px 40px; min-height: 900px; }
+  .doc-head { display: flex; justify-content: space-between; gap: 24px; border-bottom: 2px solid var(--ink); padding-bottom: 24px; }
+  .doc-logo { display: flex; align-items: center; gap: 10px; font: 800 20px var(--font-display); }
+  .doc-logo .m { width: 36px; height: 36px; border-radius: 10px; background: var(--ink); color: #fff; display: grid; place-items: center; }
+  .doc-meta { text-align: right; font-size: 12px; color: var(--ink-2); }
+  .doc-meta h2 { font-size: 26px; color: var(--indigo); margin-bottom: 4px; }
+  .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 24px 0; font-size: 13px; }
+  .parties h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin-bottom: 6px; }
+  .editable { border-radius: 6px; outline: 1px dashed transparent; padding: 2px 4px; margin: -2px -4px; }
+  .editable:hover { outline-color: var(--indigo); background: var(--lavender-soft); }
+  .items th { font-size: 11px; background: var(--bg); padding: 10px 12px; }
+  .items td { padding: 12px; font-size: 13px; vertical-align: top; }
+  .items .d { color: var(--ink-3); font-size: 12px; margin-top: 2px; }
+  .items tbody tr:hover { background: var(--lavender-soft); }
+  .row-tools { color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+  .totals { margin-left: auto; width: 320px; margin-top: 16px; font-size: 13px; }
+  .totals div { display: flex; justify-content: space-between; padding: 6px 0; color: var(--ink-2); }
+  .totals .grand { border-top: 2px solid var(--ink); margin-top: 6px; padding-top: 12px; font: 700 18px var(--font-display); color: var(--ink); }
+  .terms { margin-top: 32px; font-size: 12px; color: var(--ink-2); display: grid; gap: 6px; }
+  .terms h4 { color: var(--ink); font-size: 13px; }
+  .doc-foot { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-3); }
+
+  .ai-box { padding: 16px; background: linear-gradient(180deg, #F3F1FF, #fff); border: 1px solid #DAD5FF; border-radius: var(--r-md); }
+  .ai-box h3 { display: flex; gap: 8px; align-items: center; }
+  .ai-note { font-size: 11px; color: var(--ink-3); margin-top: 10px; }
+  .sum { display: grid; gap: 8px; font-size: 13px; }
+  .sum div { display: flex; justify-content: space-between; }
+  .lock { font-size: 11px; color: var(--success-ink); background: var(--success-bg); padding: 4px 8px; border-radius: 6px; display: inline-block; margin-top: 10px; }
+  @media (max-width: 1150px) { .ed { grid-template-columns: 1fr; } .rail, .panel { position: static; } .paper { padding: 28px 20px; } .totals { width: 100%; } .parties { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="ed-top">
+  <a class="btn btn-ghost btn-sm" href="dashboard.html">← Back</a>
+  <span class="title">QT-2026-0042</span>
+  <span class="badge badge-draft">Draft</span>
+  <span class="t-small">Saved 12 seconds ago</span>
+  <span style="flex:1"></span>
+  <button class="btn btn-ghost btn-sm">Revisions (4)</button>
+  <button class="btn btn-secondary btn-sm">Preview</button>
+  <button class="btn btn-primary btn-sm">Download PDF</button>
+</div>
+
+<div class="ed">
+  <!-- Left: sections -->
+  <aside class="rail">
+    <section class="card">
+      <ul class="sec-list" aria-label="Sections">
+        <li class="on"><span class="grip">⋮⋮</span>Details</li>
+        <li><span class="grip">⋮⋮</span>Line items</li>
+        <li><span class="grip">⋮⋮</span>Terms &amp; notes</li>
+        <li><span class="grip">⋮⋮</span>Payment</li>
+      </ul>
+    </section>
+    <button class="btn btn-secondary btn-sm">+ Add section</button>
+  </aside>
+
+  <!-- Centre: the document -->
+  <main>
+    <article class="paper" aria-label="Quotation document">
+      <div class="doc-head">
+        <div class="doc-logo"><span class="m">A</span> Arista Digital</div>
+        <div class="doc-meta">
+          <h2>Quotation</h2>
+          <div class="num"><strong>QT-2026-0042</strong></div>
+          <div>Issued 23 Dec 2026 · Valid until 22 Jan 2027</div>
+        </div>
+      </div>
+
+      <div class="parties">
+        <div><h4>From</h4><strong>Arista Digital</strong><br>12 MG Road, Pune 411001, India<br>GSTIN 27ABCDE1234F1Z5</div>
+        <div><h4>Bill to</h4><strong class="editable">Northwind Retail Pvt. Ltd.</strong><br>Attn: Priya Menon<br>Mumbai, Maharashtra, India</div>
+      </div>
+
+      <h3 class="t-h3" style="margin-bottom:8px"><span class="editable">E-commerce redesign and build</span></h3>
+      <table class="items">
+        <thead><tr><th>Description</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">Amount</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><span class="editable">UI/UX design (5 key pages)</span><div class="d">Wireframes, visual design, 2 revision rounds</div></td><td class="right num">1</td><td class="right num">₹45,000.00</td><td class="right num">₹45,000.00</td><td class="row-tools">⋮⋮ ✕</td></tr>
+          <tr><td><span class="editable">Frontend development</span><div class="d">Responsive build, cross-browser tested</div></td><td class="right num">1</td><td class="right num">₹80,000.00</td><td class="right num">₹80,000.00</td><td class="row-tools">⋮⋮ ✕</td></tr>
+          <tr><td><span class="editable">CMS and payment integration</span><div class="d">Product catalogue, checkout, order emails</div></td><td class="right num">1</td><td class="right num">₹25,000.00</td><td class="right num">₹25,000.00</td><td class="row-tools">⋮⋮ ✕</td></tr>
+          <tr><td><span class="editable">Maintenance (monthly)</span><div class="d">Updates, backups, minor fixes</div></td><td class="right num">3</td><td class="right num">₹5,000.00</td><td class="right num">₹15,000.00</td><td class="row-tools">⋮⋮ ✕</td></tr>
+        </tbody>
+      </table>
+      <button class="btn btn-ghost btn-sm" style="margin-top:8px">+ Add line item</button>
+
+      <div class="totals num">
+        <div><span>Subtotal</span><span>₹1,65,000.00</span></div>
+        <div><span>Discount (5%)</span><span>−₹8,250.00</span></div>
+        <div><span>Taxable amount</span><span>₹1,56,750.00</span></div>
+        <div><span>CGST (9%)</span><span>₹14,107.50</span></div>
+        <div><span>SGST (9%)</span><span>₹14,107.50</span></div>
+        <div class="grand"><span>Total</span><span>₹1,84,965.00</span></div>
+      </div>
+
+      <div class="terms">
+        <h4>Payment terms</h4>
+        <p class="editable">50% advance on acceptance, 30% on design approval, 20% on delivery. Payments by bank transfer or UPI within 7 days of invoice.</p>
+        <h4>Notes</h4>
+        <p class="editable">Hosting and third-party licence costs are not included.</p>
+      </div>
+      <div class="doc-foot"><span>Arista Digital · hello@aristadigital.example</span><span>Page 1 of 1</span></div>
+    </article>
+  </main>
+
+  <!-- Right: AI + settings + totals -->
+  <aside class="panel">
+    <section class="ai-box">
+      <h3 class="t-h3"><span style="background:var(--ai-gradient);color:#fff;border-radius:6px;padding:0 6px">✦</span> AI assistant</h3>
+      <div class="field" style="margin-top:12px">
+        <label class="t-label" for="brief">Paste a client brief</label>
+        <textarea class="textarea" id="brief" placeholder="e.g. Client wants a Shopify-style store with 200 products, payment gateway and 3 months support…"></textarea>
+      </div>
+      <div style="display:grid;gap:8px;margin-top:12px">
+        <button class="btn btn-ai">✦ Suggest line items</button>
+        <button class="btn btn-secondary btn-sm">Improve descriptions</button>
+        <button class="btn btn-secondary btn-sm">Add assumptions &amp; exclusions</button>
+      </div>
+      <p class="ai-note">AI suggests wording and structure only. It never sets prices or totals. Review all commercial wording before sending.</p>
+    </section>
+
+    <section class="card card-pad">
+      <h3 class="t-h3" style="margin-bottom:12px">Settings</h3>
+      <div style="display:grid;gap:12px">
+        <div class="field"><label class="t-label">Currency</label><select class="select"><option>INR (₹)</option></select></div>
+        <div class="field"><label class="t-label">Tax</label><select class="select"><option>GST 18% (CGST + SGST)</option></select></div>
+        <div class="field"><label class="t-label">Discount</label><input class="input num" value="5%"></div>
+      </div>
+    </section>
+
+    <section class="card card-pad">
+      <h3 class="t-h3" style="margin-bottom:12px">Summary</h3>
+      <div class="sum num"><div><span>Items</span><span>4</span></div><div><span>Taxable</span><span>₹1,56,750.00</span></div><div><strong>Total</strong><strong>₹1,84,965.00</strong></div></div>
+      <span class="lock">✓ Calculated and verified by server</span>
+    </section>
+  </aside>
+</div>
+</body>
+</html>

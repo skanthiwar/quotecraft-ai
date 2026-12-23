@@ -1,0 +1,80 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { authClient } from "@/lib/auth/client";
+import { AuthCard, FormMessage, SubmitButton, TextField } from "./form-parts";
+
+/** Only allow redirects back into our own app (blocks open-redirect attacks). */
+function safeNext(value: string | null): string {
+  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard";
+}
+
+export function SignInForm() {
+  const params = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [resent, setResent] = useState(false);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setUnverifiedEmail(null);
+    setResent(false);
+    const data = new FormData(e.currentTarget);
+    const email = String(data.get("email")).trim();
+    const password = String(data.get("password"));
+
+    setPending(true);
+    const { error } = await authClient.signIn.email({ email, password });
+    if (error) {
+      setPending(false);
+      if (error.status === 403) {
+        setUnverifiedEmail(email);
+        setError("Please verify your email first. We sent you a link when you signed up.");
+      } else {
+        setError("Incorrect email or password.");
+      }
+      return;
+    }
+    // Full navigation so server components see the new session cookie.
+    window.location.assign(next);
+  }
+
+  async function resend() {
+    if (!unverifiedEmail) return;
+    await authClient.sendVerificationEmail({ email: unverifiedEmail, callbackURL: "/dashboard" });
+    setResent(true);
+  }
+
+  return (
+    <AuthCard title="Welcome back" subtitle="Sign in to your QuoteCraft AI account.">
+      <form onSubmit={onSubmit} className="grid gap-4">
+        <TextField label="Email" name="email" type="email" autoComplete="email" required />
+        <div className="grid gap-1.5">
+          <TextField label="Password" name="password" type="password" autoComplete="current-password" required />
+          <Link href="/forgot-password" className="justify-self-end text-xs font-semibold text-indigo hover:underline">
+            Forgot password?
+          </Link>
+        </div>
+        {error && <FormMessage kind="error">{error}</FormMessage>}
+        {unverifiedEmail && !resent && (
+          <button type="button" onClick={resend} className="justify-self-start text-sm font-semibold text-indigo hover:underline">
+            Resend verification email
+          </button>
+        )}
+        {resent && <FormMessage kind="success">Verification email sent again.</FormMessage>}
+        <SubmitButton pending={pending}>Sign in</SubmitButton>
+      </form>
+      <p className="mt-5 text-sm text-ink-2">
+        New here?{" "}
+        <Link href="/sign-up" className="font-semibold text-indigo hover:underline">
+          Create an account
+        </Link>
+      </p>
+    </AuthCard>
+  );
+}

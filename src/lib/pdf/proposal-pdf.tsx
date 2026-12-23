@@ -1,0 +1,78 @@
+import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { parseBody, type ProposalSection } from "@/lib/proposal/sections";
+
+export interface ProposalPdfData {
+  businessName: string;
+  clientName: string;
+  title: string;
+  issueDate: string;
+  sections: ProposalSection[]; // already filtered to printable sections
+}
+
+const C = { ink: "#0B1020", ink2: "#475069", ink3: "#7A8299", indigo: "#4F46E5", border: "#E3E6F0" };
+
+const s = StyleSheet.create({
+  page: { fontFamily: "Inter", fontSize: 10, color: C.ink, paddingTop: 48, paddingBottom: 64, paddingHorizontal: 48 },
+  head: { flexDirection: "row", justifyContent: "space-between", borderBottomWidth: 2, borderBottomColor: C.ink, paddingBottom: 18 },
+  biz: { fontSize: 18, fontWeight: 700 },
+  docLabel: { fontSize: 22, fontWeight: 700, color: C.indigo, textAlign: "right" },
+  meta: { fontSize: 9, color: C.ink2, textAlign: "right", marginTop: 4 },
+  small: { fontSize: 8, color: C.ink3, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 4, fontWeight: 600 },
+  clientName: { fontSize: 12, fontWeight: 600 },
+  title: { fontSize: 20, fontWeight: 700, marginTop: 20 },
+  section: { marginTop: 20 },
+  heading: { fontSize: 13, fontWeight: 700, marginBottom: 6 },
+  p: { fontSize: 10, color: C.ink2, lineHeight: 1.55, marginBottom: 6 },
+  li: { flexDirection: "row", marginBottom: 3 },
+  bullet: { width: 12, color: C.ink2 },
+  liText: { flex: 1, fontSize: 10, color: C.ink2, lineHeight: 1.55 },
+  footer: { position: "absolute", bottom: 28, left: 48, right: 48, flexDirection: "row", justifyContent: "space-between", fontSize: 8, color: C.ink3, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 8 },
+});
+
+export function ProposalPdf({ data }: { data: ProposalPdfData }) {
+  return (
+    <Document title={data.title || "Proposal"} author={data.businessName} creator="QuoteCraft AI">
+      <Page size="A4" style={s.page}>
+        <View style={s.head}>
+          <Text style={s.biz}>{data.businessName}</Text>
+          <View>
+            <Text style={s.docLabel}>Proposal</Text>
+            <Text style={s.meta}>{data.issueDate}</Text>
+          </View>
+        </View>
+
+        <View style={{ marginTop: 22 }}>
+          <Text style={s.small}>Prepared for</Text>
+          <Text style={s.clientName}>{data.clientName}</Text>
+        </View>
+        {data.title ? <Text style={s.title}>{data.title}</Text> : null}
+
+        {data.sections.map((sec) => (
+          <View key={sec.id} style={s.section}>
+            {/* minPresenceAhead keeps a heading from being stranded at the bottom of a page */}
+            <Text style={s.heading} minPresenceAhead={60}>{sec.heading}</Text>
+            {parseBody(sec.body).map((b, i) =>
+              b.type === "p" ? (
+                <Text key={i} style={s.p}>{b.text}</Text>
+              ) : (
+                <View key={i} style={{ marginBottom: 6 }}>
+                  {b.items.map((item, j) => (
+                    <View key={j} style={s.li} wrap={false}>
+                      <Text style={s.bullet}>•</Text>
+                      <Text style={s.liText}>{item}</Text>
+                    </View>
+                  ))}
+                </View>
+              ),
+            )}
+          </View>
+        ))}
+
+        <View style={s.footer} fixed>
+          <Text>{data.businessName}</Text>
+          <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
+        </View>
+      </Page>
+    </Document>
+  );
+}

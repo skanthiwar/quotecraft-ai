@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# QuoteCraft AI
 
-## Getting Started
+AI-assisted proposals and GST-ready quotations for Indian freelancers and agencies.
+Next.js (App Router) + TypeScript + Tailwind CSS, deployed on Vercel.
 
-First, run the development server:
+> Status: early development (milestone M2, foundation). See [docs/decision-log.md](docs/decision-log.md).
+
+## Requirements
+
+- Node.js 20.9 or newer (developed on Node 26)
+- pnpm 12 (`npm install -g pnpm`)
+- Git
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env.local   # Windows PowerShell: Copy-Item .env.example .env.local
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Database and login
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a Neon project. In the dashboard open **Connect** and copy two strings:
+   the **pooled** one into `DATABASE_URL` and the **direct** one into `DATABASE_URL_UNPOOLED`.
+2. Put a random 32+ character string in `AUTH_SECRET` (see `.env.example`).
+3. Create the tables: `pnpm db:migrate`
+4. `pnpm dev`, then open `/sign-up`. Without a Resend key, the verification link is
+   printed in the terminal running `pnpm dev`.
 
-## Learn More
+Changing the schema: edit `src/db/schema/*`, run `pnpm db:generate` (creates a SQL file in
+`drizzle/`, commit it), then `pnpm db:migrate`. Tests (`pnpm test`) run the real migrations
+against an in-memory Postgres, so no database is needed to run them.
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Start the development server |
+| `pnpm build` | Production build (must pass before every push) |
+| `pnpm start` | Run the production build locally |
+| `pnpm lint` | ESLint |
+| `pnpm typecheck` | TypeScript check without building |
+| `pnpm test` | Unit and database tests (Vitest) |
+| `pnpm db:generate` | Create a migration file from schema changes |
+| `pnpm db:migrate` | Apply migrations to the database in `.env.local` |
+| `pnpm db:studio` | Browse the database in your browser |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project layout
 
-## Deploy on Vercel
+```
+src/app/              Routes. (app)/ is the signed-in area.
+src/components/ui/    Reusable UI primitives (Button, StatusBadge)
+src/components/app/   App shell (sidebar, top bar, mobile nav)
+src/components/brand/ Logo and brand pieces
+design/mockups/       Static HTML design mockups (reference only)
+docs/                 Decision log and research notes
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Design tokens live in `src/app/globals.css`. Change colours and fonts there,
+not in individual components.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Environment variables
+
+Documented in [.env.example](.env.example). Real values go in `.env.local`
+(never committed). On Vercel, set them in Project Settings > Environment Variables.
+
+## Deployment
+
+1. Push to GitHub.
+2. Import the repository in Vercel. The Next.js preset needs no configuration.
+3. Every branch gets a preview deployment; `main` deploys to production.
+
+## Project rules
+
+- All money is calculated on the server in integer minor units (paise). AI never sets prices or totals.
+- No secrets in Git. Subscription limits are enforced on the backend.

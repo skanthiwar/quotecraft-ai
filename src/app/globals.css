@@ -1,26 +1,85 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * QuoteCraft AI design tokens (source of truth: design/mockups/styles.css).
+ * In Tailwind v4, every --color-* below automatically becomes utilities
+ * such as bg-indigo, text-ink-2, border-border.
+ */
+@theme {
+  /* Colour */
+  --color-ink: #0b1020;
+  --color-ink-2: #475069;
+  --color-ink-3: #7a8299;
+  --color-indigo: #4f46e5;
+  --color-indigo-hover: #4338ca;
+  --color-violet: #7c3aed;
+  --color-lavender: #e0e7ff;
+  --color-lavender-soft: #eef1ff;
+  --color-canvas: #f7f8fc;
+  --color-surface: #ffffff;
+  --color-border: #e3e6f0;
+  --color-success: #10b981;
+  --color-success-bg: #d1fae5;
+  --color-success-ink: #047857;
+  --color-warning: #f59e0b;
+  --color-warning-bg: #fef3c7;
+  --color-warning-ink: #92400e;
+  --color-danger: #dc2626;
+  --color-danger-bg: #fee2e2;
+  --color-danger-ink: #991b1b;
+
+  /* Fonts (variables are set in layout.tsx by next/font) */
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-jakarta), system-ui, sans-serif;
+
+  /* Radius and shadow */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px rgb(11 16 32 / 0.05);
+  --shadow-md: 0 4px 16px rgb(11 16 32 / 0.07);
+  --shadow-lg: 0 16px 48px rgb(11 16 32 / 0.12);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* The AI gradient is reserved for AI actions only. */
+@utility bg-ai {
+  background-image: linear-gradient(135deg, #4f46e5, #7c3aed);
+}
+@utility text-ai {
+  background-image: linear-gradient(135deg, #4f46e5, #7c3aed);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Tabular figures keep prices aligned in columns. */
+@utility num {
+  font-variant-numeric: tabular-nums;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-indigo);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
