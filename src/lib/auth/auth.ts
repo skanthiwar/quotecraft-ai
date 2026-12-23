@@ -2,7 +2,8 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { getDb, schema, type AppDb } from "@/db";
-import { actionEmail, sendEmail, type EmailSender } from "@/lib/email/send-email";
+import { sendEmail, type EmailSender } from "@/lib/email/send-email";
+import { resetPasswordEmail, verificationEmail } from "@/lib/email/templates";
 import { resolveAppUrls } from "./urls";
 
 export interface CreateAuthOptions {
@@ -33,34 +34,20 @@ export function createAuth({ db, baseURL, secret, sendEmail, trustedOrigins, wit
       maxPasswordLength: 128,
       // Nobody can sign in until they have clicked the link in their email.
       requireEmailVerification: true,
+      // The reset email promises "1 hour"; keep this value in sync with templates.ts.
+      resetPasswordTokenExpiresIn: 60 * 60,
       sendResetPassword: async ({ user, url }) => {
-        await sendEmail(
-          actionEmail({
-            to: user.email,
-            subject: "Reset your QuoteCraft AI password",
-            intro: "We received a request to reset your password.",
-            buttonLabel: "Choose a new password",
-            url,
-            outro: "If you did not ask for this, you can ignore this email. Your password will not change.",
-          }),
-        );
+        await sendEmail(resetPasswordEmail({ to: user.email, name: user.name, url }));
       },
     },
 
     emailVerification: {
       sendOnSignUp: true,
       autoSignInAfterVerification: true,
+      // The verification email promises "1 hour"; keep this value in sync with templates.ts.
+      expiresIn: 60 * 60,
       sendVerificationEmail: async ({ user, url }) => {
-        await sendEmail(
-          actionEmail({
-            to: user.email,
-            subject: "Verify your email for QuoteCraft AI",
-            intro: `Hi ${user.name}, welcome to QuoteCraft AI. Please confirm your email address.`,
-            buttonLabel: "Verify my email",
-            url,
-            outro: "If you did not create an account, you can ignore this email.",
-          }),
-        );
+        await sendEmail(verificationEmail({ to: user.email, name: user.name, url }));
       },
     },
 

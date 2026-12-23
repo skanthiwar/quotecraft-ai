@@ -1,11 +1,6 @@
-export interface EmailMessage {
-  to: string;
-  subject: string;
-  /** Plain-text body; also used as the fallback when logging in development. */
-  text: string;
-  html: string;
-}
+import type { EmailMessage } from "./templates";
 
+export type { EmailMessage } from "./templates";
 export type EmailSender = (message: EmailMessage) => Promise<void>;
 
 /**
@@ -37,22 +32,3 @@ export const sendEmail: EmailSender = async (message) => {
     throw new Error(`Resend rejected the email (HTTP ${res.status})`);
   }
 };
-
-const escapeHtml = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-/** One simple, consistent layout for all transactional emails. */
-export function actionEmail(opts: { to: string; subject: string; intro: string; buttonLabel: string; url: string; outro: string }): EmailMessage {
-  const { to, subject, intro, buttonLabel, url, outro } = opts;
-  return {
-    to,
-    subject,
-    text: `${intro}\n\n${buttonLabel}: ${url}\n\n${outro}`,
-    html: `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#0B1020">
-  <h2 style="margin:0 0 16px">QuoteCraft AI</h2>
-  <p>${escapeHtml(intro)}</p>
-  <p><a href="${escapeHtml(url)}" style="display:inline-block;background:#4F46E5;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600">${escapeHtml(buttonLabel)}</a></p>
-  <p style="color:#475069;font-size:13px">${escapeHtml(outro)}</p>
-</div>`,
-  };
-}

@@ -73,7 +73,7 @@ describe("sign-up", () => {
 
     expect(outbox).toHaveLength(1);
     expect(outbox[0].to).toBe(email);
-    expect(outbox[0].subject).toMatch(/verify/i);
+    expect(outbox[0].subject).toMatch(/confirm your email/i);
   });
 
   it("never stores the password in plain text", async () => {
