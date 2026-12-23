@@ -3,12 +3,15 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { getDb, schema, type AppDb } from "@/db";
 import { actionEmail, sendEmail, type EmailSender } from "@/lib/email/send-email";
+import { resolveAppUrls } from "./urls";
 
 export interface CreateAuthOptions {
   db: AppDb;
   baseURL: string;
   secret: string;
   sendEmail: EmailSender;
+  /** Extra addresses allowed to call the auth API (other addresses of this same deployment). */
+  trustedOrigins?: string[];
   /** true in the real app (lets server actions set cookies); false in tests, which run outside a request. */
   withNextCookies?: boolean;
 }
@@ -17,10 +20,11 @@ export interface CreateAuthOptions {
  * Builds the Better Auth instance. Kept as a factory so tests can pass an
  * in-memory database and capture emails; the app uses getAuth() below.
  */
-export function createAuth({ db, baseURL, secret, sendEmail, withNextCookies = true }: CreateAuthOptions) {
+export function createAuth({ db, baseURL, secret, sendEmail, trustedOrigins, withNextCookies = true }: CreateAuthOptions) {
   return betterAuth({
     baseURL,
     secret,
+    trustedOrigins,
     database: drizzleAdapter(db, { provider: "pg", schema }),
 
     emailAndPassword: {
@@ -98,12 +102,8 @@ export function getAuth(): Auth {
   if (!auth) {
     const secret = requiredEnv("AUTH_SECRET");
     if (secret.length < 32) throw new Error("AUTH_SECRET must be at least 32 characters.");
-    auth = createAuth({
-      db: getDb(),
-      baseURL: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
-      secret,
-      sendEmail,
-    });
+    const { baseURL, trustedOrigins } = resolveAppUrls(process.env);
+    auth = createAuth({ db: getDb(), baseURL, trustedOrigins, secret, sendEmail });
   }
   return auth;
 }

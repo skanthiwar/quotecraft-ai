@@ -32,11 +32,15 @@ export function SignInForm() {
     const { error } = await authClient.signIn.email({ email, password });
     if (error) {
       setPending(false);
-      if (error.status === 403) {
+      // Decide by the server's error CODE, never by the status number alone:
+      // a 403 can also mean "Invalid origin" (a site-address misconfiguration).
+      if (error.code === "EMAIL_NOT_VERIFIED") {
         setUnverifiedEmail(email);
         setError("Please verify your email first. We sent you a link when you signed up.");
-      } else {
+      } else if (error.code === "INVALID_EMAIL_OR_PASSWORD") {
         setError("Incorrect email or password.");
+      } else {
+        setError(`Sign-in failed (${error.code ?? error.status}). Please try again, and tell us if it keeps happening.`);
       }
       return;
     }
