@@ -20,12 +20,12 @@ export function MobileNav() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium ${
+            className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 px-0.5 py-2 text-[10px] font-medium max-[360px]:text-[9px] ${
               active ? "text-indigo" : "text-ink-3"
             }`}
           >
             <Icon className="size-5" aria-hidden />
-            {label}
+            <span className="max-w-full truncate">{label}</span>
           </Link>
         );
       })}

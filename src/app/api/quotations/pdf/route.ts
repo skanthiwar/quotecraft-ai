@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { MoneyError } from "@/lib/money";
 import { registerPdfFonts } from "@/lib/pdf/fonts";
+import { loadSeller } from "@/lib/pdf/seller-data";
 import { QuotationPdf } from "@/lib/pdf/quotation-pdf";
 import { computeQuoteForm } from "@/lib/quotation/compute-form";
 
@@ -12,7 +13,8 @@ import { computeQuoteForm } from "@/lib/quotation/compute-form";
 const text = (max: number) => z.string().max(max);
 
 const bodySchema = z.object({
-  businessName: text(120).trim().min(1, "Business name is required"),
+  // Optional: the saved business profile wins. This is only a fallback for users who have none yet.
+  businessName: text(120).trim().optional(),
   clientName: text(120).trim().min(1, "Client name is required"),
   title: text(160),
   notes: text(2000),
@@ -46,7 +48,8 @@ function fileName(clientName: string) {
 
 // Requires a signed-in user. TODO before public launch: per-user rate limiting.
 export async function POST(request: Request) {
-  if (!(await getSessionFromRequest(request))) return unauthorized();
+  const session = await getSessionFromRequest(request);
+  if (!session) return unauthorized();
 
   let json: unknown;
   try {
@@ -60,6 +63,11 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid request", details: parsed.error.flatten() }, { status: 400 });
   }
   const { businessName, clientName, title, notes, form } = parsed.data;
+
+  const seller = await loadSeller(session.workspaceId, businessName);
+  if (!seller) {
+    return Response.json({ error: "Add your business name in Settings (or in the form) first." }, { status: 422 });
+  }
 
   // The server recomputes every figure. Nothing from the browser's own
   // totals is trusted or even accepted.
@@ -77,7 +85,7 @@ export async function POST(request: Request) {
     const buffer = await renderToBuffer(
       QuotationPdf({
         data: {
-          businessName,
+          seller,
           clientName,
           title,
           notes,

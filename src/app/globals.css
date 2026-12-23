@@ -43,6 +43,26 @@
 
   /* Entrance animation. Disabled automatically for reduced-motion users (see below). */
   --animate-fade-up: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-float-slow: float 10s ease-in-out infinite;
+  --animate-drift: drift 18s ease-in-out infinite alternate;
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+      transform: translate3d(40px, 30px, 0) scale(1.12);
+    }
+  }
   @keyframes fade-up {
     from {
       opacity: 0;
@@ -64,6 +84,31 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Faint engineering-paper grid, fading out toward the edges. */
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, rgb(79 70 229 / 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(79 70 229 / 0.07) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+}
+
+/* Frosted-glass surface for the sticky navigation. */
+@utility glass {
+  background: rgb(255 255 255 / 0.72);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
+}
+
+/* Elements fade up as they scroll into view (where supported; others simply show). */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    animation: fade-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
 }
 
 /* Tabular figures keep prices aligned in columns. */

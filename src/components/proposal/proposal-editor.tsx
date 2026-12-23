@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronUp, Download, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_SECTIONS, LIMITS, printableSections, type ProposalSection } from "@/lib/proposal/sections";
@@ -19,8 +20,8 @@ const initialSections: EditorSection[] = DEFAULT_SECTIONS.map((s, i) => ({
   hint: s.hint,
 }));
 
-export function ProposalEditor() {
-  const [businessName, setBusinessName] = useState("");
+export function ProposalEditor({ profileName = "" }: { profileName?: string }) {
+  const [businessName, setBusinessName] = useState(profileName);
   const [clientName, setClientName] = useState("");
   const [title, setTitle] = useState("");
   const [sections, setSections] = useState<EditorSection[]>(initialSections);
@@ -119,11 +120,21 @@ export function ProposalEditor() {
 
       <section className="mb-6 rounded-lg border border-border bg-surface p-5 shadow-sm">
         <h2 className="text-lg font-bold">Details</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-3">
+          {profileName ? (
+              <div className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink-2">
+                Your business
+                <div className="flex h-10 min-w-0 items-center justify-between gap-2 rounded-sm border border-border bg-lavender-soft px-3 text-sm font-medium text-ink">
+                  <span className="truncate">{profileName}</span>
+                  <Link href="/settings" className="shrink-0 text-xs font-semibold text-indigo hover:underline">Edit in Settings</Link>
+                </div>
+              </div>
+            ) : (
+                        <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
             Your business name
             <input className={`${inputClass} font-normal`} value={businessName} onChange={(e) => setBusinessName(e.target.value)} maxLength={120} placeholder="e.g. Arista Digital" />
           </label>
+            )}
           <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
             Client name
             <input className={`${inputClass} font-normal`} value={clientName} onChange={(e) => setClientName(e.target.value)} maxLength={120} placeholder="e.g. Northwind Retail" />
@@ -144,10 +155,10 @@ export function ProposalEditor() {
           </p>
           {sections.map((s, i) => (
             <section key={s.id} className="rounded-lg border border-border bg-surface p-4 shadow-sm">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   aria-label={`Heading of section ${i + 1}`}
-                  className={`${inputClass} font-display text-base font-bold`}
+                  className={`${inputClass} min-w-0 basis-full font-display text-base font-bold sm:flex-1 sm:basis-0`}
                   value={s.heading}
                   maxLength={LIMITS.heading}
                   onChange={(e) => patch(s.id, { heading: e.target.value })}

@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronUp, Download, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
@@ -24,11 +25,11 @@ const initial: QuoteForm = {
   gstRatePercent: "18",
 };
 
-export function QuotationBuilder() {
+export function QuotationBuilder({ profileName = "" }: { profileName?: string }) {
   const [clientName, setClientName] = useState("");
   const [title, setTitle] = useState("");
   const [form, setForm] = useState<QuoteForm>(initial);
-  const [businessName, setBusinessName] = useState("");
+  const [businessName, setBusinessName] = useState(profileName);
   const [notes, setNotes] = useState("");
   const [downloading, setDownloading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -82,21 +83,33 @@ export function QuotationBuilder() {
   const money = (v: bigint) => formatMoney(v, CURRENCY);
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="grid gap-6">
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
         {/* Details */}
         <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
           <h2 className="text-lg font-bold">Details</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1.5 text-xs font-semibold text-ink-2 sm:col-span-2">
-              Your business name
-              <input
-                className={`${inputClass} border-border font-normal`}
-                value={businessName}
-                onChange={(e) => setBusinessName(e.target.value)}
-                placeholder="e.g. Arista Digital"
-              />
-            </label>
+          <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
+            <div className="min-w-0 sm:col-span-2">
+            {profileName ? (
+                <div className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink-2">
+                  Your business
+                  <div className="flex h-10 min-w-0 items-center justify-between gap-2 rounded-sm border border-border bg-lavender-soft px-3 text-sm font-medium text-ink">
+                    <span className="truncate">{profileName}</span>
+                    <Link href="/settings" className="shrink-0 text-xs font-semibold text-indigo hover:underline">Edit in Settings</Link>
+                  </div>
+                </div>
+              ) : (
+                            <label className="grid gap-1.5 text-xs font-semibold text-ink-2 sm:col-span-2">
+                Your business name
+                <input
+                  className={`${inputClass} border-border font-normal`}
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
+                  placeholder="e.g. Arista Digital"
+                />
+              </label>
+              )}
+            </div>
             <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
               Client name
               <input
@@ -125,9 +138,9 @@ export function QuotationBuilder() {
             {form.lines.map((line, i) => {
               const e = errors?.lines[line.id];
               return (
-                <div key={line.id} className="rounded-md border border-border p-3">
-                  <div className="grid gap-3 sm:grid-cols-[1fr_88px_140px_130px_auto] sm:items-start">
-                    <label className="grid gap-1 text-xs font-semibold text-ink-2 sm:col-span-1">
+                <div key={line.id} className="@container rounded-md border border-border p-3">
+                  <div className="grid gap-3 @md:grid-cols-[88px_1fr_1fr] @2xl:grid-cols-[1fr_88px_140px_130px_auto] @2xl:items-start">
+                    <label className="grid gap-1 text-xs font-semibold text-ink-2 @md:col-span-3 @2xl:col-span-1">
                       Description
                       <input
                         className={`${inputClass} border-border font-normal`}
@@ -163,7 +176,7 @@ export function QuotationBuilder() {
                         {lineAmounts.has(line.id) ? money(lineAmounts.get(line.id)!) : "–"}
                       </div>
                     </div>
-                    <div className="flex items-end gap-1 sm:pt-[18px]">
+                    <div className="flex items-end gap-1 @md:col-span-3 @md:justify-end @2xl:col-span-1 @2xl:pt-[18px]">
                       <Button size="sm" variant="ghost" aria-label="Move line up" disabled={i === 0} onClick={() => moveLine(i, -1)}>
                         <ChevronUp className="size-4" aria-hidden />
                       </Button>
@@ -205,7 +218,7 @@ export function QuotationBuilder() {
       </div>
 
       {/* Settings + totals */}
-      <aside className="grid gap-6 lg:sticky lg:top-24">
+      <aside className="grid gap-6 xl:sticky xl:top-24">
         <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
           <h2 className="text-lg font-bold">Discount &amp; tax</h2>
           <div className="mt-4 grid gap-4">

@@ -2,11 +2,13 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { z } from "zod";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { registerPdfFonts } from "@/lib/pdf/fonts";
+import { loadSeller } from "@/lib/pdf/seller-data";
 import { ProposalPdf } from "@/lib/pdf/proposal-pdf";
 import { LIMITS, printableSections } from "@/lib/proposal/sections";
 
 const bodySchema = z.object({
-  businessName: z.string().max(120).trim().min(1, "Business name is required"),
+  // Optional: the saved business profile wins. This is only a fallback for users who have none yet.
+  businessName: z.string().max(120).trim().optional(),
   clientName: z.string().max(120).trim().min(1, "Client name is required"),
   title: z.string().max(160),
   sections: z
@@ -27,7 +29,8 @@ function fileName(clientName: string) {
 
 // Requires a signed-in user. TODO before public launch: per-user rate limiting.
 export async function POST(request: Request) {
-  if (!(await getSessionFromRequest(request))) return unauthorized();
+  const session = await getSessionFromRequest(request);
+  if (!session) return unauthorized();
 
   let json: unknown;
   try {
@@ -47,6 +50,11 @@ export async function POST(request: Request) {
     return Response.json({ error: "Add content to at least one section" }, { status: 422 });
   }
 
+  const seller = await loadSeller(session.workspaceId, businessName);
+  if (!seller) {
+    return Response.json({ error: "Add your business name in Settings (or in the form) first." }, { status: 422 });
+  }
+
   try {
     registerPdfFonts();
     const issueDate = new Date().toLocaleDateString("en-IN", {
@@ -56,7 +64,7 @@ export async function POST(request: Request) {
       timeZone: "Asia/Kolkata",
     });
     const buffer = await renderToBuffer(
-      ProposalPdf({ data: { businessName, clientName, title, issueDate, sections: printable } }),
+      ProposalPdf({ data: { seller, clientName, title, issueDate, sections: printable } }),
     );
     return new Response(new Uint8Array(buffer), {
       headers: {

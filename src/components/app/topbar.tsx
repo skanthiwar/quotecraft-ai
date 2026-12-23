@@ -8,7 +8,7 @@ import { UserMenu } from "./user-menu";
 export function Topbar() {
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b border-border bg-canvas/85 px-4 backdrop-blur md:px-8">
-      <div className="relative max-w-105 flex-1">
+      <div className="relative hidden min-w-0 max-w-105 flex-1 md:block">
         <Search
           className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3"
           aria-hidden
@@ -21,7 +21,9 @@ export function Topbar() {
         />
       </div>
       <span className="flex-1" />
-      <ButtonLink href="/quotations/new" size="sm">+ New quotation</ButtonLink>
+      <ButtonLink href="/quotations/new" size="sm">
+        + New<span className="max-sm:hidden">quotation</span>
+      </ButtonLink>
       <Suspense fallback={<div className="size-8.5 rounded-full bg-lavender" aria-hidden />}>
         <UserMenu />
       </Suspense>

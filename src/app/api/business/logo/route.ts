@@ -1,0 +1,53 @@
+import { getDb } from "@/db";
+import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { checkLogo, MAX_LOGO_BYTES } from "@/lib/business/logo";
+import { getLogo, removeLogo, saveLogo } from "@/lib/business/profile";
+
+// Everything here is scoped to the signed-in user's workspace (from the session).
+
+export async function GET(request: Request) {
+  const session = await getSessionFromRequest(request);
+  if (!session) return unauthorized();
+  const logo = await getLogo(getDb(), session.workspaceId);
+  if (!logo) return new Response(null, { status: 404 });
+  return new Response(new Uint8Array(logo.bytes), {
+    headers: {
+      "Content-Type": logo.mime,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, max-age=300",
+    },
+  });
+}
+
+export async function POST(request: Request) {
+  const session = await getSessionFromRequest(request);
+  if (!session) return unauthorized();
+
+  // Cheap early rejection of huge bodies before reading them.
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (declared > MAX_LOGO_BYTES + 64 * 1024) {
+    return Response.json({ error: "The logo must be 256 KB or smaller." }, { status: 413 });
+  }
+
+  let file: unknown;
+  try {
+    file = (await request.formData()).get("logo");
+  } catch {
+    return Response.json({ error: "Invalid upload" }, { status: 400 });
+  }
+  if (!(file instanceof File)) return Response.json({ error: "Choose an image to upload." }, { status: 400 });
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const checked = checkLogo(bytes); // size + real file type from content
+  if (!checked.ok) return Response.json({ error: checked.error }, { status: 422 });
+
+  await saveLogo(getDb(), session.workspaceId, { bytes: Buffer.from(bytes), mime: checked.format.mime });
+  return Response.json({ ok: true });
+}
+
+export async function DELETE(request: Request) {
+  const session = await getSessionFromRequest(request);
+  if (!session) return unauthorized();
+  await removeLogo(getDb(), session.workspaceId);
+  return Response.json({ ok: true });
+}

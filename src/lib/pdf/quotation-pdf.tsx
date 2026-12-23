@@ -1,8 +1,9 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatMoney, type QuoteResult } from "@/lib/money";
+import { SellerBlock, type SellerInfo } from "./seller";
 
 export interface QuotationPdfData {
-  businessName: string;
+  seller: SellerInfo;
   clientName: string;
   title: string;
   notes: string;
@@ -25,7 +26,6 @@ const C = {
 const s = StyleSheet.create({
   page: { fontFamily: "Inter", fontSize: 10, color: C.ink, paddingTop: 48, paddingBottom: 64, paddingHorizontal: 48 },
   head: { flexDirection: "row", justifyContent: "space-between", borderBottomWidth: 2, borderBottomColor: C.ink, paddingBottom: 18 },
-  biz: { fontSize: 18, fontWeight: 700 },
   docLabel: { fontSize: 22, fontWeight: 700, color: C.indigo, textAlign: "right" },
   meta: { fontSize: 9, color: C.ink2, textAlign: "right", marginTop: 4, lineHeight: 1.5 },
   parties: { marginTop: 22, marginBottom: 6 },
@@ -63,10 +63,10 @@ function Money({ value, currency, minus = false, bold = false }: { value: bigint
 export function QuotationPdf({ data }: { data: QuotationPdfData }) {
   const { result, currency } = data;
   return (
-    <Document title={data.title || "Quotation"} author={data.businessName} creator="QuoteCraft AI">
+    <Document title={data.title || "Quotation"} author={data.seller.name} creator="QuoteCraft AI">
       <Page size="A4" style={s.page}>
         <View style={s.head}>
-          <Text style={s.biz}>{data.businessName}</Text>
+          <SellerBlock seller={data.seller} />
           <View>
             <Text style={s.docLabel}>Quotation</Text>
             <Text style={s.meta}>Issued {data.issueDate}{"\n"}Valid until {data.validUntil}</Text>
@@ -115,7 +115,7 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
         ) : null}
 
         <View style={s.footer} fixed>
-          <Text>{data.businessName}</Text>
+          <Text>{data.seller.name}</Text>
           <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
         </View>
       </Page>

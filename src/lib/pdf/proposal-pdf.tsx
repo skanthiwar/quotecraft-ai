@@ -1,8 +1,9 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { SellerBlock, type SellerInfo } from "./seller";
 import { parseBody, type ProposalSection } from "@/lib/proposal/sections";
 
 export interface ProposalPdfData {
-  businessName: string;
+  seller: SellerInfo;
   clientName: string;
   title: string;
   issueDate: string;
@@ -14,7 +15,6 @@ const C = { ink: "#0B1020", ink2: "#475069", ink3: "#7A8299", indigo: "#4F46E5",
 const s = StyleSheet.create({
   page: { fontFamily: "Inter", fontSize: 10, color: C.ink, paddingTop: 48, paddingBottom: 64, paddingHorizontal: 48 },
   head: { flexDirection: "row", justifyContent: "space-between", borderBottomWidth: 2, borderBottomColor: C.ink, paddingBottom: 18 },
-  biz: { fontSize: 18, fontWeight: 700 },
   docLabel: { fontSize: 22, fontWeight: 700, color: C.indigo, textAlign: "right" },
   meta: { fontSize: 9, color: C.ink2, textAlign: "right", marginTop: 4 },
   small: { fontSize: 8, color: C.ink3, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 4, fontWeight: 600 },
@@ -31,10 +31,10 @@ const s = StyleSheet.create({
 
 export function ProposalPdf({ data }: { data: ProposalPdfData }) {
   return (
-    <Document title={data.title || "Proposal"} author={data.businessName} creator="QuoteCraft AI">
+    <Document title={data.title || "Proposal"} author={data.seller.name} creator="QuoteCraft AI">
       <Page size="A4" style={s.page}>
         <View style={s.head}>
-          <Text style={s.biz}>{data.businessName}</Text>
+          <SellerBlock seller={data.seller} />
           <View>
             <Text style={s.docLabel}>Proposal</Text>
             <Text style={s.meta}>{data.issueDate}</Text>
@@ -69,7 +69,7 @@ export function ProposalPdf({ data }: { data: ProposalPdfData }) {
         ))}
 
         <View style={s.footer} fixed>
-          <Text>{data.businessName}</Text>
+          <Text>{data.seller.name}</Text>
           <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
         </View>
       </Page>

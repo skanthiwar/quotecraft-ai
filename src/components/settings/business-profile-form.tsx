@@ -1,0 +1,236 @@
+"use client";
+
+import { ImageUp, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+
+export interface ProfileValues {
+  businessName: string;
+  gstin: string;
+  address: string;
+  city: string;
+  state: string;
+  pincode: string;
+  email: string;
+  phone: string;
+  website: string;
+}
+
+const MAX_BYTES = 256 * 1024;
+const inputClass =
+  "h-10 w-full rounded-sm border bg-surface px-3 text-sm placeholder:text-ink-3 hover:border-[#c9cee0]";
+
+function Field({
+  label,
+  name,
+  value,
+  onChange,
+  error,
+  hint,
+  placeholder,
+  className = "",
+  inputMode,
+  maxLength,
+}: {
+  label: string;
+  name: keyof ProfileValues;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+  hint?: string;
+  placeholder?: string;
+  className?: string;
+  inputMode?: "numeric" | "tel" | "email" | "url";
+  maxLength?: number;
+}) {
+  return (
+    <label className={`grid gap-1.5 text-xs font-semibold text-ink-2 ${className}`}>
+      {label}
+      <input
+        name={name}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        inputMode={inputMode}
+        maxLength={maxLength}
+        aria-invalid={error ? true : undefined}
+        className={`${inputClass} font-normal ${error ? "border-danger" : "border-border"}`}
+      />
+      {error ? (
+        <span className="font-medium text-danger">{error}</span>
+      ) : hint ? (
+        <span className="font-normal text-ink-3">{hint}</span>
+      ) : null}
+    </label>
+  );
+}
+
+export function BusinessProfileForm({
+  initial,
+  hasLogo,
+  logoVersion,
+}: {
+  initial: ProfileValues;
+  hasLogo: boolean;
+  logoVersion: number;
+}) {
+  const router = useRouter();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [v, setV] = useState<ProfileValues>(initial);
+  const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
+  const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [logoBusy, setLogoBusy] = useState(false);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const set = (k: keyof ProfileValues) => (val: string) => setV((p) => ({ ...p, [k]: val }));
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setStatus(null);
+    setErrors({});
+    try {
+      const res = await fetch("/api/business/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(v),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok) {
+        setStatus({ kind: "ok", text: "Saved. Your documents will use these details." });
+        router.refresh();
+      } else {
+        setErrors(data?.fields ?? {});
+        setStatus({ kind: "error", text: data?.error ?? "Could not save. Please try again." });
+      }
+    } catch {
+      setStatus({ kind: "error", text: "Network problem. Please try again." });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setLogoError(null);
+    // Friendly early checks; the server checks everything again.
+    if (file.size > MAX_BYTES) return setLogoError("The logo must be 256 KB or smaller.");
+    if (!["image/png", "image/jpeg"].includes(file.type)) return setLogoError("Use a PNG or JPG image.");
+    setLogoBusy(true);
+    try {
+      const body = new FormData();
+      body.set("logo", file);
+      const res = await fetch("/api/business/logo", { method: "POST", body });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? "Could not upload the logo.");
+      }
+      router.refresh();
+    } catch (e) {
+      setLogoError(e instanceof Error ? e.message : "Could not upload the logo.");
+    } finally {
+      setLogoBusy(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  async function removeLogo() {
+    setLogoBusy(true);
+    setLogoError(null);
+    try {
+      const res = await fetch("/api/business/logo", { method: "DELETE" });
+      if (!res.ok) throw new Error();
+      router.refresh();
+    } catch {
+      setLogoError("Could not remove the logo.");
+    } finally {
+      setLogoBusy(false);
+    }
+  }
+
+  return (
+    <div className="grid items-start gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
+      {/* Logo */}
+      <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
+        <h2 className="text-lg font-bold">Logo</h2>
+        <p className="mt-1 text-xs text-ink-3">Appears at the top of your quotations and proposals.</p>
+
+        <div className="mt-4 grid h-36 place-items-center overflow-hidden rounded-md border border-dashed border-border bg-canvas">
+          {hasLogo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- private, session-protected image; next/image's optimiser cannot fetch it
+            <img
+              src={`/api/business/logo?v=${logoVersion}`}
+              alt="Your business logo"
+              className="max-h-28 max-w-[85%] object-contain"
+            />
+          ) : (
+            <div className="px-4 text-center text-xs text-ink-3">
+              <ImageUp className="mx-auto mb-2 size-6 text-ink-3" aria-hidden />
+              No logo yet
+            </div>
+          )}
+        </div>
+
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/png,image/jpeg"
+          className="sr-only"
+          id="logo-file"
+          onChange={(e) => upload(e.target.files?.[0])}
+        />
+        <div className="mt-4 flex gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={logoBusy}
+            onClick={() => fileRef.current?.click()}
+          >
+            {logoBusy ? "Working…" : hasLogo ? "Replace logo" : "Upload logo"}
+          </Button>
+          {hasLogo && (
+            <Button variant="ghost" size="sm" disabled={logoBusy} onClick={removeLogo}>
+              <Trash2 className="size-3.5" aria-hidden /> Remove
+            </Button>
+          )}
+        </div>
+        <p className="mt-3 text-xs text-ink-3">PNG or JPG, up to 256 KB. A wide logo on a plain or transparent background looks best.</p>
+        {logoError && (
+          <p role="alert" className="mt-2 text-xs font-medium text-danger">
+            {logoError}
+          </p>
+        )}
+      </section>
+
+      {/* Details */}
+      <form onSubmit={save} className="@container rounded-lg border border-border bg-surface p-5 shadow-sm" noValidate>
+        <h2 className="text-lg font-bold">Business details</h2>
+        <p className="mt-1 text-xs text-ink-3">Shown on your documents so clients know who is quoting them.</p>
+
+        <div className="mt-5 grid gap-4 @lg:grid-cols-2">
+          <Field label="Business name *" name="businessName" value={v.businessName} onChange={set("businessName")} error={errors.businessName} placeholder="e.g. Arista Digital" className="@lg:col-span-2" maxLength={120} />
+          <Field label="GSTIN" name="gstin" value={v.gstin} onChange={set("gstin")} error={errors.gstin} placeholder="15-character GST number" hint="Optional. Checked for typing mistakes." className="@lg:col-span-2" maxLength={15} />
+          <Field label="Address" name="address" value={v.address} onChange={set("address")} error={errors.address} placeholder="Street, area" className="@lg:col-span-2" maxLength={300} />
+          <Field label="City" name="city" value={v.city} onChange={set("city")} error={errors.city} maxLength={80} />
+          <Field label="State" name="state" value={v.state} onChange={set("state")} error={errors.state} maxLength={80} />
+          <Field label="PIN code" name="pincode" value={v.pincode} onChange={set("pincode")} error={errors.pincode} inputMode="numeric" maxLength={6} />
+          <Field label="Phone" name="phone" value={v.phone} onChange={set("phone")} error={errors.phone} inputMode="tel" maxLength={20} />
+          <Field label="Business email" name="email" value={v.email} onChange={set("email")} error={errors.email} inputMode="email" maxLength={160} />
+          <Field label="Website" name="website" value={v.website} onChange={set("website")} error={errors.website} inputMode="url" placeholder="yourdomain.com" maxLength={120} />
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={saving}>
+            {saving ? "Saving…" : "Save changes"}
+          </Button>
+          {status && (
+            <p role="status" className={`text-sm font-medium ${status.kind === "ok" ? "text-success" : "text-danger"}`}>
+              {status.text}
+            </p>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+}
