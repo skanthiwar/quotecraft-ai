@@ -19,7 +19,10 @@ async function AuthGate({ children }: { children: ReactNode }) {
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-screen">
-      <Sidebar />
+      {/* The nav reads the current URL (to highlight the active item), which is request-time data. */}
+      <Suspense fallback={<div className="hidden w-62 flex-none bg-ink md:block" aria-hidden />}>
+        <Sidebar />
+      </Suspense>
       <div className="min-w-0 flex-1">
         <Topbar />
         <main className="mx-auto max-w-300 px-4 pb-24 pt-6 md:px-8 md:pb-10 md:pt-8">
@@ -28,7 +31,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           </Suspense>
         </main>
       </div>
-      <MobileNav />
+      <Suspense fallback={null}>
+        <MobileNav />
+      </Suspense>
     </div>
   );
 }

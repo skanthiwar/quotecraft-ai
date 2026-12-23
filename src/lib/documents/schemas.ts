@@ -1,0 +1,43 @@
+import { z } from "zod";
+import { LIMITS } from "@/lib/proposal/sections";
+
+const text = (max: number) => z.string().max(max);
+
+/** The quotation form exactly as the browser holds it (all strings). Shared by saving and PDF export. */
+export const quoteFormSchema = z.object({
+  currency: z.enum(["INR", "USD", "EUR", "GBP"]),
+  lines: z
+    .array(z.object({ id: text(64), description: text(500), quantity: text(20), unitPrice: text(20) }))
+    .min(1)
+    .max(100),
+  discountKind: z.enum(["none", "percent", "fixed"]),
+  discountValue: text(20),
+  taxKind: z.enum(["none", "gst_intra", "gst_inter"]),
+  gstRatePercent: text(10),
+});
+
+export const proposalSectionsSchema = z
+  .array(z.object({ id: text(64), heading: text(LIMITS.heading), body: text(LIMITS.body) }))
+  .max(LIMITS.sections);
+
+// Saving is lenient about blanks (a draft may be unfinished) but strict about sizes and shapes.
+export const quotationContentSchema = z.object({
+  clientName: text(120).trim(),
+  title: text(160),
+  notes: text(2000),
+  form: quoteFormSchema,
+});
+
+export const proposalContentSchema = z.object({
+  clientName: text(120).trim(),
+  title: text(160),
+  sections: proposalSectionsSchema,
+});
+
+export const saveDocumentSchema = z.discriminatedUnion("type", [
+  quotationContentSchema.extend({ type: z.literal("quotation") }),
+  proposalContentSchema.extend({ type: z.literal("proposal") }),
+]);
+
+export type QuotationContent = z.infer<typeof quotationContentSchema>;
+export type ProposalContent = z.infer<typeof proposalContentSchema>;

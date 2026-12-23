@@ -1,25 +1,18 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { z } from "zod";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { proposalSectionsSchema } from "@/lib/documents/schemas";
 import { registerPdfFonts } from "@/lib/pdf/fonts";
 import { loadSeller } from "@/lib/pdf/seller-data";
 import { ProposalPdf } from "@/lib/pdf/proposal-pdf";
-import { LIMITS, printableSections } from "@/lib/proposal/sections";
+import { printableSections } from "@/lib/proposal/sections";
 
 const bodySchema = z.object({
   // Optional: the saved business profile wins. This is only a fallback for users who have none yet.
   businessName: z.string().max(120).trim().optional(),
   clientName: z.string().max(120).trim().min(1, "Client name is required"),
   title: z.string().max(160),
-  sections: z
-    .array(
-      z.object({
-        id: z.string().max(64),
-        heading: z.string().max(LIMITS.heading),
-        body: z.string().max(LIMITS.body),
-      }),
-    )
-    .max(LIMITS.sections),
+  sections: proposalSectionsSchema,
 });
 
 function fileName(clientName: string) {

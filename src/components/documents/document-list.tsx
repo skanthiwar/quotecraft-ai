@@ -1,0 +1,57 @@
+import { FileText, ReceiptIndianRupee } from "lucide-react";
+import Link from "next/link";
+import type { DocumentSummary } from "@/lib/documents/repo";
+import { formatMoney } from "@/lib/money";
+import { DeleteDocumentButton } from "./delete-document-button";
+
+const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+
+const base = { quotation: "/quotations", proposal: "/proposals" } as const;
+
+/** Saved documents, newest first. `compact` hides the delete buttons (used on the dashboard). */
+export function DocumentList({ docs, compact = false }: { docs: DocumentSummary[]; compact?: boolean }) {
+  return (
+    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
+      {docs.map((d) => {
+        const Icon = d.type === "quotation" ? ReceiptIndianRupee : FileText;
+        const name = d.title || (d.type === "quotation" ? "Untitled quotation" : "Untitled proposal");
+        return (
+          <li key={d.id} className="flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
+            <Link
+              href={`${base[d.type]}/${d.id}`}
+              className="group flex min-w-0 flex-1 items-center gap-3 sm:gap-4"
+            >
+              <span className="grid size-10 shrink-0 place-items-center rounded-md bg-lavender text-indigo">
+                <Icon className="size-5" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold group-hover:text-indigo">{name}</span>
+                <span className="mt-0.5 block truncate text-xs text-ink-3">
+                  {d.clientName || "No client yet"} · {date.format(d.updatedAt)}
+                </span>
+                {/* On phones the total sits under the title so the title keeps its width. */}
+                {d.totalMinor !== null && d.currency && (
+                  <span className="num mt-1 block text-sm font-semibold sm:hidden">{formatMoney(d.totalMinor, d.currency)}</span>
+                )}
+              </span>
+              {d.totalMinor !== null && d.currency && (
+                <span className="num hidden shrink-0 text-right text-sm font-semibold sm:block">{formatMoney(d.totalMinor, d.currency)}</span>
+              )}
+            </Link>
+            {!compact && <DeleteDocumentButton id={d.id} label={name} />}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function EmptyDocuments({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border border-dashed border-border bg-surface p-12 text-center">
+      <h2 className="text-lg font-bold">{title}</h2>
+      <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-2">{body}</p>
+      <div className="mt-5 flex justify-center">{children}</div>
+    </div>
+  );
+}

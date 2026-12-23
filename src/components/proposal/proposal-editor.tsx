@@ -3,6 +3,8 @@
 import { ChevronDown, ChevronUp, Download, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { SaveControls } from "@/components/documents/save-controls";
+import { useSaveDocument } from "@/components/documents/use-save-document";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_SECTIONS, LIMITS, printableSections, type ProposalSection } from "@/lib/proposal/sections";
 import { ProposalPreview } from "./proposal-preview";
@@ -20,11 +22,37 @@ const initialSections: EditorSection[] = DEFAULT_SECTIONS.map((s, i) => ({
   hint: s.hint,
 }));
 
-export function ProposalEditor({ profileName = "" }: { profileName?: string }) {
+export interface SavedProposal {
+  clientName: string;
+  title: string;
+  sections: { id: string; heading: string; body: string }[];
+}
+
+// Placeholder hints are not stored; bring them back for the standard headings.
+const hintFor = (heading: string) =>
+  DEFAULT_SECTIONS.find((d) => d.heading === heading)?.hint ?? "Write the content for this section.";
+
+export function ProposalEditor({
+  profileName = "",
+  documentId,
+  saved,
+}: {
+  profileName?: string;
+  documentId?: string;
+  saved?: SavedProposal;
+}) {
   const [businessName, setBusinessName] = useState(profileName);
-  const [clientName, setClientName] = useState("");
-  const [title, setTitle] = useState("");
-  const [sections, setSections] = useState<EditorSection[]>(initialSections);
+  const [clientName, setClientName] = useState(saved?.clientName ?? "");
+  const [title, setTitle] = useState(saved?.title ?? "");
+  const [sections, setSections] = useState<EditorSection[]>(
+    saved ? saved.sections.map((s) => ({ ...s, hint: hintFor(s.heading) })) : initialSections,
+  );
+  const saveState = useSaveDocument({
+    type: "proposal",
+    basePath: "/proposals",
+    initialId: documentId,
+    payload: { clientName, title, sections: sections.map(({ id, heading, body }) => ({ id, heading, body })) },
+  });
   const [tab, setTab] = useState<"edit" | "preview">("edit");
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +134,7 @@ export function ProposalEditor({ profileName = "" }: { profileName?: string }) {
             {skipped} empty {skipped === 1 ? "section" : "sections"} will be left out
           </span>
         )}
+        <SaveControls state={saveState} className="w-44" />
         <Button disabled={!canDownload || downloading} onClick={downloadPdf}>
           <Download className="size-4" aria-hidden />
           {downloading ? "Generating…" : "Download PDF"}

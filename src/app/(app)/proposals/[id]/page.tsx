@@ -1,0 +1,31 @@
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { PageHeader } from "@/components/app/page-header";
+import { ProposalEditor } from "@/components/proposal/proposal-editor";
+import { getDb } from "@/db";
+import { requireSession } from "@/lib/auth/session";
+import { getBusinessProfile } from "@/lib/business/profile";
+import { proposalContentSchema } from "@/lib/documents/schemas";
+import { getDocument } from "@/lib/documents/repo";
+
+export const metadata = { title: "Proposal · QuoteCraft AI" };
+
+export default async function Page({ params }: PageProps<"/proposals/[id]">) {
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
+  const session = await requireSession();
+  const db = getDb();
+  const [doc, profile] = await Promise.all([
+    getDocument(db, session.workspaceId, id, "proposal"),
+    getBusinessProfile(db, session.workspaceId),
+  ]);
+  const content = doc ? proposalContentSchema.safeParse(doc.content) : null;
+  if (!doc || !content?.success) notFound();
+
+  return (
+    <>
+      <PageHeader title={doc.title || "Untitled proposal"} description="Edit your proposal. Changes are saved when you press Save." />
+      <ProposalEditor profileName={profile.businessName} documentId={doc.id} saved={content.data} />
+    </>
+  );
+}

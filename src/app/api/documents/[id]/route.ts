@@ -1,0 +1,37 @@
+import { z } from "zod";
+import { getDb } from "@/db";
+import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { prepareDocument } from "@/lib/documents/prepare";
+import { deleteDocument, updateDocument } from "@/lib/documents/repo";
+
+const idSchema = z.uuid();
+const notFound = () => Response.json({ error: "Document not found" }, { status: 404 });
+
+export async function PUT(request: Request, ctx: { params: Promise<{ id: string }> }) {
+  const session = await getSessionFromRequest(request);
+  if (!session) return unauthorized();
+  const id = idSchema.safeParse((await ctx.params).id);
+  if (!id.success) return notFound();
+
+  let json: unknown;
+  try {
+    json = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  const prepared = prepareDocument(json);
+  if (!prepared.ok) return Response.json({ error: prepared.error, details: prepared.details }, { status: 422 });
+
+  // Matches on id AND workspace AND type, so other people's documents (or the wrong kind) are simply "not found".
+  const updated = await updateDocument(getDb(), session.workspaceId, id.data, prepared.doc);
+  return updated ? Response.json({ ok: true }) : notFound();
+}
+
+export async function DELETE(request: Request, ctx: { params: Promise<{ id: string }> }) {
+  const session = await getSessionFromRequest(request);
+  if (!session) return unauthorized();
+  const id = idSchema.safeParse((await ctx.params).id);
+  if (!id.success) return notFound();
+  const deleted = await deleteDocument(getDb(), session.workspaceId, id.data);
+  return deleted ? Response.json({ ok: true }) : notFound();
+}

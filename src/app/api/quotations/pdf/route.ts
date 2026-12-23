@@ -1,6 +1,7 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { z } from "zod";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { quoteFormSchema } from "@/lib/documents/schemas";
 import { MoneyError } from "@/lib/money";
 import { registerPdfFonts } from "@/lib/pdf/fonts";
 import { loadSeller } from "@/lib/pdf/seller-data";
@@ -18,24 +19,7 @@ const bodySchema = z.object({
   clientName: text(120).trim().min(1, "Client name is required"),
   title: text(160),
   notes: text(2000),
-  form: z.object({
-    currency: z.enum(["INR", "USD", "EUR", "GBP"]),
-    lines: z
-      .array(
-        z.object({
-          id: text(64),
-          description: text(500),
-          quantity: text(20),
-          unitPrice: text(20),
-        }),
-      )
-      .min(1)
-      .max(100),
-    discountKind: z.enum(["none", "percent", "fixed"]),
-    discountValue: text(20),
-    taxKind: z.enum(["none", "gst_intra", "gst_inter"]),
-    gstRatePercent: text(10),
-  }),
+  form: quoteFormSchema,
 });
 
 const fmtDate = (d: Date) =>

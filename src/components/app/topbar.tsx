@@ -22,7 +22,9 @@ export function Topbar() {
       </div>
       <span className="flex-1" />
       <ButtonLink href="/quotations/new" size="sm">
-        + New<span className="max-sm:hidden">quotation</span>
+        <span>
+          + New<span className="max-sm:hidden"> quotation</span>
+        </span>
       </ButtonLink>
       <Suspense fallback={<div className="size-8.5 rounded-full bg-lavender" aria-hidden />}>
         <UserMenu />

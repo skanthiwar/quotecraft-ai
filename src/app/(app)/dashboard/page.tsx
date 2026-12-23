@@ -1,18 +1,14 @@
-import { ArrowRight, CheckCircle2, FileText, Percent, ReceiptIndianRupee, Sparkles, Wallet } from "lucide-react";
+import { ArrowRight, FileText, Folder, ReceiptIndianRupee, Wallet } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
+import { DocumentList } from "@/components/documents/document-list";
 import { ButtonLink } from "@/components/ui/button";
+import { getDb } from "@/db";
+import { requireSession } from "@/lib/auth/session";
+import { getDashboardStats, listDocuments } from "@/lib/documents/repo";
+import { formatMoney } from "@/lib/money";
 
 export const metadata = { title: "Overview · QuoteCraft AI" };
-
-// Real figures arrive in M10 from the database. Until then every value is
-// an honest zero or a dash, never fake analytics.
-const stats = [
-  { label: "Total quoted value", value: "₹0", note: "No quotations yet", icon: Wallet, hero: true },
-  { label: "Proposals", value: "0", note: "Created so far", icon: FileText },
-  { label: "Accepted", value: "0", note: "Won by your clients", icon: CheckCircle2 },
-  { label: "Conversion", value: "–", note: "Accepted ÷ sent", icon: Percent },
-];
 
 const actions = [
   {
@@ -29,7 +25,29 @@ const actions = [
   },
 ];
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const session = await requireSession();
+  const db = getDb();
+  const [stats, recent] = await Promise.all([
+    getDashboardStats(db, session.workspaceId),
+    listDocuments(db, session.workspaceId, null, 5),
+  ]);
+
+  // Every figure below is a real count or sum of what is saved. There is no
+  // sent/accepted tracking yet, so nothing about those is shown.
+  const cards = [
+    {
+      label: "Total quoted value",
+      value: formatMoney(stats.quotedInrMinor, "INR"),
+      note: stats.hasNonInr ? "Rupee quotations only" : stats.quotations ? "Across saved quotations" : "No quotations yet",
+      icon: Wallet,
+      hero: true,
+    },
+    { label: "Quotations", value: String(stats.quotations), note: "Saved to your account", icon: ReceiptIndianRupee },
+    { label: "Proposals", value: String(stats.proposals), note: "Saved to your account", icon: FileText },
+    { label: "Documents", value: String(stats.quotations + stats.proposals), note: "In total", icon: Folder },
+  ];
+
   return (
     <>
       <PageHeader
@@ -44,10 +62,10 @@ export default function DashboardPage() {
       />
 
       <section aria-label="Key figures" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {stats.map(({ icon: Icon, ...s }) => (
+        {cards.map(({ icon: Icon, ...s }) => (
           <div
             key={s.label}
-            className={`relative overflow-hidden rounded-lg border p-5 shadow-sm ${
+            className={`relative min-w-0 overflow-hidden rounded-lg border p-5 shadow-sm ${
               s.hero ? "border-ink bg-ink text-white" : "border-border bg-surface"
             }`}
             style={
@@ -56,54 +74,50 @@ export default function DashboardPage() {
                 : undefined
             }
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div className={`text-xs font-semibold ${s.hero ? "text-[#aeb5cc]" : "text-ink-2"}`}>{s.label}</div>
               <span
-                className={`grid size-8 place-items-center rounded-md ${
+                className={`grid size-8 shrink-0 place-items-center rounded-md ${
                   s.hero ? "bg-white/10 text-[#a5b4fc]" : "bg-lavender text-indigo"
                 }`}
               >
                 <Icon className="size-4" aria-hidden />
               </span>
             </div>
-            <div className="num mt-3 font-display text-[30px] font-bold tracking-tight">{s.value}</div>
+            <div className="num mt-3 truncate font-display text-[26px] font-bold tracking-tight sm:text-[30px]">{s.value}</div>
             <div className={`mt-1 text-xs ${s.hero ? "text-[#aeb5cc]" : "text-ink-3"}`}>{s.note}</div>
           </div>
         ))}
       </section>
 
-      <section aria-label="Quick start" className="mt-6 grid gap-4 md:grid-cols-2">
-        {actions.map(({ icon: Icon, ...a }) => (
-          <Link
-            key={a.href}
-            href={a.href}
-            className="group flex items-start gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-indigo/40 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-          >
-            <span className="grid size-11 shrink-0 place-items-center rounded-md bg-lavender text-indigo">
-              <Icon className="size-5" aria-hidden />
-            </span>
-            <span className="flex-1">
-              <span className="block text-base font-semibold">{a.title}</span>
-              <span className="mt-1 block text-sm leading-relaxed text-ink-2">{a.body}</span>
-            </span>
-            <ArrowRight
-              className="mt-1 size-5 text-ink-3 transition-transform group-hover:translate-x-1 group-hover:text-indigo motion-reduce:transition-none"
-              aria-hidden
-            />
-          </Link>
-        ))}
-      </section>
-
-      <section className="mt-6 rounded-lg border border-dashed border-border bg-surface p-10 text-center">
-        <span className="mx-auto grid size-12 place-items-center rounded-full bg-lavender text-indigo">
-          <Sparkles className="size-5" aria-hidden />
-        </span>
-        <h2 className="mt-4 text-xl font-bold">No saved documents yet</h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-ink-2">
-          You can already create and download quotations and proposals. Saving them to your account, with recent
-          activity shown here, is coming next.
-        </p>
-      </section>
+      {recent.length > 0 ? (
+        <section aria-label="Recent documents" className="mt-8">
+          <h2 className="mb-3 text-lg font-bold">Recent documents</h2>
+          <DocumentList docs={recent} compact />
+        </section>
+      ) : (
+        <section aria-label="Quick start" className="mt-6 grid gap-4 md:grid-cols-2">
+          {actions.map(({ icon: Icon, ...a }) => (
+            <Link
+              key={a.href}
+              href={a.href}
+              className="group flex items-start gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-indigo/40 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            >
+              <span className="grid size-11 shrink-0 place-items-center rounded-md bg-lavender text-indigo">
+                <Icon className="size-5" aria-hidden />
+              </span>
+              <span className="flex-1">
+                <span className="block text-base font-semibold">{a.title}</span>
+                <span className="mt-1 block text-sm leading-relaxed text-ink-2">{a.body}</span>
+              </span>
+              <ArrowRight
+                className="mt-1 size-5 text-ink-3 transition-transform group-hover:translate-x-1 group-hover:text-indigo motion-reduce:transition-none"
+                aria-hidden
+              />
+            </Link>
+          ))}
+        </section>
+      )}
     </>
   );
 }

@@ -3,6 +3,8 @@
 import { ChevronDown, ChevronUp, Download, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { SaveControls } from "@/components/documents/save-controls";
+import { useSaveDocument } from "@/components/documents/use-save-document";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { computeQuoteForm, type LineForm, type QuoteForm } from "@/lib/quotation/compute-form";
@@ -25,12 +27,33 @@ const initial: QuoteForm = {
   gstRatePercent: "18",
 };
 
-export function QuotationBuilder({ profileName = "" }: { profileName?: string }) {
-  const [clientName, setClientName] = useState("");
-  const [title, setTitle] = useState("");
-  const [form, setForm] = useState<QuoteForm>(initial);
+export interface SavedQuotation {
+  clientName: string;
+  title: string;
+  notes: string;
+  form: QuoteForm;
+}
+
+export function QuotationBuilder({
+  profileName = "",
+  documentId,
+  saved,
+}: {
+  profileName?: string;
+  documentId?: string;
+  saved?: SavedQuotation;
+}) {
+  const [clientName, setClientName] = useState(saved?.clientName ?? "");
+  const [title, setTitle] = useState(saved?.title ?? "");
+  const [form, setForm] = useState<QuoteForm>(saved?.form ?? initial);
   const [businessName, setBusinessName] = useState(profileName);
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(saved?.notes ?? "");
+  const saveState = useSaveDocument({
+    type: "quotation",
+    basePath: "/quotations",
+    initialId: documentId,
+    payload: { clientName, title, notes, form },
+  });
   const [downloading, setDownloading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
 
@@ -299,8 +322,10 @@ export function QuotationBuilder({ profileName = "" }: { profileName?: string })
               <p className="mt-3 inline-flex items-center gap-1.5 rounded-sm bg-success-bg px-2 py-1 text-[11px] font-semibold text-success-ink">
                 <ShieldCheck className="size-3.5" aria-hidden /> Preview. Re-verified by the server on save
               </p>
+              <SaveControls state={saveState} className="mt-4" />
               <Button
-                className="mt-4 w-full justify-center"
+                variant="primary"
+                className="mt-3 w-full justify-center"
                 disabled={downloading || !businessName.trim() || !clientName.trim()}
                 onClick={downloadPdf}
               >
