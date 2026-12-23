@@ -24,20 +24,24 @@ export function Sidebar() {
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium transition-colors ${
+              className={`relative flex items-center gap-3 rounded-sm px-3 py-2.5 text-sm font-medium transition-colors ${
                 active
-                  ? "bg-white/10 text-white"
+                  ? "bg-indigo/25 text-white"
                   : "text-[#aeb5cc] hover:bg-white/5 hover:text-white"
               }`}
             >
-              <Icon className="size-[18px]" aria-hidden />
+              {active && <span className="absolute inset-y-2 left-0 w-0.75 rounded-full bg-[#a5b4fc]" aria-hidden />}
+              <Icon className={`size-4.5 ${active ? "text-[#a5b4fc]" : ""}`} aria-hidden />
               {label}
             </Link>
           );
         })}
       </nav>
 
-      <div className="mt-auto rounded-md bg-white/5 p-3.5 text-xs text-[#aeb5cc]">
+      <div
+        className="mt-auto rounded-md border border-white/10 p-3.5 text-xs text-[#aeb5cc]"
+        style={{ backgroundImage: "linear-gradient(135deg, rgba(79,70,229,.35), rgba(124,58,237,.2))" }}
+      >
         <strong className="text-white">Free beta</strong>
         <p className="mt-1">Plans and AI credits arrive after the private beta.</p>
       </div>

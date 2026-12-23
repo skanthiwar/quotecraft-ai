@@ -1,10 +1,10 @@
 import { Search } from "lucide-react";
 import { Suspense } from "react";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { UserMenu } from "./user-menu";
 
-// Search and the "New" menu are visual placeholders for now; they get
-// real behaviour when documents and clients exist.
+// Search is a visual placeholder for now; it gets real behaviour once
+// documents and clients are saved.
 export function Topbar() {
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b border-border bg-canvas/85 px-4 backdrop-blur md:px-8">
@@ -21,7 +21,7 @@ export function Topbar() {
         />
       </div>
       <span className="flex-1" />
-      <Button size="sm">+ New</Button>
+      <ButtonLink href="/quotations/new" size="sm">+ New quotation</ButtonLink>
       <Suspense fallback={<div className="size-8.5 rounded-full bg-lavender" aria-hidden />}>
         <UserMenu />
       </Suspense>
