@@ -1,3 +1,7 @@
 allowBuilds:
+  # esbuild is pulled in only by dev tools (drizzle-kit, vitest). Its install
+  # script is not needed: the binary arrives via a platform package. Denying it
+  # stops pnpm 12 failing with ERR_PNPM_IGNORED_BUILDS on Vercel.
+  esbuild: false
   sharp: false
   unrs-resolver: false
