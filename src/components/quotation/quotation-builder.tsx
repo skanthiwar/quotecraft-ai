@@ -2,11 +2,13 @@
 
 import { ChevronDown, ChevronUp, Download, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AiPanel } from "@/components/ai/ai-panel";
 import { ClientPicker, type ClientOption } from "@/components/documents/client-picker";
 import { SaveControls } from "@/components/documents/save-controls";
 import { useSaveDocument } from "@/components/documents/use-save-document";
 import { Button } from "@/components/ui/button";
+import type { AiStatus } from "@/lib/ai/status";
 import { suggestGstKind } from "@/lib/gst/suggest";
 import { formatMoney } from "@/lib/money";
 import { computeQuoteForm, type LineForm, type QuoteForm } from "@/lib/quotation/compute-form";
@@ -49,6 +51,7 @@ export function QuotationBuilder({
   sellerGstin = null,
   defaultDates,
   placeholders,
+  ai,
 }: {
   profileName?: string;
   documentId?: string;
@@ -63,6 +66,8 @@ export function QuotationBuilder({
   defaultDates: { issueDate: string; validUntil: string };
   /** Examples for empty fields, supplied by a starter template. Never saved or printed. */
   placeholders?: { title?: string; notes?: string };
+  /** Whether AI drafting is on and how many drafts are left this month. */
+  ai?: AiStatus;
 }) {
   const [clientId, setClientId] = useState<string | null>(saved?.clientId ?? initialClient?.id ?? null);
   const [clientName, setClientName] = useState(saved?.clientName ?? initialClient?.name ?? "");
@@ -134,6 +139,11 @@ export function QuotationBuilder({
   const outcome = useMemo(() => computeQuoteForm(form), [form]);
   const lineAmounts = new Map(outcome.ok ? outcome.result.lines.map((l) => [l.id, l.amount]) : []);
   const errors = outcome.ok ? null : outcome.errors;
+
+  const latestLines = useRef(form.lines);
+  useEffect(() => {
+    latestLines.current = form.lines;
+  }, [form.lines]);
 
   const patch = (p: Partial<QuoteForm>) => setForm((f) => ({ ...f, ...p }));
   const patchLine = (id: string, p: Partial<LineForm>) =>
@@ -232,6 +242,31 @@ export function QuotationBuilder({
             </label>
           </div>
         </section>
+
+        {ai && (
+          <AiPanel
+            status={ai}
+            title="Suggest line items with AI"
+            help="Describe the work and we will suggest the line items. You set every price yourself; the AI never does."
+            buttonLabel="Suggest line items"
+            endpoint="/api/ai/quotation-lines"
+            buildBody={(brief) => ({ brief })}
+            onResult={(data) => {
+              const suggested = ((data.lines ?? []) as { description: string; quantity: string }[]).map((l) => ({
+                id: crypto.randomUUID(),
+                description: l.description,
+                quantity: l.quantity,
+                unitPrice: "",
+              }));
+              if (suggested.length === 0) return { notice: "No line items came back. Try adding more detail." };
+              const current = latestLines.current;
+              const blank = current.every((l) => l.description.trim() === "" && l.unitPrice.trim() === "");
+              const lines = (blank ? suggested : [...current, ...suggested]).slice(0, 100);
+              setForm((f) => ({ ...f, lines }));
+              return { notice: `${blank ? "Added" : "Added to your list:"} ${suggested.length} line items. Enter the price for each one, and edit anything that is not right.` };
+            }}
+          />
+        )}
 
         {/* Line items */}
         <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">

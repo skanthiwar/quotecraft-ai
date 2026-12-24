@@ -207,13 +207,13 @@ export default function Home() {
               style={{ background: "linear-gradient(150deg, #4F46E5 0%, #6D3FEA 60%, #7C3AED 100%)" }}
             >
               <div aria-hidden className="absolute -right-10 -top-10 size-44 rounded-full bg-white/15 blur-2xl" />
-              <span className="relative rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-semibold">Coming soon</span>
+              <span className="relative rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-semibold">Free during beta</span>
               <div className="relative mt-5 grid size-10 place-items-center rounded-md bg-white/20">
                 <Sparkles className="size-5" aria-hidden />
               </div>
               <h3 className="relative mt-5 text-xl font-semibold">AI drafting</h3>
               <p className="relative mt-2 leading-relaxed text-white/85">
-                Draft scopes and descriptions from a client brief. You review and edit everything. AI never writes your prices or totals.
+                Describe the project and get draft proposal sections and quotation line items. You review and edit everything. AI never writes your prices, payment terms or totals.
               </p>
             </div>
 

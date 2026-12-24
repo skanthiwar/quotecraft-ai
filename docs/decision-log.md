@@ -44,6 +44,14 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **Still not done:** account deletion and data export, a super-admin view of the logs (today only the owner sees their own), pruning old audit rows, and Sentry (needs an account and DSN).
 - Dependency audit (`pnpm audit --prod`) reported no known vulnerabilities.
 
+## AI drafting
+- **The AI never touches money.** The quotation helper can only suggest line descriptions and quantities: its reply format has no field for a price, and any line that still states an amount is thrown away. Totals, GST and rates stay in the money engine.
+- **Proposals:** the AI fills only sections that are still empty, and never headings about pricing, payment, fees, terms, legal, liability, ownership, confidentiality, GST or tax. Drafts that mention a price are discarded and the user is told. Anything the user has typed is never replaced (checked again at the moment the answer arrives). Filled sections carry an "AI draft: read and edit" label until edited.
+- **Privacy:** only the project description and the headings of sections being drafted go to OpenAI. No names, emails, clients, prices or existing text. The brief is treated as data (the system prompt says to ignore instructions inside it). Prompts and replies are never logged.
+- **Allowance:** 20 AI drafts per workspace per month, taken in one atomic statement on the server (`ai_usage`), so simultaneous requests cannot exceed it. A failed call gives the credit back. Plus 10 requests per minute per user. Token counts are recorded for cost tracking.
+- **Provider is swappable** (`lib/ai/provider.ts`); the OpenAI call uses strict JSON-schema output, a 45 s timeout and a 20-line / 12-section cap. Model comes from `OPENAI_MODEL`; the default is a placeholder to check against OpenAI's current list.
+- **Switched off by default:** without `OPENAI_API_KEY` the panels say "Not switched on yet". Tests use a faked provider; **the live OpenAI call is unverified until a key is added.**
+
 ## Open facts to verify
 - Competitor prices on their own sites (current figures came from aggregators)
 - Vercel function memory limits and Hobby commercial-use terms

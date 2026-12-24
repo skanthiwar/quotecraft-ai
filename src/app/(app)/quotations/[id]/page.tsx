@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { QuotationBuilder } from "@/components/quotation/quotation-builder";
 import { getDb } from "@/db";
+import { getAiStatus } from "@/lib/ai/status";
 import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
@@ -52,6 +53,7 @@ export default async function Page({ params }: PageProps<"/quotations/[id]">) {
         <p className="mt-1.5 text-xs text-ink-3">You set this yourself. QuoteCraft does not send or track quotes yet.</p>
       </div>
       <QuotationBuilder
+        ai={await getAiStatus(db, session.workspaceId, todayIst())}
         profileName={profile.businessName}
         sellerGstin={profile.gstin}
         documentId={doc.id}

@@ -6,3 +6,4 @@ export * from "./workspace";
 export * from "./templates";
 export * from "./rate-limits";
 export * from "./audit";
+export * from "./ai";

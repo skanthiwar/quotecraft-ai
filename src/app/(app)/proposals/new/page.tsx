@@ -2,9 +2,11 @@ import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
 import { ProposalEditor, type SavedProposal } from "@/components/proposal/proposal-editor";
 import { getDb } from "@/db";
+import { getAiStatus } from "@/lib/ai/status";
 import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
+import { todayIst } from "@/lib/dates";
 import { getDocument } from "@/lib/documents/repo";
 import { proposalContentSchema } from "@/lib/documents/schemas";
 import { resolveTemplate } from "@/lib/templates/repo";
@@ -60,6 +62,7 @@ export default async function NewProposalPage({ searchParams }: PageProps<"/prop
         description={fromTemplate ? `Started from the “${fromTemplate.name}” template. Edit each section for this client.` : copyOf ? "A copy of an earlier proposal. Save it to keep it as a new document." : "Write each section, reorder them, preview the document and export a PDF."}
       />
       <ProposalEditor
+        ai={await getAiStatus(db, session.workspaceId, todayIst())}
         profileName={profile.businessName}
         clients={clients}
         initialClient={copyOf ? undefined : initialClient}

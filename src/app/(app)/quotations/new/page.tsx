@@ -2,6 +2,7 @@ import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
 import { QuotationBuilder, type SavedQuotation } from "@/components/quotation/quotation-builder";
 import { getDb } from "@/db";
+import { getAiStatus } from "@/lib/ai/status";
 import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
@@ -61,6 +62,7 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
         description={fromTemplate ? `Started from the “${fromTemplate.name}” template. Fill in the rates and the client.` : copyOf ? "A copy of an earlier quotation. It gets its own number when you save it." : "Add line items and see exact GST totals as you type."}
       />
       <QuotationBuilder
+        ai={await getAiStatus(db, session.workspaceId, todayIst())}
         profileName={profile.businessName}
         sellerGstin={profile.gstin}
         clients={clients}

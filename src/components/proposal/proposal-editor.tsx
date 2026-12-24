@@ -2,11 +2,14 @@
 
 import { ChevronDown, ChevronUp, Download, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AiPanel } from "@/components/ai/ai-panel";
 import { ClientPicker, type ClientOption } from "@/components/documents/client-picker";
 import { SaveControls } from "@/components/documents/save-controls";
 import { useSaveDocument } from "@/components/documents/use-save-document";
 import { Button } from "@/components/ui/button";
+import { applyDraft } from "@/lib/ai/sections";
+import type { AiStatus } from "@/lib/ai/status";
 import { DEFAULT_SECTIONS, LIMITS, printableSections, type ProposalSection } from "@/lib/proposal/sections";
 import { ProposalPreview } from "./proposal-preview";
 
@@ -41,12 +44,14 @@ export function ProposalEditor({
   saved,
   clients = [],
   initialClient,
+  ai,
 }: {
   profileName?: string;
   documentId?: string;
   saved?: SavedProposal;
   clients?: ClientOption[];
   initialClient?: ClientOption;
+  ai?: AiStatus;
 }) {
   const [businessName, setBusinessName] = useState(profileName);
   const [clientId, setClientId] = useState<string | null>(saved?.clientId ?? initialClient?.id ?? null);
@@ -62,11 +67,19 @@ export function ProposalEditor({
     payload: { clientId, clientName, title, sections: sections.map(({ id, heading, body }) => ({ id, heading, body })) },
   });
   const [tab, setTab] = useState<"edit" | "preview">("edit");
+  // Sections the AI filled, so we can say "review me" until the user edits them.
+  const [aiIds, setAiIds] = useState<Set<string>>(new Set());
+  const latest = useRef(sections);
+  useEffect(() => {
+    latest.current = sections;
+  }, [sections]);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const patch = (id: string, p: Partial<EditorSection>) =>
+  const patch = (id: string, p: Partial<EditorSection>) => {
     setSections((all) => all.map((s) => (s.id === id ? { ...s, ...p } : s)));
+    if ("body" in p) setAiIds((ids) => (ids.has(id) ? new Set([...ids].filter((x) => x !== id)) : ids));
+  };
   const remove = (id: string) => setSections((all) => all.filter((s) => s.id !== id));
   const move = (index: number, dir: -1 | 1) =>
     setSections((all) => {
@@ -190,6 +203,26 @@ export function ProposalEditor({
         </div>
       </section>
 
+      {tab === "edit" && ai && (
+        <AiPanel
+          status={ai}
+          title="Draft with AI"
+          help="Describe the project and we will write the empty sections. Pricing, payment and legal sections are always left to you."
+          buttonLabel="Draft empty sections"
+          endpoint="/api/ai/proposal"
+          buildBody={(brief) => ({ brief, sections: sections.map(({ id, heading, body }) => ({ id, heading, body })) })}
+          onResult={(data) => {
+            const { sections: next, filledIds } = applyDraft(latest.current, (data.bodies ?? {}) as Record<string, string>);
+            setSections(next);
+            setAiIds((ids) => new Set([...ids, ...filledIds]));
+            const dropped = Number(data.droppedForPrices ?? 0);
+            const parts = [filledIds.length > 0 ? `Filled ${filledIds.length} ${filledIds.length === 1 ? "section" : "sections"}. Read each one and edit it before you send. Pricing, payment and legal sections are left for you.` : "Nothing new was filled in. Try adding more detail to the description."];
+            if (dropped > 0) parts.push(`${dropped} ${dropped === 1 ? "section was" : "sections were"} left empty because the draft mentioned a price.`);
+            return { notice: parts.join(" ") };
+          }}
+        />
+      )}
+
       {tab === "preview" ? (
         <ProposalPreview businessName={businessName} clientName={clientName} title={title} sections={sections} />
       ) : (
@@ -217,6 +250,11 @@ export function ProposalEditor({
                   <Trash2 className="size-4" aria-hidden />
                 </Button>
               </div>
+              {aiIds.has(s.id) && (
+                <p className="mt-3 inline-flex rounded-full bg-lavender px-2.5 py-0.5 text-[11px] font-semibold text-indigo">
+                  AI draft: read and edit before sending
+                </p>
+              )}
               <textarea
                 aria-label={`Content of ${s.heading || `section ${i + 1}`}`}
                 className="mt-3 min-h-28 w-full rounded-sm border border-border bg-surface px-3 py-2.5 text-sm leading-relaxed placeholder:text-ink-3"

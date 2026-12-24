@@ -4,12 +4,14 @@ import { PageHeader } from "@/components/app/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { ProposalEditor } from "@/components/proposal/proposal-editor";
 import { getDb } from "@/db";
+import { getAiStatus } from "@/lib/ai/status";
 import { requireSession } from "@/lib/auth/session";
 import { listClientOptions } from "@/lib/clients/repo";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { proposalContentSchema } from "@/lib/documents/schemas";
 import { SaveAsTemplate } from "@/components/templates/save-as-template";
 import { StatusControl } from "@/components/documents/status-control";
+import { todayIst } from "@/lib/dates";
 import { getDocument } from "@/lib/documents/repo";
 
 export const metadata = { title: "Proposal · QuoteCraft AI" };
@@ -42,6 +44,7 @@ export default async function Page({ params }: PageProps<"/proposals/[id]">) {
         <p className="mt-1.5 text-xs text-ink-3">You set this yourself. QuoteCraft does not send or track proposals yet.</p>
       </div>
       <ProposalEditor
+        ai={await getAiStatus(db, session.workspaceId, todayIst())}
         profileName={profile.businessName}
         documentId={doc.id}
         saved={{ ...content.data, clientId: doc.clientId }}
