@@ -8,6 +8,7 @@ import { listClientOptions } from "@/lib/clients/repo";
 import { addDays, todayIst } from "@/lib/dates";
 import { getDocument } from "@/lib/documents/repo";
 import { quotationContentSchema } from "@/lib/documents/schemas";
+import { resolveTemplate } from "@/lib/templates/repo";
 
 export const metadata = { title: "New quotation · QuoteCraft AI" };
 
@@ -44,18 +45,26 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
     }
   }
 
+  // ?template=<builtin:id | uuid> starts from a template (no client, fresh dates). Unknown ids are ignored.
+  let fromTemplate: { name: string; doc: SavedQuotation } | undefined;
+  if (!copyOf && typeof query.template === "string") {
+    const tpl = await resolveTemplate(db, session.workspaceId, "quotation", query.template);
+    if (tpl) fromTemplate = { name: tpl.name, doc: { ...tpl.content, clientName: "", clientId: null, ...defaultDates } };
+  }
+  const startedFrom = copyOf ?? fromTemplate?.doc;
+
   return (
     <>
       <PageHeader
         title="New quotation"
-        description={copyOf ? "A copy of an earlier quotation. It gets its own number when you save it." : "Add line items and see exact GST totals as you type."}
+        description={fromTemplate ? `Started from the “${fromTemplate.name}” template. Fill in the rates and the client.` : copyOf ? "A copy of an earlier quotation. It gets its own number when you save it." : "Add line items and see exact GST totals as you type."}
       />
       <QuotationBuilder
         profileName={profile.businessName}
         sellerGstin={profile.gstin}
         clients={clients}
         initialClient={copyOf ? undefined : initialClient}
-        saved={copyOf}
+        saved={startedFrom}
         defaultDates={defaultDates}
       />
     </>

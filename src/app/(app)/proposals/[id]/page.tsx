@@ -8,6 +8,7 @@ import { requireSession } from "@/lib/auth/session";
 import { listClientOptions } from "@/lib/clients/repo";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { proposalContentSchema } from "@/lib/documents/schemas";
+import { SaveAsTemplate } from "@/components/templates/save-as-template";
 import { StatusControl } from "@/components/documents/status-control";
 import { getDocument } from "@/lib/documents/repo";
 
@@ -29,7 +30,12 @@ export default async function Page({ params }: PageProps<"/proposals/[id]">) {
   return (
     <>
       <PageHeader title={doc.title || "Untitled proposal"} description="Changes are saved when you press Save."
-        actions={<ButtonLink href={`/proposals/new?copy=${doc.id}`} variant="secondary">Duplicate</ButtonLink>}
+        actions={
+          <>
+            <SaveAsTemplate documentId={doc.id} suggestedName={doc.title} />
+            <ButtonLink href={`/proposals/new?copy=${doc.id}`} variant="secondary">Duplicate</ButtonLink>
+          </>
+        }
       />
       <div className="mb-5">
         <StatusControl id={doc.id} status={doc.status} shown={doc.status} />

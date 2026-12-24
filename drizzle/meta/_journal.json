@@ -43,6 +43,13 @@
       "when": 1798088642305,
       "tag": "0005_early_switch",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798089689317,
+      "tag": "0006_public_robin_chapel",
+      "breakpoints": true
     }
   ]
 }

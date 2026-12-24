@@ -8,6 +8,7 @@ import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
 import { addDays, todayIst } from "@/lib/dates";
+import { SaveAsTemplate } from "@/components/templates/save-as-template";
 import { StatusControl } from "@/components/documents/status-control";
 import { getDocument } from "@/lib/documents/repo";
 import { displayStatus } from "@/lib/documents/status";
@@ -39,7 +40,12 @@ export default async function Page({ params }: PageProps<"/quotations/[id]">) {
       <PageHeader
         title={doc.title || "Untitled quotation"}
         description={`${doc.number ?? "Not numbered yet"} · Changes are saved when you press Save.`}
-        actions={<ButtonLink href={`/quotations/new?copy=${doc.id}`} variant="secondary">Duplicate</ButtonLink>}
+        actions={
+          <>
+            <SaveAsTemplate documentId={doc.id} suggestedName={doc.title} />
+            <ButtonLink href={`/quotations/new?copy=${doc.id}`} variant="secondary">Duplicate</ButtonLink>
+          </>
+        }
       />
       <div className="mb-5">
         <StatusControl id={doc.id} status={doc.status} shown={shown} />

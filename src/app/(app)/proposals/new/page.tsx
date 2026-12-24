@@ -7,6 +7,7 @@ import { getBusinessProfile } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
 import { getDocument } from "@/lib/documents/repo";
 import { proposalContentSchema } from "@/lib/documents/schemas";
+import { resolveTemplate } from "@/lib/templates/repo";
 
 export const metadata = { title: "New proposal · QuoteCraft AI" };
 
@@ -39,17 +40,24 @@ export default async function NewProposalPage({ searchParams }: PageProps<"/prop
     }
   }
 
+  // ?template=<builtin:id | uuid> starts from a template (no client). Unknown ids are ignored.
+  let fromTemplate: { name: string; doc: SavedProposal } | undefined;
+  if (!copyOf && typeof query.template === "string") {
+    const tpl = await resolveTemplate(db, session.workspaceId, "proposal", query.template);
+    if (tpl) fromTemplate = { name: tpl.name, doc: { ...tpl.content, clientName: "", clientId: null } };
+  }
+
   return (
     <>
       <PageHeader
         title="New proposal"
-        description={copyOf ? "A copy of an earlier proposal. Save it to keep it as a new document." : "Write each section, reorder them, preview the document and export a PDF."}
+        description={fromTemplate ? `Started from the “${fromTemplate.name}” template. Edit each section for this client.` : copyOf ? "A copy of an earlier proposal. Save it to keep it as a new document." : "Write each section, reorder them, preview the document and export a PDF."}
       />
       <ProposalEditor
         profileName={profile.businessName}
         clients={clients}
         initialClient={copyOf ? undefined : initialClient}
-        saved={copyOf}
+        saved={copyOf ?? fromTemplate?.doc}
       />
     </>
   );

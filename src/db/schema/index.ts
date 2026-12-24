@@ -3,3 +3,4 @@ export * from "./business";
 export * from "./clients";
 export * from "./documents";
 export * from "./workspace";
+export * from "./templates";
