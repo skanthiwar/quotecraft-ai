@@ -4,6 +4,7 @@ import { prepareDocument } from "@/lib/documents/prepare";
 import { createDocument, MAX_DOCUMENTS_PER_WORKSPACE } from "@/lib/documents/repo";
 import { rateLimited } from "@/lib/rate-limit";
 import { readJson } from "@/lib/http";
+import { audit } from "@/lib/audit";
 
 // Creates a document in the SIGNED-IN user's workspace (taken from the session, never from the request).
 export async function POST(request: Request) {
@@ -32,5 +33,6 @@ export async function POST(request: Request) {
       { status: 403 },
     );
   }
+  await audit(session, "document.create", `Created ${prepared.doc.type} ${result.number ?? (prepared.doc.title || "(untitled)")}`, result.id);
   return Response.json({ id: result.id, number: result.number }, { status: 201 });
 }

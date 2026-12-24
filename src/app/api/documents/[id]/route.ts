@@ -5,6 +5,7 @@ import { prepareDocument } from "@/lib/documents/prepare";
 import { deleteDocument, getDocument, updateDocument } from "@/lib/documents/repo";
 import { rateLimited } from "@/lib/rate-limit";
 import { readJson } from "@/lib/http";
+import { audit } from "@/lib/audit";
 
 const idSchema = z.uuid();
 const notFound = () => Response.json({ error: "Document not found" }, { status: 404 });
@@ -32,6 +33,7 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   if (result !== "ok") return notFound();
   // Older quotations receive their number on first save after numbering was introduced.
   const saved = await getDocument(getDb(), session.workspaceId, id.data, prepared.doc.type);
+  await audit(session, "document.update", `Edited ${prepared.doc.type} ${saved?.number ?? (prepared.doc.title || "(untitled)")}`, id.data);
   return Response.json({ ok: true, number: saved?.number ?? null });
 }
 
@@ -43,5 +45,7 @@ export async function DELETE(request: Request, ctx: { params: Promise<{ id: stri
   const id = idSchema.safeParse((await ctx.params).id);
   if (!id.success) return notFound();
   const deleted = await deleteDocument(getDb(), session.workspaceId, id.data);
-  return deleted ? Response.json({ ok: true }) : notFound();
+  if (!deleted) return notFound();
+  await audit(session, "document.delete", "Deleted a document", id.data);
+  return Response.json({ ok: true });
 }

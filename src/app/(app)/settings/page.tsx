@@ -1,6 +1,8 @@
 import { PageHeader } from "@/components/app/page-header";
 import { BusinessProfileForm } from "@/components/settings/business-profile-form";
 import { getDb } from "@/db";
+import { ActivityLog } from "@/components/settings/activity-log";
+import { listAudit } from "@/lib/audit";
 import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
 
@@ -8,7 +10,10 @@ export const metadata = { title: "Settings · QuoteCraft AI" };
 
 export default async function Page() {
   const session = await requireSession();
-  const p = await getBusinessProfile(getDb(), session.workspaceId);
+  const [p, activity] = await Promise.all([
+    getBusinessProfile(getDb(), session.workspaceId),
+    listAudit(getDb(), session.workspaceId, 30),
+  ]);
   return (
     <>
       <PageHeader title="Settings" description="Your business profile and logo, used on every quotation and proposal." />
@@ -29,6 +34,7 @@ export default async function Page() {
         hasLogo={p.hasLogo}
         logoVersion={p.logoUpdatedAt?.getTime() ?? 0}
       />
+      <ActivityLog rows={activity} />
     </>
   );
 }

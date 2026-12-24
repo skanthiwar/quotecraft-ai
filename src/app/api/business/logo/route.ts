@@ -3,6 +3,7 @@ import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { checkLogo, MAX_LOGO_BYTES } from "@/lib/business/logo";
 import { getLogo, removeLogo, saveLogo } from "@/lib/business/profile";
 import { rateLimited } from "@/lib/rate-limit";
+import { audit } from "@/lib/audit";
 
 // Everything here is scoped to the signed-in user's workspace (from the session).
 
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
   if (!checked.ok) return Response.json({ error: checked.error }, { status: 422 });
 
   await saveLogo(getDb(), session.workspaceId, { bytes: Buffer.from(bytes), mime: checked.format.mime });
+  await audit(session, "logo.update", "Uploaded a new logo");
   return Response.json({ ok: true });
 }
 
@@ -54,5 +56,6 @@ export async function DELETE(request: Request) {
   const limited = await rateLimited(session, "upload");
   if (limited) return limited;
   await removeLogo(getDb(), session.workspaceId);
+  await audit(session, "logo.delete", "Removed the logo");
   return Response.json({ ok: true });
 }

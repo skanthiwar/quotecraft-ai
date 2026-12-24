@@ -103,9 +103,11 @@ describe("security headers", () => {
       expect(names).toContain(n);
     }
   });
-  it("forbid framing and do not break the app's own scripts or styles", () => {
+  it("forbid framing and other sites' scripts, and never allow eval in production", () => {
     const csp = securityHeaders.find((h) => h.key === "Content-Security-Policy")!.value;
     expect(csp).toContain("frame-ancestors 'none'");
-    expect(csp).not.toMatch(/script-src|default-src|style-src/); // a wrong one of these would blank the whole app
+    expect(csp).toMatch(/script-src 'self'/);
+    expect(csp).not.toContain("unsafe-eval");
+    expect(csp).not.toMatch(/script-src[^;]*https?:/); // no other website may run scripts
   });
 });

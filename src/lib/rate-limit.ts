@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { getDb, schema, type AppDb } from "@/db";
 import type { AppSession } from "@/lib/auth/session";
+import { logEvent } from "@/lib/log";
 
 const { apiRateLimits: t } = schema;
 
@@ -58,12 +59,13 @@ export async function rateLimited(session: AppSession, bucket: Bucket): Promise<
   try {
     const { allowed, retryAfterSec } = await consume(getDb(), `${bucket}:${session.user.id}`, RULES[bucket]);
     if (allowed) return null;
+    logEvent("warn", "rate_limit.blocked", { bucket, retryAfterSec });
     return Response.json(
       { error: `You are going a little too fast. Please wait ${retryAfterSec} seconds and try again.` },
       { status: 429, headers: { "Retry-After": String(retryAfterSec) } },
     );
   } catch (e) {
-    console.error("rate limiter failed (letting the request through)", e);
+    logEvent("error", "rate_limit.failed_open", { bucket, message: e instanceof Error ? e.message.slice(0, 200) : "unknown" });
     return null;
   }
 }

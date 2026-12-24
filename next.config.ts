@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { buildCsp } from "./src/lib/csp";
 
 /**
  * Headers sent with every response.
@@ -6,8 +7,7 @@ import type { NextConfig } from "next";
  * - frame-ancestors / X-Frame-Options: nobody can put the app inside another site's page (clickjacking).
  * - base-uri, form-action, object-src: close off common injection tricks.
  * - HSTS: browsers keep using HTTPS once they have seen the site over HTTPS.
- * A full script-source CSP is deliberately not here yet: Next.js needs per-request nonces for it, and a
- * wrong one would break the whole app. See docs/decision-log.md.
+ * The Content-Security-Policy is built in src/lib/csp.ts (it explains what it does and does not block).
  */
 export const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -16,7 +16,12 @@ export const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" },
+  {
+    key: "Content-Security-Policy",
+    value: buildCsp({ isDev: process.env.NODE_ENV === "development", captcha: Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY),
+      upgradeInsecure: Boolean(process.env.VERCEL),
+    }),
+  },
 ];
 
 const nextConfig: NextConfig = {

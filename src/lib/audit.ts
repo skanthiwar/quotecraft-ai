@@ -1,0 +1,103 @@
+import { desc, eq } from "drizzle-orm";
+import { getDb, schema, type AppDb } from "@/db";
+import type { AppSession } from "@/lib/auth/session";
+import { logEvent } from "@/lib/log";
+
+const { auditLog: t } = schema;
+
+export type AuditAction =
+  | "auth.sign_in"
+  | "auth.sign_in_failed"
+  | "auth.locked"
+  | "auth.password_reset_requested"
+  | "auth.password_reset"
+  | "document.create"
+  | "document.update"
+  | "document.status"
+  | "document.delete"
+  | "client.create"
+  | "client.update"
+  | "client.delete"
+  | "template.create"
+  | "template.delete"
+  | "profile.update"
+  | "logo.update"
+  | "logo.delete";
+
+export interface AuditEntry {
+  workspaceId: string;
+  userId: string | null;
+  action: AuditAction;
+  targetId?: string | null;
+  /** Plain words for the owner to read, e.g. "Created quotation QT-2026-0007". No secrets, no document contents. */
+  summary: string;
+  ip?: string | null;
+}
+
+/**
+ * Writes one audit row. Best effort: a failure here is logged and swallowed, because losing a log line
+ * must never make someone's real action (saving a quotation) fail.
+ */
+export async function recordAudit(db: AppDb, entry: AuditEntry): Promise<void> {
+  try {
+    await db.insert(t).values({
+      workspaceId: entry.workspaceId,
+      userId: entry.userId,
+      action: entry.action,
+      targetId: entry.targetId ?? null,
+      summary: entry.summary.slice(0, 300),
+      ip: entry.ip ?? null,
+    });
+  } catch (e) {
+    logEvent("error", "audit.write_failed", { action: entry.action, message: e instanceof Error ? e.message : String(e) });
+  }
+}
+
+/** For API routes: records an action by the signed-in user. */
+export function audit(session: AppSession, action: AuditAction, summary: string, targetId?: string | null): Promise<void> {
+  return recordAudit(getDb(), { workspaceId: session.workspaceId, userId: session.user.id, action, summary, targetId });
+}
+
+/** For sign-in events: finds the user's workspace first. Does nothing if the user has none. */
+export async function recordAuditForUser(
+  db: AppDb,
+  userId: string,
+  action: AuditAction,
+  summary: string,
+  ip?: string | null,
+): Promise<void> {
+  try {
+    const [m] = await db
+      .select({ workspaceId: schema.workspaceMembers.workspaceId })
+      .from(schema.workspaceMembers)
+      .where(eq(schema.workspaceMembers.userId, userId))
+      .limit(1);
+    if (m) await recordAudit(db, { workspaceId: m.workspaceId, userId, action, summary, ip });
+  } catch (e) {
+    logEvent("error", "audit.lookup_failed", { action, message: e instanceof Error ? e.message : String(e) });
+  }
+}
+
+export interface AuditRow {
+  id: string;
+  action: string;
+  summary: string;
+  ip: string | null;
+  createdAt: Date;
+}
+
+/** Newest first. Only this workspace's rows. */
+export async function listAudit(db: AppDb, workspaceId: string, limit = 30): Promise<AuditRow[]> {
+  return db
+    .select({ id: t.id, action: t.action, summary: t.summary, ip: t.ip, createdAt: t.createdAt })
+    .from(t)
+    .where(eq(t.workspaceId, workspaceId))
+    .orderBy(desc(t.createdAt))
+    .limit(limit);
+}
+
+/** The caller's IP as the hosting platform reports it (first address of x-forwarded-for), or null. */
+export function clientIp(headers: Headers): string | null {
+  const first = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return first ? first.slice(0, 64) : null;
+}

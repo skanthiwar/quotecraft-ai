@@ -4,6 +4,7 @@ import { createTemplateFromDocument } from "@/lib/templates/repo";
 import { createTemplateSchema } from "@/lib/templates/schemas";
 import { rateLimited } from "@/lib/rate-limit";
 import { readJson } from "@/lib/http";
+import { audit } from "@/lib/audit";
 
 /** Creates a template from one of the caller's saved documents. */
 export async function POST(request: Request) {
@@ -20,7 +21,10 @@ export async function POST(request: Request) {
     name: body.data.name,
     description: body.data.description,
   });
-  if (result.ok) return Response.json({ id: result.id }, { status: 201 });
+  if (result.ok) {
+    await audit(session, "template.create", `Saved template ${body.data.name}`, result.id);
+    return Response.json({ id: result.id }, { status: 201 });
+  }
   if (result.reason === "limit") return Response.json({ error: "You have reached the template limit. Delete one first." }, { status: 403 });
   if (result.reason === "invalid") return Response.json({ error: "This document cannot be used as a template." }, { status: 422 });
   return Response.json({ error: "Document not found" }, { status: 404 });

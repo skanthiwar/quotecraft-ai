@@ -5,6 +5,7 @@ import { clientSchema } from "@/lib/clients/validation";
 import { fieldErrors } from "@/lib/validation/field-errors";
 import { rateLimited } from "@/lib/rate-limit";
 import { readJson } from "@/lib/http";
+import { audit } from "@/lib/audit";
 
 // The workspace always comes from the session, never from the request.
 export async function POST(request: Request) {
@@ -31,5 +32,6 @@ export async function POST(request: Request) {
       { status: 403 },
     );
   }
+  await audit(session, "client.create", `Added client ${parsed.data.name}`, result.id);
   return Response.json({ id: result.id }, { status: 201 });
 }

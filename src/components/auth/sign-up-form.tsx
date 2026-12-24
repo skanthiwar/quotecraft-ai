@@ -4,11 +4,14 @@ import Link from "next/link";
 import { useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { AuthCard, FormMessage, SubmitButton, TextField } from "./form-parts";
+import { CAPTCHA_ERROR_CODES, captchaMessage, Turnstile, TURNSTILE_SITE_KEY } from "./turnstile";
 
 export function SignUpForm() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaRound, setCaptchaRound] = useState(0);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -19,11 +22,15 @@ export function SignUpForm() {
     const password = String(data.get("password"));
 
     setPending(true);
-    const { error } = await authClient.signUp.email({ name, email, password, callbackURL: "/dashboard" });
+    const { error } = await authClient.signUp.email(
+      { name, email, password, callbackURL: "/dashboard" },
+      TURNSTILE_SITE_KEY && captcha ? { headers: { "x-captcha-response": captcha } } : undefined,
+    );
     setPending(false);
 
     if (error) {
-      setError(error.message ?? "Could not create your account. Please try again.");
+      setError(error.code && CAPTCHA_ERROR_CODES.includes(error.code) ? captchaMessage : (error.message ?? "Could not create your account. Please try again."));
+      setCaptchaRound((n) => n + 1); // a security-check token works once: get a fresh one
       return;
     }
     setSentTo(email);
@@ -60,8 +67,10 @@ export function SignUpForm() {
           minLength={10}
           maxLength={128}
         />
+        <Turnstile onToken={setCaptcha} resetKey={captchaRound} />
         {error && <FormMessage kind="error">{error}</FormMessage>}
-        <SubmitButton pending={pending}>Create account</SubmitButton>
+        <SubmitButton pending={pending || Boolean(TURNSTILE_SITE_KEY && !captcha)}>Create account</SubmitButton>
+        {TURNSTILE_SITE_KEY && !captcha && <p className="-mt-2 text-xs text-ink-3">Finishing a quick security check…</p>}
       </form>
       <p className="mt-5 text-sm text-ink-2">
         Already have an account?{" "}

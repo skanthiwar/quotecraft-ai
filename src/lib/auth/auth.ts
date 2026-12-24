@@ -1,7 +1,13 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { captcha } from "better-auth/plugins";
+import { eq } from "drizzle-orm";
 import { getDb, schema, type AppDb } from "@/db";
+import { clientIp, recordAuditForUser } from "@/lib/audit";
+import { logEvent } from "@/lib/log";
+import { clearFailures, lockMessage, lockStatus, recordFailure } from "./lockout";
 import { sendEmail, type EmailSender } from "@/lib/email/send-email";
 import { resetPasswordEmail, verificationEmail } from "@/lib/email/templates";
 import { resolveAppUrls } from "./urls";
@@ -21,13 +27,18 @@ export interface CreateAuthOptions {
    * Off in tests, where every request would share one address.
    */
   rateLimit?: boolean;
+  /**
+   * Cloudflare Turnstile secret key. When set, sign-up and password-reset requests must carry a valid
+   * Turnstile token (header x-captcha-response). Unset = no captcha (local development, tests).
+   */
+  captchaSecretKey?: string;
 }
 
 /**
  * Builds the Better Auth instance. Kept as a factory so tests can pass an
  * in-memory database and capture emails; the app uses getAuth() below.
  */
-export function createAuth({ db, baseURL, secret, sendEmail, trustedOrigins, withNextCookies = true, rateLimit = false }: CreateAuthOptions) {
+export function createAuth({ db, baseURL, secret, sendEmail, trustedOrigins, withNextCookies = true, rateLimit = false, captchaSecretKey }: CreateAuthOptions) {
   return betterAuth({
     baseURL,
     secret,
@@ -45,6 +56,11 @@ export function createAuth({ db, baseURL, secret, sendEmail, trustedOrigins, wit
       resetPasswordTokenExpiresIn: 60 * 60,
       sendResetPassword: async ({ user, url }) => {
         await sendEmail(resetPasswordEmail({ to: user.email, name: user.name, url }));
+      },
+      // A password change is the most important thing to be able to see in the activity log.
+      onPasswordReset: async ({ user }, request) => {
+        await clearFailures(db, user.email); // they just proved ownership by email: lift any sign-in pause
+        await recordAuditForUser(db, user.id, "auth.password_reset", "Password was reset", request ? clientIp(request.headers) : null);
       },
     },
 
@@ -77,7 +93,53 @@ export function createAuth({ db, baseURL, secret, sendEmail, trustedOrigins, wit
       },
     },
 
-    plugins: withNextCookies ? [nextCookies()] : [],
+    hooks: {
+      // Before sign-in: refuse while this email is paused for too many wrong passwords.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-in/email") return;
+        const email = typeof ctx.body?.email === "string" ? ctx.body.email : "";
+        if (!email) return;
+        const status = await lockStatus(db, email);
+        if (!status.locked) return;
+        logEvent("warn", "auth.sign_in_blocked_locked", { retryAfterSec: status.retryAfterSec });
+        throw new APIError("TOO_MANY_REQUESTS", { code: "ACCOUNT_TEMPORARILY_LOCKED", message: lockMessage(status.retryAfterSec) });
+      }),
+
+      // After the request: count wrong passwords, clear on success, and keep the activity log.
+      after: createAuthMiddleware(async (ctx) => {
+        const ip = ctx.request ? clientIp(ctx.request.headers) : null;
+        if (ctx.path === "/sign-in/email") {
+          const email = typeof ctx.body?.email === "string" ? ctx.body.email : "";
+          const session = ctx.context.newSession;
+          if (session) {
+            await clearFailures(db, session.user.email);
+            await recordAuditForUser(db, session.user.id, "auth.sign_in", "Signed in", ip);
+            return;
+          }
+          const returned = ctx.context.returned;
+          const code = returned instanceof APIError ? (returned.body as { code?: string } | undefined)?.code : undefined;
+          if (code === "INVALID_EMAIL_OR_PASSWORD" && email) {
+            const justLocked = await recordFailure(db, email);
+            const [u] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, email.trim().toLowerCase())).limit(1);
+            if (u) {
+              await recordAuditForUser(db, u.id, justLocked ? "auth.locked" : "auth.sign_in_failed", justLocked ? "Sign-in paused after repeated wrong passwords" : "Wrong password entered", ip);
+            }
+            logEvent("warn", justLocked ? "auth.locked" : "auth.sign_in_failed", { knownUser: Boolean(u) });
+          }
+        } else if (ctx.path === "/request-password-reset" && !(ctx.context.returned instanceof APIError)) {
+          const email = typeof ctx.body?.email === "string" ? ctx.body.email : "";
+          const [u] = email ? await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, email.trim().toLowerCase())).limit(1) : [];
+          if (u) await recordAuditForUser(db, u.id, "auth.password_reset_requested", "A password reset email was requested", ip);
+        }
+      }),
+    },
+
+    plugins: [
+      ...(captchaSecretKey
+        ? [captcha({ provider: "cloudflare-turnstile", secretKey: captchaSecretKey, endpoints: ["/sign-up/email", "/request-password-reset"] })]
+        : []),
+      ...(withNextCookies ? [nextCookies()] : []),
+    ],
   });
 }
 
@@ -98,7 +160,9 @@ export function getAuth(): Auth {
     if (secret.length < 32) throw new Error("AUTH_SECRET must be at least 32 characters.");
     const { baseURL, trustedOrigins } = resolveAppUrls(process.env);
     // Local development is not rate limited (it would only get in the way); production always is.
-    auth = createAuth({ db: getDb(), baseURL, trustedOrigins, secret, sendEmail, rateLimit: process.env.NODE_ENV === "production" });
+    auth = createAuth({ db: getDb(), baseURL, trustedOrigins, secret, sendEmail, rateLimit: process.env.NODE_ENV === "production",
+      captchaSecretKey: process.env.TURNSTILE_SECRET_KEY || undefined,
+    });
   }
   return auth;
 }

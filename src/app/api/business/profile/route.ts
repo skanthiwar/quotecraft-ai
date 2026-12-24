@@ -5,6 +5,7 @@ import { fieldErrors } from "@/lib/validation/field-errors";
 import { profileSchema } from "@/lib/business/validation";
 import { rateLimited } from "@/lib/rate-limit";
 import { readJson } from "@/lib/http";
+import { audit } from "@/lib/audit";
 
 // Saves the business profile of the SIGNED-IN user's workspace. The workspace
 // comes from the session, never from the request, so nobody can write to another one.
@@ -27,5 +28,6 @@ export async function PUT(request: Request) {
   }
 
   await saveBusinessProfile(getDb(), session.workspaceId, parsed.data);
+  await audit(session, "profile.update", "Updated the business profile");
   return Response.json({ ok: true });
 }

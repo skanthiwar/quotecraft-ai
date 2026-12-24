@@ -39,6 +39,9 @@ export function SignInForm() {
         setError("Please confirm your email address first. We sent you a link when you signed up.");
       } else if (error.code === "INVALID_EMAIL_OR_PASSWORD") {
         setError("Incorrect email or password.");
+      } else if (error.code === "ACCOUNT_TEMPORARILY_LOCKED" || error.status === 429) {
+        // The server's message says how long to wait; the rate limiter's own 429 has a shorter one.
+        setError(error.message || "Too many attempts. Please wait a minute and try again.");
       } else {
         setError(`We could not sign you in just now (error: ${error.code ?? error.status}). Please try again in a moment.`);
       }

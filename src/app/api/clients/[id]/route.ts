@@ -6,6 +6,7 @@ import { clientSchema } from "@/lib/clients/validation";
 import { fieldErrors } from "@/lib/validation/field-errors";
 import { rateLimited } from "@/lib/rate-limit";
 import { readJson } from "@/lib/http";
+import { audit } from "@/lib/audit";
 
 const idSchema = z.uuid();
 const notFound = () => Response.json({ error: "Client not found" }, { status: 404 });
@@ -30,7 +31,9 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   }
   // Matches on id AND workspace, so another account's client is simply "not found".
   const updated = await updateClient(getDb(), session.workspaceId, id.data, parsed.data);
-  return updated ? Response.json({ ok: true }) : notFound();
+  if (!updated) return notFound();
+  await audit(session, "client.update", `Edited client ${parsed.data.name}`, id.data);
+  return Response.json({ ok: true });
 }
 
 export async function DELETE(request: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -41,5 +44,7 @@ export async function DELETE(request: Request, ctx: { params: Promise<{ id: stri
   const id = idSchema.safeParse((await ctx.params).id);
   if (!id.success) return notFound();
   const deleted = await deleteClient(getDb(), session.workspaceId, id.data);
-  return deleted ? Response.json({ ok: true }) : notFound();
+  if (!deleted) return notFound();
+  await audit(session, "client.delete", "Deleted a client", id.data);
+  return Response.json({ ok: true });
 }

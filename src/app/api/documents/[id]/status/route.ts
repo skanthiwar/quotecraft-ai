@@ -3,8 +3,10 @@ import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { setDocumentStatus } from "@/lib/documents/repo";
 import { documentStatuses } from "@/lib/documents/status";
+import { statusLabels } from "@/components/ui/badge";
 import { rateLimited } from "@/lib/rate-limit";
 import { readJson } from "@/lib/http";
+import { audit } from "@/lib/audit";
 
 const idSchema = z.uuid();
 const bodySchema = z.object({ status: z.enum(documentStatuses) });
@@ -20,5 +22,7 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   const body = bodySchema.safeParse(await readJson(request).catch(() => null));
   if (!body.success) return Response.json({ error: "Choose a valid status." }, { status: 422 });
   const done = await setDocumentStatus(getDb(), session.workspaceId, id.data, body.data.status);
-  return done ? Response.json({ ok: true, status: body.data.status }) : Response.json({ error: "Document not found" }, { status: 404 });
+  if (!done) return Response.json({ error: "Document not found" }, { status: 404 });
+  await audit(session, "document.status", `Marked a document as ${statusLabels[body.data.status]}`, id.data);
+  return Response.json({ ok: true, status: body.data.status });
 }
