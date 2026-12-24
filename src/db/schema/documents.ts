@@ -3,7 +3,7 @@ import { user } from "./auth";
 import { clients } from "./clients";
 import { workspaces } from "./workspace";
 
-export const documentTypes = ["quotation", "proposal", "invoice"] as const;
+export const documentTypes = ["quotation", "proposal", "invoice", "credit_note"] as const;
 export type DocumentType = (typeof documentTypes)[number];
 /** Numbered series kept in `document_counters`: one per kind of document, plus payment receipts. */
 export const counterTypes = [...documentTypes, "receipt"] as const;

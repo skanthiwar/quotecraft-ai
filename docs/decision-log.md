@@ -65,6 +65,14 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **Not done, on purpose:** e-invoicing / IRN (needs a government-approved API provider account and only applies above a turnover threshold) and sending by email (needs a verified Resend domain). Have an accountant check the layout against your obligations before relying on it.
 - Invoices cannot be saved as templates.
 
+## Credit notes
+- **A fourth document type** (`credit_note`, numbers `CN-<year>-0001`), built on the invoice form. It always belongs to one invoice of the same workspace and currency (the real link is `invoiceId` in its content; "Invoice INV-..." is only printed text). The link cannot be changed after the first save. No migration.
+- **Only an issued note counts.** "Sent" means issued; drafts and cancelled notes do not change what the client owes. The credit notes against one invoice (draft or issued, not cancelled) can never add up to more than the invoice total, checked in the saving transaction.
+- **Balance = total - payments - issued credit notes**, everywhere (invoice page, PDF, list, dashboard "unpaid", payment cap).
+- **Status follows the money** (`payments/settle.ts`, run inside the transaction that changed a payment or credit note, with the invoice row locked): covered and something was received: Paid; fully credited with nothing received: Cancelled; a Paid invoice no longer covered (a payment or note removed or cancelled): back to Sent. A Cancelled invoice is never reopened automatically, because that could also be a manual choice.
+- **Editing an invoice down** below what was received/credited is allowed but flagged on the invoice page, as for payments.
+- Credit notes cannot be saved as templates. Not done: GST return reporting of credit notes (ask an accountant how they must be reported).
+
 ## Open facts to verify
 - Competitor prices on their own sites (current figures came from aggregators)
 - Vercel function memory limits and Hobby commercial-use terms

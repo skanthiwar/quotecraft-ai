@@ -1,7 +1,8 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { schema, type AppDb } from "@/db";
 import type { PaymentMethod } from "@/db/schema/payments";
-import { nextNumber } from "@/lib/documents/repo";
+import { nextNumber } from "@/lib/documents/numbers";
+import { owed, reconcileInvoice, settlementOf } from "./settle";
 
 const { payments: p, documents: d } = schema;
 
@@ -15,7 +16,7 @@ export interface PaymentRow {
   createdAt: Date;
 }
 
-/** What is still owed. Negative means the invoice was edited down below what was already received. */
+/** What is still owed after payments. Negative means the invoice was edited down below what was already received. */
 export const balanceMinor = (total: bigint, paid: bigint) => total - paid;
 
 /** Payments on one invoice, oldest first. RULE: workspace-scoped like every other query. */
@@ -30,13 +31,13 @@ export async function listPayments(db: AppDb, workspaceId: string, documentId: s
 export const sumPayments = (rows: { amountMinor: bigint }[]) => rows.reduce((a, r) => a + r.amountMinor, 0n);
 
 export type RecordResult =
-  | { ok: true; id: string; receiptNumber: string; paidMinor: bigint; balanceMinor: bigint; status: "paid" | "sent" | "draft" }
+  | { ok: true; id: string; receiptNumber: string; paidMinor: bigint; balanceMinor: bigint; status: string }
   | { ok: false; reason: "not_found" | "void" | "too_much" | "no_total"; balanceMinor?: bigint };
 
 /**
  * Records money received. One transaction: the invoice row is locked first, so two payments entered at
- * the same moment cannot together exceed the balance. A payment larger than the balance is refused.
- * When the invoice becomes fully paid its status becomes Paid.
+ * the same moment cannot together exceed the balance. A payment larger than the balance (total less what was
+ * received and credited) is refused. The invoice's status is then brought up to date (Paid when settled).
  */
 export async function recordPayment(
   db: AppDb,
@@ -55,11 +56,7 @@ export async function recordPayment(
     if (doc.status === "void") return { ok: false, reason: "void" } as const;
     if (doc.totalMinor === null) return { ok: false, reason: "no_total" } as const;
 
-    const [{ paid }] = await tx
-      .select({ paid: sql<string>`coalesce(sum(${p.amountMinor}), 0)` })
-      .from(p)
-      .where(and(eq(p.workspaceId, workspaceId), eq(p.documentId, input.documentId)));
-    const before = balanceMinor(doc.totalMinor, BigInt(paid));
+    const before = owed(doc.totalMinor, await settlementOf(tx, workspaceId, input.documentId));
     if (input.amountMinor > before) return { ok: false, reason: "too_much", balanceMinor: before < 0n ? 0n : before } as const;
 
     const receiptNumber = (await nextNumber(tx, workspaceId, "receipt"))!;
@@ -68,24 +65,21 @@ export async function recordPayment(
       .values({ workspaceId, documentId: input.documentId, receiptNumber, amountMinor: input.amountMinor, paidOn: input.paidOn, method: input.method, note: input.note, createdByUserId: userId })
       .returning({ id: p.id });
 
-    const paidNow = BigInt(paid) + input.amountMinor;
-    let status = doc.status as "paid" | "sent" | "draft";
-    if (paidNow >= doc.totalMinor && doc.status !== "paid") {
-      status = "paid";
-      await tx.update(d).set({ status: "paid", statusChangedAt: new Date() }).where(eq(d.id, input.documentId));
-    }
-    return { ok: true, id: row.id, receiptNumber, paidMinor: paidNow, balanceMinor: balanceMinor(doc.totalMinor, paidNow), status } as const;
+    await reconcileInvoice(tx, workspaceId, input.documentId);
+    const after = await settlementOf(tx, workspaceId, input.documentId);
+    const [now] = await tx.select({ status: d.status }).from(d).where(eq(d.id, input.documentId)).limit(1);
+    return { ok: true, id: row.id, receiptNumber, paidMinor: after.received, balanceMinor: owed(doc.totalMinor, after), status: now.status } as const;
   });
 }
 
 /**
- * Removes a payment (entered by mistake). If that leaves the invoice not fully paid and it was marked Paid,
+ * Removes a payment (entered by mistake). If that leaves the invoice not fully covered and it was marked Paid,
  * it goes back to Sent. The receipt number is not reused. False if it is not in this workspace.
  */
 export async function deletePayment(db: AppDb, workspaceId: string, documentId: string, paymentId: string): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [doc] = await tx
-      .select({ status: d.status, totalMinor: d.totalMinor })
+      .select({ id: d.id })
       .from(d)
       .where(and(eq(d.id, documentId), eq(d.workspaceId, workspaceId), eq(d.type, "invoice")))
       .for("update")
@@ -96,13 +90,7 @@ export async function deletePayment(db: AppDb, workspaceId: string, documentId: 
       .where(and(eq(p.id, paymentId), eq(p.workspaceId, workspaceId), eq(p.documentId, documentId)))
       .returning({ id: p.id });
     if (gone.length === 0) return false;
-    const [{ paid }] = await tx
-      .select({ paid: sql<string>`coalesce(sum(${p.amountMinor}), 0)` })
-      .from(p)
-      .where(and(eq(p.workspaceId, workspaceId), eq(p.documentId, documentId)));
-    if (doc.status === "paid" && doc.totalMinor !== null && BigInt(paid) < doc.totalMinor) {
-      await tx.update(d).set({ status: "sent", statusChangedAt: new Date() }).where(eq(d.id, documentId));
-    }
+    await reconcileInvoice(tx, workspaceId, documentId);
     return true;
   });
 }

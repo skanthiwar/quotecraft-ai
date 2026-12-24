@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { getClient } from "@/lib/clients/repo";
 import { addDays, formatIsoDate, isValidIsoDate, todayIst } from "@/lib/dates";
 import { listPayments } from "@/lib/payments/repo";
+import { creditedOn } from "@/lib/payments/settle";
 import { stateCodeOf, stateName } from "@/lib/gst/states";
 import { getDocument } from "@/lib/documents/repo";
 import { quoteFormSchema } from "@/lib/documents/schemas";
@@ -18,7 +19,7 @@ import { readJson } from "@/lib/http";
 
 const text = (max: number) => z.string().max(max);
 
-export type QuoteKind = "quotation" | "invoice";
+export type QuoteKind = "quotation" | "invoice" | "credit_note";
 
 const bodySchema = z.object({
   // Optional: the saved business profile wins. This is only a fallback for users who have none yet.
@@ -65,10 +66,12 @@ export async function handleQuotePdf(request: Request, kind: QuoteKind) {
   }
   const { businessName, documentId, issueDate: issueIso = todayIst(), clientId, clientName, title, notes, form, reference } = parsed.data;
   const isInvoice = kind === "invoice";
+  const isCredit = kind === "credit_note";
   // The second date: valid-until (quotation) or due date (invoice).
   // undefined = older client without the field: default (30 days for a quotation, 15 for an invoice). null = none.
   const dateIso = isInvoice ? parsed.data.dueDate : parsed.data.validUntil;
-  const validUntilIso = dateIso === undefined ? addDays(issueIso, isInvoice ? 15 : 30) : dateIso;
+  // A credit note has no second date.
+  const validUntilIso = isCredit ? null : dateIso === undefined ? addDays(issueIso, isInvoice ? 15 : 30) : dateIso;
   if (validUntilIso && validUntilIso < issueIso) {
     return Response.json({ error: isInvoice ? "The due date cannot be before the invoice date" : "“Valid until” cannot be before the issue date" }, { status: 422 });
   }
@@ -83,6 +86,7 @@ export async function handleQuotePdf(request: Request, kind: QuoteKind) {
   const clientDetails = saved ? sellerDetails({ ...saved, website: null }) : [];
 
   const payments = documentId && kind === "invoice" ? await listPayments(getDb(), session.workspaceId, documentId) : [];
+  const credited = documentId && kind === "invoice" ? await creditedOn(getDb(), session.workspaceId, documentId) : 0n;
   const savedDoc = documentId ? await getDocument(getDb(), session.workspaceId, documentId, kind) : null;
 
   // The server recomputes every figure. Nothing from the browser's own
@@ -108,9 +112,9 @@ export async function handleQuotePdf(request: Request, kind: QuoteKind) {
           issueDate: formatIsoDate(issueIso),
           validUntil: validUntilIso ? formatIsoDate(validUntilIso) : undefined,
           kind,
-          docLabel: isInvoice ? (seller.gstin && form.taxKind !== "none" ? "Tax invoice" : "Invoice") : "Quotation",
-          reference: isInvoice ? reference?.trim() || undefined : undefined,
-          placeOfSupply: isInvoice && saved?.gstin && stateCodeOf(saved.gstin) ? `${stateName(stateCodeOf(saved.gstin)!)} (${stateCodeOf(saved.gstin)})` : undefined,
+          docLabel: isCredit ? "Credit note" : isInvoice ? (seller.gstin && form.taxKind !== "none" ? "Tax invoice" : "Invoice") : "Quotation",
+          reference: isInvoice || isCredit ? reference?.trim() || undefined : undefined,
+          placeOfSupply: (isInvoice || isCredit) && saved?.gstin && stateCodeOf(saved.gstin) ? `${stateName(stateCodeOf(saved.gstin)!)} (${stateCodeOf(saved.gstin)})` : undefined,
           lines: outcome.input.lines.map((l, i) => ({
             description: form.lines[i].description,
             hsn: (form.lines[i].hsn ?? "").trim() || undefined,
@@ -119,7 +123,8 @@ export async function handleQuotePdf(request: Request, kind: QuoteKind) {
             unitPrice: l.unitPrice,
             amount: amounts.get(l.id) ?? 0n,
           })),
-          amountInWords: isInvoice && form.currency === "INR" ? rupeesInWords(outcome.result.total) : undefined,
+          amountInWords: (isInvoice || isCredit) && form.currency === "INR" ? rupeesInWords(outcome.result.total) : undefined,
+          creditedMinor: credited,
           paidMinor: payments.reduce((sum, r) => sum + r.amountMinor, 0n),
           perLineRates: outcome.input.lines.some((l) => l.rateBps !== undefined),
           result: outcome.result,

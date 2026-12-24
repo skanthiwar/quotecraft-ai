@@ -10,7 +10,7 @@ export interface QuotationPdfData {
   title: string;
   notes: string;
   /** "quotation" (default) or "invoice". Changes the heading, the date wording and who the document is addressed to. */
-  kind?: "quotation" | "invoice";
+  kind?: "quotation" | "invoice" | "credit_note";
   /** The big heading: "Quotation", "Tax invoice" or "Invoice". */
   docLabel?: string;
   /** Invoices: printed under the title, e.g. "Quotation QT-2026-0007". */
@@ -28,6 +28,8 @@ export interface QuotationPdfData {
   amountInWords?: string;
   /** Invoices: money received so far. When above zero the totals end with "Payments received" and "Balance due". */
   paidMinor?: bigint;
+  /** Invoices: value of issued credit notes against it. */
+  creditedMinor?: bigint;
   perLineRates?: boolean;
   result: QuoteResult;
 }
@@ -85,7 +87,8 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
   const { result, currency } = data;
   const showHsn = data.lines.some((l) => l.hsn);
   const showRate = !!data.perLineRates;
-  const isInvoice = data.kind === "invoice";
+  // Invoices and credit notes read as billing documents: "Date", "Bill to".
+  const isInvoice = data.kind === "invoice" || data.kind === "credit_note";
   return (
     <Document title={data.title || "Quotation"} author={data.seller.name} creator="QuoteCraft AI">
       <Page size="A4" style={s.page}>
@@ -147,12 +150,21 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
             <View key={t.label} style={s.tRow}><Text>{t.label}</Text><Money value={t.amount} currency={currency} /></View>
           ))}
           <View style={s.grand}><Text>Total</Text><Money value={result.total} currency={currency} bold /></View>
-          {data.paidMinor && data.paidMinor > 0n ? (
+          {(data.paidMinor ?? 0n) + (data.creditedMinor ?? 0n) > 0n ? (
             <>
-              <View style={[s.tRow, { marginTop: 4 }]}><Text>Payments received</Text><Money value={data.paidMinor} currency={currency} minus /></View>
+              {data.creditedMinor && data.creditedMinor > 0n ? (
+                <View style={[s.tRow, { marginTop: 4 }]}><Text>Credit notes</Text><Money value={data.creditedMinor} currency={currency} minus /></View>
+              ) : null}
+              {data.paidMinor && data.paidMinor > 0n ? (
+                <View style={[s.tRow, { marginTop: 4 }]}><Text>Payments received</Text><Money value={data.paidMinor} currency={currency} minus /></View>
+              ) : null}
               <View style={[s.tRow, { fontWeight: 700, color: C.ink }]}>
                 <Text style={{ fontWeight: 700 }}>Balance due</Text>
-                <Money value={result.total > data.paidMinor ? result.total - data.paidMinor : 0n} currency={currency} bold />
+                <Money
+                  value={result.total > (data.paidMinor ?? 0n) + (data.creditedMinor ?? 0n) ? result.total - (data.paidMinor ?? 0n) - (data.creditedMinor ?? 0n) : 0n}
+                  currency={currency}
+                  bold
+                />
               </View>
             </>
           ) : null}

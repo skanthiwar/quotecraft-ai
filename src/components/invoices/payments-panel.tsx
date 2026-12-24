@@ -1,6 +1,7 @@
 "use client";
 
 import { Download, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,14 @@ export interface PaymentView {
   note: string;
 }
 
+export interface CreditNoteView {
+  id: string;
+  number: string | null;
+  totalMinor: string;
+  /** Stored status: only "sent" (issued) counts against the balance. */
+  status: string;
+}
+
 /** Money received against a saved invoice: totals, the payments so far, and a form to record another. */
 export function PaymentsPanel({
   invoiceId,
@@ -29,6 +38,7 @@ export function PaymentsPanel({
   payments,
   cancelled,
   today,
+  creditNotes = [],
 }: {
   invoiceId: string;
   currency: string;
@@ -36,12 +46,14 @@ export function PaymentsPanel({
   payments: PaymentView[];
   cancelled: boolean;
   today: string;
+  creditNotes?: CreditNoteView[];
 }) {
   const router = useRouter();
   const id = useId();
   const total = BigInt(totalMinor);
   const paid = payments.reduce((a, p) => a + BigInt(p.amountMinor), 0n);
-  const balance = total - paid;
+  const credited = creditNotes.filter((c) => c.status === "sent").reduce((a, c) => a + BigInt(c.totalMinor), 0n);
+  const balance = total - paid - credited;
 
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
@@ -116,14 +128,42 @@ export function PaymentsPanel({
         Note down money you have received. QuoteCraft does not collect payments or check your bank. The invoice is marked Paid when the balance reaches zero.
       </p>
 
-      <div className="mt-4 grid grid-cols-1 gap-2 min-[460px]:grid-cols-3">
+      <div className={`mt-4 grid grid-cols-1 gap-2 ${credited > 0n ? "min-[460px]:grid-cols-2 min-[700px]:grid-cols-4" : "min-[460px]:grid-cols-3"}`}>
         {stat("Invoice total", formatMoney(total, currency))}
+        {credited > 0n && stat("Credited", formatMoney(credited, currency))}
         {stat("Received", formatMoney(paid, currency))}
         {stat(balance < 0n ? "Overpaid by" : "Balance due", formatMoney(balance < 0n ? -balance : balance, currency), true)}
       </div>
       {balance < 0n && (
-        <p className="mt-2 text-xs text-warning-ink">The invoice total is now lower than what was received. Check the payments or the invoice amounts.</p>
+        <p className="mt-2 text-xs text-warning-ink">The invoice total is now lower than what was received and credited. Check the payments, credit notes or the invoice amounts.</p>
       )}
+
+      <div className="mt-4 border-t border-border pt-4">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h3 className="text-sm font-bold">Credit notes</h3>
+          <span className="flex-1" />
+          {!cancelled && (
+            <Link href={`/credit-notes/new?from=${invoiceId}`} className="text-[13px] font-semibold text-indigo hover:underline">
+              + Create credit note
+            </Link>
+          )}
+        </div>
+        {creditNotes.length === 0 ? (
+          <p className="mt-1 text-xs text-ink-3">None. Use a credit note to reduce the amount owed after the invoice was issued (a refund, a returned item).</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-border">
+            {creditNotes.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                <Link href={`/credit-notes/${c.id}`} className="num min-w-0 flex-1 basis-32 font-semibold hover:text-indigo">
+                  {c.number ?? "Credit note"}
+                </Link>
+                <span className="num font-semibold">{formatMoney(BigInt(c.totalMinor), currency)}</span>
+                <span className="w-20 text-right text-xs text-ink-3">{c.status === "sent" ? "Issued" : c.status === "void" ? "Cancelled" : "Draft"}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {payments.length > 0 && (
         <ul className="mt-4 divide-y divide-border">

@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { prepareDocument } from "@/lib/documents/prepare";
 import { deleteDocument, getDocument, updateDocument } from "@/lib/documents/repo";
+import { creditMessage } from "@/lib/documents/credit";
 import { rateLimited } from "@/lib/rate-limit";
 import { readJson } from "@/lib/http";
 import { audit } from "@/lib/audit";
@@ -30,6 +31,7 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   // Matches on id AND workspace AND type, so other people's documents (or the wrong kind) are simply "not found".
   const result = await updateDocument(getDb(), session.workspaceId, id.data, prepared.doc);
   if (result === "client") return Response.json({ error: "That client was not found." }, { status: 422 });
+  if (result === "credit_invoice" || result === "credit_limit") return Response.json({ error: creditMessage(result) }, { status: 422 });
   if (result !== "ok") return notFound();
   // Older quotations receive their number on first save after numbering was introduced.
   const saved = await getDocument(getDb(), session.workspaceId, id.data, prepared.doc.type);

@@ -1,31 +1,14 @@
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
-import { todayIst, yearOf } from "@/lib/dates";
+import { todayIst } from "@/lib/dates";
 import { schema, type AppDb } from "@/db";
-import { documentTypes, type CounterType, type DocumentType, type StoredStatus } from "@/db/schema/documents";
+import { documentTypes, type DocumentType, type StoredStatus } from "@/db/schema/documents";
+import { reconcileInvoice } from "@/lib/payments/settle";
+import { nextNumber } from "./numbers";
 import { isStatusFor } from "./status";
 import { clientExists } from "@/lib/clients/repo";
 import type { PreparedDocument } from "./prepare";
 
-const { documents: t, documentCounters: counters } = schema;
-
-const NUMBER_PREFIX: Partial<Record<CounterType, string>> = { quotation: "QT", invoice: "INV", receipt: "RCT" };
-
-/**
- * Hands out the next number for this workspace/type/year, e.g. QT-2026-0007.
- * The upsert increments atomically; call it inside the saving transaction.
- * Numbers are never reused, so deleting a document leaves a gap (normal for numbered documents).
- */
-export async function nextNumber(tx: Pick<AppDb, "insert">, workspaceId: string, type: CounterType): Promise<string | null> {
-  const prefix = NUMBER_PREFIX[type];
-  if (!prefix) return null; // proposals are not numbered
-  const year = yearOf(todayIst());
-  const [row] = await tx
-    .insert(counters)
-    .values({ workspaceId, type, year, last: 1 })
-    .onConflictDoUpdate({ target: [counters.workspaceId, counters.type, counters.year], set: { last: sql`${counters.last} + 1` } })
-    .returning({ last: counters.last });
-  return `${prefix}-${year}-${String(row.last).padStart(4, "0")}`;
-}
+const { documents: t } = schema;
 
 /** Safety cap per workspace. Real plan limits arrive with billing and are enforced here, on the server. */
 export const MAX_DOCUMENTS_PER_WORKSPACE = 500;
@@ -41,6 +24,8 @@ export interface DocumentSummary {
   dueDate: string | null;
   /** Invoices: money received so far (0 for everything else). */
   paidMinor: bigint;
+  /** Invoices: the value of issued credit notes against it. */
+  creditedMinor: bigint;
   title: string;
   clientName: string;
   currency: string | null;
@@ -48,7 +33,7 @@ export interface DocumentSummary {
   updatedAt: Date;
 }
 
-export interface StoredDocument extends Omit<DocumentSummary, "validUntil" | "dueDate" | "paidMinor"> {
+export interface StoredDocument extends Omit<DocumentSummary, "validUntil" | "dueDate" | "paidMinor" | "creditedMinor"> {
   clientId: string | null;
   createdAt: Date;
   content: unknown;
@@ -56,18 +41,58 @@ export interface StoredDocument extends Omit<DocumentSummary, "validUntil" | "du
 
 // RULE: every query below filters by workspace_id. A document id alone is never enough.
 
+type Reader = Pick<AppDb, "select">;
+export type CreditProblem = "credit_invoice" | "credit_limit";
+
+/** The invoice a credit note points at (from its saved content), or null. */
+const invoiceIdOf = (content: unknown): string | null => {
+  const v = (content as { invoiceId?: unknown } | null)?.invoiceId;
+  return typeof v === "string" ? v : null;
+};
+
+/**
+ * A credit note must point at an invoice in THIS workspace, in the same currency, and the credit notes against
+ * one invoice (not cancelled) must never add up to more than the invoice is for. `excludeId` is the note being edited.
+ */
+async function creditProblem(tx: Reader, workspaceId: string, doc: PreparedDocument, excludeId?: string): Promise<CreditProblem | null> {
+  if (doc.type !== "credit_note") return null;
+  const invoiceId = invoiceIdOf(doc.content);
+  if (!invoiceId) return "credit_invoice";
+  const [inv] = await tx
+    .select({ totalMinor: t.totalMinor, currency: t.currency })
+    .from(t)
+    .where(and(eq(t.id, invoiceId), eq(t.workspaceId, workspaceId), eq(t.type, "invoice")))
+    .limit(1);
+  if (!inv || inv.totalMinor === null || inv.currency !== doc.currency) return "credit_invoice";
+  const [{ others }] = await tx
+    .select({ others: sql<string>`coalesce(sum(${t.totalMinor}), 0)` })
+    .from(t)
+    .where(
+      and(
+        eq(t.workspaceId, workspaceId),
+        eq(t.type, "credit_note"),
+        sql`${t.status} <> 'void'`,
+        sql`${t.content}->>'invoiceId' = ${invoiceId}`,
+        excludeId ? sql`${t.id} <> ${excludeId}` : undefined,
+      ),
+    );
+  return BigInt(others) + (doc.totalMinor ?? 0n) > inv.totalMinor ? "credit_limit" : null;
+}
+
 export async function createDocument(
   db: AppDb,
   workspaceId: string,
   userId: string,
   doc: PreparedDocument,
-): Promise<{ ok: true; id: string; number: string | null } | { ok: false; reason: "limit" | "client" }> {
+): Promise<{ ok: true; id: string; number: string | null } | { ok: false; reason: "limit" | "client" | CreditProblem }> {
   // A client id from the browser is only accepted if that client is in THIS workspace.
   if (doc.clientId && !(await clientExists(db, workspaceId, doc.clientId))) return { ok: false, reason: "client" };
   const [{ n }] = await db.select({ n: count() }).from(t).where(eq(t.workspaceId, workspaceId));
   if (n >= MAX_DOCUMENTS_PER_WORKSPACE) return { ok: false, reason: "limit" };
   // One transaction: the number is only consumed if the document is really saved.
   return db.transaction(async (tx) => {
+    const problem = await creditProblem(tx, workspaceId, doc);
+    if (problem) return { ok: false as const, reason: problem };
     const number = await nextNumber(tx, workspaceId, doc.type);
     const [row] = await tx
       .insert(t)
@@ -83,12 +108,16 @@ export async function updateDocument(
   workspaceId: string,
   id: string,
   doc: PreparedDocument,
-): Promise<"ok" | "not_found" | "client"> {
+): Promise<"ok" | "not_found" | "client" | CreditProblem> {
   if (doc.clientId && !(await clientExists(db, workspaceId, doc.clientId))) return "client";
   return db.transaction(async (tx) => {
     const where = and(eq(t.id, id), eq(t.workspaceId, workspaceId), eq(t.type, doc.type));
-    const [existing] = await tx.select({ number: t.number }).from(t).where(where).limit(1);
+    const [existing] = await tx.select({ number: t.number, content: t.content }).from(t).where(where).limit(1);
     if (!existing) return "not_found" as const;
+    // A credit note stays attached to the invoice it was written for.
+    if (doc.type === "credit_note" && invoiceIdOf(existing.content) !== invoiceIdOf(doc.content)) return "credit_invoice" as const;
+    const problem = await creditProblem(tx, workspaceId, doc, id);
+    if (problem) return problem;
     // Documents saved before numbering existed get their number the next time they are saved.
     const number = existing.number ?? (await nextNumber(tx, workspaceId, doc.type));
     await tx
@@ -104,6 +133,8 @@ export async function updateDocument(
         updatedAt: new Date(),
       })
       .where(where);
+    // An issued credit note whose amount changed changes what the invoice owes.
+    if (doc.type === "credit_note") await reconcileInvoice(tx, workspaceId, invoiceIdOf(doc.content)!);
     return "ok" as const;
   });
 }
@@ -131,6 +162,8 @@ export const summaryColumns = {
   dueDate: sql<string | null>`${t.content}->>'dueDate'`,
   // Explicit table names: Drizzle drops them inside single-table subqueries.
   paidMinor: sql<bigint>`(select coalesce(sum(payments.amount_minor), 0) from payments where payments.document_id = documents.id)`.mapWith((v) => BigInt(v ?? 0)),
+  // Issued credit notes against an invoice (alias cn so it is not confused with the outer documents row).
+  creditedMinor: sql<bigint>`(select coalesce(sum(cn.total_minor), 0) from documents cn where cn.type = 'credit_note' and cn.status = 'sent' and cn.workspace_id = documents.workspace_id and cn.content->>'invoiceId' = documents.id::text)`.mapWith((v) => BigInt(v ?? 0)),
   title: t.title,
   clientName: t.clientName,
   currency: t.currency,
@@ -175,20 +208,31 @@ export async function listDocumentsForClient(db: AppDb, workspaceId: string, cli
  */
 export async function setDocumentStatus(db: AppDb, workspaceId: string, id: string, status: StoredStatus): Promise<boolean> {
   const types = documentTypes.filter((type) => isStatusFor(type, status));
-  const rows = await db
-    .update(t)
-    .set({ status, statusChangedAt: new Date() })
-    .where(and(eq(t.id, id), eq(t.workspaceId, workspaceId), inArray(t.type, types)))
-    .returning({ id: t.id });
-  return rows.length > 0;
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .update(t)
+      .set({ status, statusChangedAt: new Date() })
+      .where(and(eq(t.id, id), eq(t.workspaceId, workspaceId), inArray(t.type, types)))
+      .returning({ type: t.type, content: t.content });
+    if (rows.length === 0) return false;
+    // Issuing or cancelling a credit note changes what its invoice owes.
+    const invoiceId = rows[0].type === "credit_note" ? invoiceIdOf(rows[0].content) : null;
+    if (invoiceId) await reconcileInvoice(tx, workspaceId, invoiceId);
+    return true;
+  });
 }
 
 export async function deleteDocument(db: AppDb, workspaceId: string, id: string): Promise<boolean> {
-  const rows = await db
-    .delete(t)
-    .where(and(eq(t.id, id), eq(t.workspaceId, workspaceId)))
-    .returning({ id: t.id });
-  return rows.length > 0;
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .delete(t)
+      .where(and(eq(t.id, id), eq(t.workspaceId, workspaceId)))
+      .returning({ type: t.type, content: t.content });
+    if (rows.length === 0) return false;
+    const invoiceId = rows[0].type === "credit_note" ? invoiceIdOf(rows[0].content) : null;
+    if (invoiceId) await reconcileInvoice(tx, workspaceId, invoiceId);
+    return true;
+  });
 }
 
 export interface DashboardStats {
@@ -234,7 +278,7 @@ export async function getDashboardStats(db: AppDb, workspaceId: string, { today 
       invoices: sql<number>`count(*) filter (where ${t.type} = 'invoice')::int`,
       unpaid: sql<number>`count(*) filter (where ${t.type} = 'invoice' and ${t.status} = 'sent')::int`,
       // Outstanding = total less what has been received so far.
-      unpaidInr: sql<string | null>`sum(${t.totalMinor} - (select coalesce(sum(payments.amount_minor), 0) from payments where payments.document_id = documents.id)) filter (where ${t.type} = 'invoice' and ${t.status} = 'sent' and ${t.currency} = 'INR')`,
+      unpaidInr: sql<string | null>`sum(${t.totalMinor} - (select coalesce(sum(payments.amount_minor), 0) from payments where payments.document_id = documents.id) - (select coalesce(sum(cn.total_minor), 0) from documents cn where cn.type = 'credit_note' and cn.status = 'sent' and cn.workspace_id = documents.workspace_id and cn.content->>'invoiceId' = documents.id::text)) filter (where ${t.type} = 'invoice' and ${t.status} = 'sent' and ${t.currency} = 'INR')`,
       paid: sql<number>`count(*) filter (where ${t.type} = 'invoice' and ${t.status} = 'paid')::int`,
       paidInr: sql<string | null>`sum(${t.totalMinor}) filter (where ${t.type} = 'invoice' and ${t.status} = 'paid' and ${t.currency} = 'INR')`,
       overdue: sql<number>`count(*) filter (where ${t.type} = 'invoice' and ${t.status} = 'sent' and ${t.content}->>'dueDate' < ${today})::int`,

@@ -2,6 +2,7 @@ import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { prepareDocument } from "@/lib/documents/prepare";
 import { createDocument, MAX_DOCUMENTS_PER_WORKSPACE } from "@/lib/documents/repo";
+import { creditMessage } from "@/lib/documents/credit";
 import { rateLimited } from "@/lib/rate-limit";
 import { readJson } from "@/lib/http";
 import { audit } from "@/lib/audit";
@@ -26,6 +27,9 @@ export async function POST(request: Request) {
   const result = await createDocument(getDb(), session.workspaceId, session.user.id, prepared.doc);
   if (!result.ok && result.reason === "client") {
     return Response.json({ error: "That client was not found." }, { status: 422 });
+  }
+  if (!result.ok && (result.reason === "credit_invoice" || result.reason === "credit_limit")) {
+    return Response.json({ error: creditMessage(result.reason) }, { status: 422 });
   }
   if (!result.ok) {
     return Response.json(

@@ -52,7 +52,7 @@ export async function createTemplateFromDocument(
     .from(schema.documents)
     .where(and(eq(schema.documents.id, input.documentId), eq(schema.documents.workspaceId, workspaceId)))
     .limit(1);
-  if (!row || row.type === "invoice") return { ok: false, reason: "not_found" }; // invoices cannot be templates
+  if (!row || row.type === "invoice" || row.type === "credit_note") return { ok: false, reason: "not_found" }; // only quotations and proposals can be templates
   const kind: TemplateType = row.type;
   const doc = await getDocument(db, workspaceId, input.documentId, kind);
   if (!doc) return { ok: false, reason: "not_found" };

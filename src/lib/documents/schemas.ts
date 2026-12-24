@@ -48,6 +48,19 @@ export const invoiceContentSchema = z.object({
   form: quoteFormSchema,
 });
 
+/** A credit note reduces an invoice: same shape as an invoice, tied to it by id, with the reason in `notes`. */
+export const creditNoteContentSchema = z.object({
+  issueDate: isoDate.optional(),
+  /** The invoice it adjusts, e.g. "Invoice INV-2026-0007" (printed). `invoiceId` is the real link. */
+  reference: text(60).optional(),
+  invoiceId: z.uuid(),
+  clientId: z.uuid().nullable().optional(),
+  clientName: text(120).trim(),
+  title: text(160),
+  notes: text(2000),
+  form: quoteFormSchema,
+});
+
 export const proposalContentSchema = z.object({
   clientId: z.uuid().nullable().optional(),
   clientName: text(120).trim(),
@@ -59,8 +72,10 @@ export const saveDocumentSchema = z.discriminatedUnion("type", [
   quotationContentSchema.extend({ type: z.literal("quotation") }),
   proposalContentSchema.extend({ type: z.literal("proposal") }),
   invoiceContentSchema.extend({ type: z.literal("invoice") }),
+  creditNoteContentSchema.extend({ type: z.literal("credit_note") }),
 ]);
 
 export type QuotationContent = z.infer<typeof quotationContentSchema>;
+export type CreditNoteContent = z.infer<typeof creditNoteContentSchema>;
 export type InvoiceContent = z.infer<typeof invoiceContentSchema>;
 export type ProposalContent = z.infer<typeof proposalContentSchema>;

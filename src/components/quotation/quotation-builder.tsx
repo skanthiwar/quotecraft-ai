@@ -38,6 +38,8 @@ export interface SavedQuotation {
   dueDate?: string | null;
   /** Invoices: e.g. "Quotation QT-2026-0007" or a client's PO number. */
   reference?: string;
+  /** Credit notes: the invoice being adjusted. */
+  invoiceId?: string;
   clientId?: string | null;
   clientName: string;
   title: string;
@@ -74,9 +76,11 @@ export function QuotationBuilder({
   /** Whether AI drafting is on and how many drafts are left this month. */
   ai?: AiStatus;
   /** "invoice" turns the same form into a tax invoice: a due date instead of an expiry, its own number series and PDF. */
-  kind?: "quotation" | "invoice";
+  kind?: "quotation" | "invoice" | "credit_note";
 }) {
-  const isInvoice = kind === "invoice";
+  const isCredit = kind === "credit_note";
+  // Credit notes share the invoice wording and layout, minus the due date.
+  const isInvoice = kind === "invoice" || isCredit;
   const [clientId, setClientId] = useState<string | null>(saved?.clientId ?? initialClient?.id ?? null);
   const [clientName, setClientName] = useState(saved?.clientName ?? initialClient?.name ?? "");
   const [title, setTitle] = useState(saved?.title ?? "");
@@ -98,7 +102,7 @@ export function QuotationBuilder({
   );
   const [reference, setReference] = useState(saved?.reference ?? "");
   const dateError =
-    validUntil && issueDate && validUntil < issueDate
+    !isCredit && validUntil && issueDate && validUntil < issueDate
       ? isInvoice
         ? "The due date cannot be before the invoice date."
         : "“Valid until” cannot be before the issue date."
@@ -107,10 +111,12 @@ export function QuotationBuilder({
   const [notes, setNotes] = useState(saved?.notes ?? "");
   const saveState = useSaveDocument({
     type: kind,
-    basePath: isInvoice ? "/invoices" : "/quotations",
+    basePath: isCredit ? "/credit-notes" : isInvoice ? "/invoices" : "/quotations",
     initialId: documentId,
     initialNumber: number,
-    payload: isInvoice
+    payload: isCredit
+      ? { issueDate, reference, invoiceId: saved?.invoiceId, clientId, clientName, title, notes, form }
+      : isInvoice
       ? { issueDate, dueDate: validUntil || null, reference, clientId, clientName, title, notes, form }
       : { issueDate, validUntil: validUntil || null, clientId, clientName, title, notes, form },
   });
@@ -121,14 +127,14 @@ export function QuotationBuilder({
     setDownloading(true);
     setPdfError(null);
     try {
-      const res = await fetch(isInvoice ? "/api/invoices/pdf" : "/api/quotations/pdf", {
+      const res = await fetch(isCredit ? "/api/credit-notes/pdf" : isInvoice ? "/api/invoices/pdf" : "/api/quotations/pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           businessName,
           documentId: saveState.id ?? null,
           issueDate,
-          ...(isInvoice ? { dueDate: validUntil || null, reference } : { validUntil: validUntil || null }),
+          ...(isCredit ? { reference } : isInvoice ? { dueDate: validUntil || null, reference } : { validUntil: validUntil || null }),
           clientId,
           clientName,
           title,
@@ -235,7 +241,7 @@ export function QuotationBuilder({
               />
             </label>
             <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
-              {isInvoice ? "Invoice date" : "Issue date"}
+              {isCredit ? "Credit note date" : isInvoice ? "Invoice date" : "Issue date"}
               <input
                 type="date"
                 className={`${inputClass} border-border font-normal`}
@@ -243,7 +249,7 @@ export function QuotationBuilder({
                 onChange={(e) => setIssueDate(e.target.value)}
               />
             </label>
-            <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
+            {!isCredit && <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
               {isInvoice ? "Due date" : "Valid until"}
               <input
                 type="date"
@@ -258,7 +264,7 @@ export function QuotationBuilder({
               ) : (
                 <span className="font-normal text-ink-3">{isInvoice ? "Leave empty if there is no due date." : "Leave empty for no expiry."}</span>
               )}
-            </label>
+            </label>}
             {isInvoice && (
               <label className="grid gap-1.5 text-xs font-semibold text-ink-2 sm:col-span-2">
                 Reference (optional)
@@ -267,7 +273,7 @@ export function QuotationBuilder({
                   value={reference}
                   maxLength={60}
                   onChange={(e) => setReference(e.target.value)}
-                  placeholder="e.g. Quotation QT-2026-0007, or your client's PO number"
+                  placeholder={isCredit ? "e.g. Invoice INV-2026-0007" : "e.g. Quotation QT-2026-0007, or your client's PO number"}
                 />
                 <span className="font-normal text-ink-3">Printed under the title. Helps your client match this invoice to their records.</span>
               </label>

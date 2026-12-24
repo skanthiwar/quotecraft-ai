@@ -15,6 +15,8 @@ export const STATUSES_BY_TYPE: Record<DocumentType, readonly StoredStatus[]> = {
   quotation: ["draft", "sent", "accepted", "rejected"],
   proposal: ["draft", "sent", "accepted", "rejected"],
   invoice: ["draft", "sent", "paid", "void"],
+  /** "sent" means issued: only issued credit notes reduce what the client owes. */
+  credit_note: ["draft", "sent", "void"],
 };
 
 export const statusesFor = (type: DocumentType): readonly StoredStatus[] => STATUSES_BY_TYPE[type];
@@ -40,20 +42,20 @@ export function invoiceDisplayStatus(
   status: StoredStatus,
   dueDate: string | null | undefined,
   today: string,
-  /** Money received and the invoice total, when known. Some money in, not all: "Part paid". */
-  money?: { paid: bigint; total: bigint | null },
+  /** Money received, value of issued credit notes, and the invoice total, when known. Some money in, not all covered: "Part paid". */
+  money?: { paid: bigint; credited?: bigint; total: bigint | null },
 ): DisplayStatus {
   if (status === "sent" && dueDate && dueDate < today) return "overdue"; // late wins: it still needs chasing
-  if (status === "sent" && money && money.paid > 0n && money.total !== null && money.paid < money.total) return "partial";
+  if (status === "sent" && money && money.paid > 0n && money.total !== null && money.paid + (money.credited ?? 0n) < money.total) return "partial";
   return status;
 }
 
 /** The status to show for any saved document. */
 export function summaryStatus(
-  d: { type: DocumentType; status: StoredStatus; validUntil: string | null; dueDate: string | null; paidMinor?: bigint; totalMinor?: bigint | null },
+  d: { type: DocumentType; status: StoredStatus; validUntil: string | null; dueDate: string | null; paidMinor?: bigint; creditedMinor?: bigint; totalMinor?: bigint | null },
   today: string,
 ): DisplayStatus {
-  return d.type === "invoice" ? invoiceDisplayStatus(d.status, d.dueDate, today, { paid: d.paidMinor ?? 0n, total: d.totalMinor ?? null }) : displayStatus(d.status, d.validUntil, today);
+  return d.type === "invoice" ? invoiceDisplayStatus(d.status, d.dueDate, today, { paid: d.paidMinor ?? 0n, credited: d.creditedMinor ?? 0n, total: d.totalMinor ?? null }) : displayStatus(d.status, d.validUntil, today);
 }
 
 /** Share of answered quotes that were accepted, as a whole percent. null until at least one is answered. */

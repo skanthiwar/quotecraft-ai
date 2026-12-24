@@ -14,6 +14,7 @@ import { getDocument } from "@/lib/documents/repo";
 import { invoiceContentSchema } from "@/lib/documents/schemas";
 import { invoiceDisplayStatus } from "@/lib/documents/status";
 import { listPayments, sumPayments } from "@/lib/payments/repo";
+import { listCreditNotes } from "@/lib/payments/settle";
 
 export const metadata = { title: "Invoice · QuoteCraft AI" };
 
@@ -32,8 +33,9 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
 
   const created = todayIst(doc.createdAt);
   const defaultDates = { issueDate: created, validUntil: addDays(created, 15) };
-  const payments = await listPayments(db, session.workspaceId, doc.id);
-  const shown = invoiceDisplayStatus(doc.status, content.data.dueDate ?? null, todayIst(), { paid: sumPayments(payments), total: doc.totalMinor });
+  const [payments, creditNotes] = await Promise.all([listPayments(db, session.workspaceId, doc.id), listCreditNotes(db, session.workspaceId, doc.id)]);
+  const credited = creditNotes.filter((c) => c.status === "sent").reduce((a, c) => a + (c.totalMinor ?? 0n), 0n);
+  const shown = invoiceDisplayStatus(doc.status, content.data.dueDate ?? null, todayIst(), { paid: sumPayments(payments), credited, total: doc.totalMinor });
 
   return (
     <>
@@ -55,6 +57,7 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
           totalMinor={doc.totalMinor.toString()}
           cancelled={doc.status === "void"}
           today={todayIst()}
+          creditNotes={creditNotes.map((c) => ({ id: c.id, number: c.number, totalMinor: (c.totalMinor ?? 0n).toString(), status: c.status }))}
           payments={payments.map((p) => ({ id: p.id, receiptNumber: p.receiptNumber, amountMinor: p.amountMinor.toString(), paidOn: p.paidOn, method: p.method, note: p.note }))}
         />
       )}

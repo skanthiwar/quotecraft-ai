@@ -112,3 +112,17 @@ describe("payments on PDFs", () => {
     if (process.env.SELLER_PDF_OUT5) fs.writeFileSync(process.env.SELLER_PDF_OUT5, buf);
   });
 });
+
+describe("credit note PDF", () => {
+  it("renders a credit note, and an invoice showing credits applied", async () => {
+    registerPdfFonts();
+    const result = calculateQuote({ lines: [{ id: "1", quantity: "1", unitPrice: 2_000_000n }], discount: { kind: "none" }, tax: { kind: "gst_intra", rateBps: 1800 } });
+    const base = { seller: { name: "Arista Digital", details: [] }, clientName: "Northwind", title: "Refund", notes: "", currency: "INR", issueDate: "24 Dec 2026", lines: [{ description: "Work", quantity: "1", unitPrice: 2_000_000n, amount: 2_000_000n }], result };
+    const note = await renderToBuffer(QuotationPdf({ data: { ...base, kind: "credit_note", docLabel: "Credit note", reference: "Invoice INV-2026-0001", number: "CN-2026-0001", amountInWords: "Rupees Twenty Three Thousand Six Hundred Only" } }));
+    expect(note.subarray(0, 5).toString()).toBe("%PDF-");
+    const inv = await renderToBuffer(QuotationPdf({ data: { ...base, kind: "invoice", docLabel: "Tax invoice", number: "INV-2026-0001", creditedMinor: 1_000_000n, paidMinor: 500_000n } }));
+    expect(inv.subarray(0, 5).toString()).toBe("%PDF-");
+    if (process.env.SELLER_PDF_OUT6) fs.writeFileSync(process.env.SELLER_PDF_OUT6, note);
+    if (process.env.SELLER_PDF_OUT7) fs.writeFileSync(process.env.SELLER_PDF_OUT7, inv);
+  });
+});

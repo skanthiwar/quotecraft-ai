@@ -57,6 +57,33 @@ export function prepareDocument(input: unknown): PrepareResult {
     };
   }
 
+  if (data.type === "credit_note") {
+    const outcome = computeQuoteForm(data.form);
+    if (!outcome.ok) {
+      return { ok: false, error: "Some amounts are not valid numbers. Please check the highlighted fields.", details: outcome.errors satisfies FieldErrors };
+    }
+    return {
+      ok: true,
+      doc: {
+        type: "credit_note",
+        title: data.title.trim(),
+        clientName: data.clientName,
+        clientId: data.clientId ?? null,
+        currency: data.form.currency,
+        totalMinor: outcome.result.total,
+        content: {
+          issueDate: data.issueDate,
+          reference: data.reference?.trim() || undefined,
+          invoiceId: data.invoiceId,
+          clientName: data.clientName,
+          title: data.title,
+          notes: data.notes,
+          form: data.form,
+        },
+      },
+    };
+  }
+
   if (data.type === "invoice") {
     const outcome = computeQuoteForm(data.form);
     if (!outcome.ok) {

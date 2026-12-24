@@ -9,8 +9,8 @@ import { DeleteDocumentButton } from "./delete-document-button";
 
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
-const base = { quotation: "/quotations", proposal: "/proposals", invoice: "/invoices" } as const;
-const fallbackName = { quotation: "Untitled quotation", proposal: "Untitled proposal", invoice: "Untitled invoice" } as const;
+const base = { quotation: "/quotations", proposal: "/proposals", invoice: "/invoices", credit_note: "/credit-notes" } as const;
+const fallbackName = { quotation: "Untitled quotation", proposal: "Untitled proposal", invoice: "Untitled invoice", credit_note: "Untitled credit note" } as const;
 
 /** Saved documents, newest first. `compact` hides the delete buttons (used on the dashboard). */
 export function DocumentList({ docs, compact = false }: { docs: DocumentSummary[]; compact?: boolean }) {
