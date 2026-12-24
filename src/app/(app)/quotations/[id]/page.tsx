@@ -8,7 +8,9 @@ import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
 import { addDays, todayIst } from "@/lib/dates";
+import { StatusControl } from "@/components/documents/status-control";
 import { getDocument } from "@/lib/documents/repo";
+import { displayStatus } from "@/lib/documents/status";
 import { quotationContentSchema } from "@/lib/documents/schemas";
 
 export const metadata = { title: "Quotation · QuoteCraft AI" };
@@ -30,6 +32,8 @@ export default async function Page({ params }: PageProps<"/quotations/[id]">) {
   const created = todayIst(doc.createdAt);
   const defaultDates = { issueDate: created, validUntil: addDays(created, 30) };
 
+  const shown = displayStatus(doc.status, content.data.validUntil ?? defaultDates.validUntil, todayIst());
+
   return (
     <>
       <PageHeader
@@ -37,6 +41,10 @@ export default async function Page({ params }: PageProps<"/quotations/[id]">) {
         description={`${doc.number ?? "Not numbered yet"} · Changes are saved when you press Save.`}
         actions={<ButtonLink href={`/quotations/new?copy=${doc.id}`} variant="secondary">Duplicate</ButtonLink>}
       />
+      <div className="mb-5">
+        <StatusControl id={doc.id} status={doc.status} shown={shown} />
+        <p className="mt-1.5 text-xs text-ink-3">You set this yourself. QuoteCraft does not send or track quotes yet.</p>
+      </div>
       <QuotationBuilder
         profileName={profile.businessName}
         sellerGstin={profile.gstin}

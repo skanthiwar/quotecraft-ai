@@ -1,7 +1,7 @@
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { todayIst, yearOf } from "@/lib/dates";
 import { schema, type AppDb } from "@/db";
-import type { DocumentType } from "@/db/schema/documents";
+import type { DocumentType, StoredStatus } from "@/db/schema/documents";
 import { clientExists } from "@/lib/clients/repo";
 import type { PreparedDocument } from "./prepare";
 
@@ -33,6 +33,9 @@ export interface DocumentSummary {
   id: string;
   type: DocumentType;
   number: string | null;
+  status: StoredStatus;
+  /** Quotations only: the valid-until date (YYYY-MM-DD) from the content, or null when there is no expiry. */
+  validUntil: string | null;
   title: string;
   clientName: string;
   currency: string | null;
@@ -40,7 +43,7 @@ export interface DocumentSummary {
   updatedAt: Date;
 }
 
-export interface StoredDocument extends DocumentSummary {
+export interface StoredDocument extends Omit<DocumentSummary, "validUntil"> {
   clientId: string | null;
   createdAt: Date;
   content: unknown;
@@ -118,6 +121,8 @@ const summaryColumns = {
   id: t.id,
   type: t.type,
   number: t.number,
+  status: t.status,
+  validUntil: sql<string | null>`${t.content}->>'validUntil'`,
   title: t.title,
   clientName: t.clientName,
   currency: t.currency,
@@ -130,11 +135,18 @@ export async function listDocuments(
   workspaceId: string,
   type: DocumentType | null,
   limit = 100,
+  status: StoredStatus | null = null,
 ): Promise<DocumentSummary[]> {
   return db
     .select(summaryColumns)
     .from(t)
-    .where(type ? and(eq(t.workspaceId, workspaceId), eq(t.type, type)) : eq(t.workspaceId, workspaceId))
+    .where(
+      and(
+        eq(t.workspaceId, workspaceId),
+        type ? eq(t.type, type) : undefined,
+        status ? eq(t.status, status) : undefined,
+      ),
+    )
     .orderBy(desc(t.updatedAt))
     .limit(limit);
 }
@@ -147,6 +159,16 @@ export async function listDocumentsForClient(db: AppDb, workspaceId: string, cli
     .where(and(eq(t.workspaceId, workspaceId), eq(t.clientId, clientId)))
     .orderBy(desc(t.updatedAt))
     .limit(100);
+}
+
+/** Changes only the status. Content, number and updated-at are untouched. False if not in this workspace. */
+export async function setDocumentStatus(db: AppDb, workspaceId: string, id: string, status: StoredStatus): Promise<boolean> {
+  const rows = await db
+    .update(t)
+    .set({ status, statusChangedAt: new Date() })
+    .where(and(eq(t.id, id), eq(t.workspaceId, workspaceId)))
+    .returning({ id: t.id });
+  return rows.length > 0;
 }
 
 export async function deleteDocument(db: AppDb, workspaceId: string, id: string): Promise<boolean> {
@@ -164,6 +186,12 @@ export interface DashboardStats {
   /** Sum of INR quotations only: other currencies cannot be added to rupees. */
   quotedInrMinor: bigint;
   hasNonInr: boolean;
+  /** Sent, waiting for an answer. Counts are all documents; values are INR quotations only. */
+  sent: number;
+  sentInrMinor: bigint;
+  accepted: number;
+  acceptedInrMinor: bigint;
+  rejected: number;
 }
 
 export async function getDashboardStats(db: AppDb, workspaceId: string): Promise<DashboardStats> {
@@ -173,6 +201,11 @@ export async function getDashboardStats(db: AppDb, workspaceId: string): Promise
       proposals: sql<number>`count(*) filter (where ${t.type} = 'proposal')::int`,
       inr: sql<string | null>`sum(${t.totalMinor}) filter (where ${t.type} = 'quotation' and ${t.currency} = 'INR')`,
       other: sql<number>`count(*) filter (where ${t.type} = 'quotation' and ${t.currency} <> 'INR')::int`,
+      sent: sql<number>`count(*) filter (where ${t.status} = 'sent')::int`,
+      sentInr: sql<string | null>`sum(${t.totalMinor}) filter (where ${t.status} = 'sent' and ${t.type} = 'quotation' and ${t.currency} = 'INR')`,
+      accepted: sql<number>`count(*) filter (where ${t.status} = 'accepted')::int`,
+      acceptedInr: sql<string | null>`sum(${t.totalMinor}) filter (where ${t.status} = 'accepted' and ${t.type} = 'quotation' and ${t.currency} = 'INR')`,
+      rejected: sql<number>`count(*) filter (where ${t.status} = 'rejected')::int`,
     })
     .from(t)
     .where(eq(t.workspaceId, workspaceId));
@@ -186,5 +219,10 @@ export async function getDashboardStats(db: AppDb, workspaceId: string): Promise
     proposals: row.proposals,
     quotedInrMinor: BigInt(row.inr ?? "0"),
     hasNonInr: row.other > 0,
+    sent: row.sent,
+    sentInrMinor: BigInt(row.sentInr ?? "0"),
+    accepted: row.accepted,
+    acceptedInrMinor: BigInt(row.acceptedInr ?? "0"),
+    rejected: row.rejected,
   };
 }

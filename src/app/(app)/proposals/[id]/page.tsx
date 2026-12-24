@@ -8,6 +8,7 @@ import { requireSession } from "@/lib/auth/session";
 import { listClientOptions } from "@/lib/clients/repo";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { proposalContentSchema } from "@/lib/documents/schemas";
+import { StatusControl } from "@/components/documents/status-control";
 import { getDocument } from "@/lib/documents/repo";
 
 export const metadata = { title: "Proposal · QuoteCraft AI" };
@@ -30,6 +31,10 @@ export default async function Page({ params }: PageProps<"/proposals/[id]">) {
       <PageHeader title={doc.title || "Untitled proposal"} description="Changes are saved when you press Save."
         actions={<ButtonLink href={`/proposals/new?copy=${doc.id}`} variant="secondary">Duplicate</ButtonLink>}
       />
+      <div className="mb-5">
+        <StatusControl id={doc.id} status={doc.status} shown={doc.status} />
+        <p className="mt-1.5 text-xs text-ink-3">You set this yourself. QuoteCraft does not send or track proposals yet.</p>
+      </div>
       <ProposalEditor
         profileName={profile.businessName}
         documentId={doc.id}

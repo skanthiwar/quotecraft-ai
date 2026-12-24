@@ -6,6 +6,10 @@ import { workspaces } from "./workspace";
 export const documentTypes = ["quotation", "proposal"] as const;
 export type DocumentType = (typeof documentTypes)[number];
 
+/** Set by the user by hand. "Expired" is never stored: it is derived from the valid-until date. */
+export const documentStatuses = ["draft", "sent", "accepted", "rejected"] as const;
+export type StoredStatus = (typeof documentStatuses)[number];
+
 /**
  * Saved quotations and proposals. Every row belongs to a WORKSPACE, and every
  * query must filter by it (see lib/documents/repo.ts).
@@ -13,7 +17,7 @@ export type DocumentType = (typeof documentTypes)[number];
  * `content` holds what the user typed (all strings). `total_minor` is computed
  * by the SERVER with the money engine when saving, never taken from the browser,
  * so lists and the dashboard can show totals without recalculating.
- * There is deliberately no "sent/viewed/accepted" status yet: nothing tracks those.
+ * `status` is changed manually by the user. There is no "viewed" status because nothing tracks views.
  */
 export const documents = pgTable(
   "documents",
@@ -25,6 +29,8 @@ export const documents = pgTable(
     type: text("type", { enum: documentTypes }).notNull(),
     // Human-readable number such as QT-2026-0007. Assigned by the server on save; unique per workspace.
     number: text("number"),
+    status: text("status", { enum: documentStatuses }).notNull().default("draft"),
+    statusChangedAt: timestamp("status_changed_at", { withTimezone: true }),
     title: text("title").notNull().default(""),
     // The name as it was when the document was written (never changes if the client is renamed later).
     clientName: text("client_name").notNull().default(""),

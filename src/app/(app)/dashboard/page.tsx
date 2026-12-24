@@ -1,4 +1,4 @@
-import { ArrowRight, FileText, ReceiptIndianRupee, Users, Wallet } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileText, Percent, ReceiptIndianRupee, Send, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import { DocumentList } from "@/components/documents/document-list";
@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/db";
 import { requireSession } from "@/lib/auth/session";
 import { getDashboardStats, listDocuments } from "@/lib/documents/repo";
+import { winRatePercent } from "@/lib/documents/status";
 import { formatMoney } from "@/lib/money";
 
 export const metadata = { title: "Overview · QuoteCraft AI" };
@@ -33,8 +34,15 @@ export default async function DashboardPage() {
     listDocuments(db, session.workspaceId, null, 5),
   ]);
 
-  // Every figure below is a real count or sum of what is saved. There is no
-  // sent/accepted tracking yet, so nothing about those is shown.
+  // Every figure below is a real count or sum of what is saved. Sent/Accepted/Declined are
+  // statuses the user sets by hand, so the pipeline row says "marked", not "tracked".
+  const winRate = winRatePercent(stats.accepted, stats.rejected);
+  const inrNote = stats.hasNonInr ? "Rupee quotations only" : "Quotation value";
+  const pipeline = [
+    { label: "Awaiting reply", value: String(stats.sent), note: stats.sent ? `${formatMoney(stats.sentInrMinor, "INR")} · ${inrNote.toLowerCase()}` : "Marked as sent", icon: Send },
+    { label: "Accepted", value: String(stats.accepted), note: stats.accepted ? `${formatMoney(stats.acceptedInrMinor, "INR")} · ${inrNote.toLowerCase()}` : "Nothing accepted yet", icon: CheckCircle2 },
+    { label: "Win rate", value: winRate === null ? "–" : `${winRate}%`, note: winRate === null ? "Needs an accepted or declined quote" : `${stats.accepted} accepted, ${stats.rejected} declined`, icon: Percent },
+  ];
   const cards = [
     {
       label: "Total quoted value",
@@ -86,6 +94,21 @@ export default async function DashboardPage() {
             </div>
             <div className="num mt-3 truncate font-display text-[26px] font-bold tracking-tight sm:text-[30px]">{s.value}</div>
             <div className={`mt-1 text-xs ${s.hero ? "text-[#aeb5cc]" : "text-ink-3"}`}>{s.note}</div>
+          </div>
+        ))}
+      </section>
+
+      <section aria-label="Pipeline" className="mt-4 grid grid-cols-1 gap-4 min-[480px]:grid-cols-3">
+        {pipeline.map(({ icon: Icon, ...s }) => (
+          <div key={s.label} className="min-w-0 rounded-lg border border-border bg-surface p-5 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-semibold text-ink-2">{s.label}</div>
+              <span className="grid size-8 shrink-0 place-items-center rounded-md bg-lavender text-indigo">
+                <Icon className="size-4" aria-hidden />
+              </span>
+            </div>
+            <div className="num mt-3 truncate font-display text-[26px] font-bold tracking-tight">{s.value}</div>
+            <div className="mt-1 truncate text-xs text-ink-3">{s.note}</div>
           </div>
         ))}
       </section>

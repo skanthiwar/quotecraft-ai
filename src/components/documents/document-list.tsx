@@ -1,6 +1,9 @@
 import { Copy, FileText, ReceiptIndianRupee } from "lucide-react";
 import Link from "next/link";
 import type { DocumentSummary } from "@/lib/documents/repo";
+import { StatusBadge } from "@/components/ui/badge";
+import { todayIst } from "@/lib/dates";
+import { displayStatus } from "@/lib/documents/status";
 import { formatMoney } from "@/lib/money";
 import { DeleteDocumentButton } from "./delete-document-button";
 
@@ -10,6 +13,7 @@ const base = { quotation: "/quotations", proposal: "/proposals" } as const;
 
 /** Saved documents, newest first. `compact` hides the delete buttons (used on the dashboard). */
 export function DocumentList({ docs, compact = false }: { docs: DocumentSummary[]; compact?: boolean }) {
+  const today = todayIst();
   return (
     <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
       {docs.map((d) => {
@@ -25,9 +29,17 @@ export function DocumentList({ docs, compact = false }: { docs: DocumentSummary[
                 <Icon className="size-5" aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold group-hover:text-indigo">{name}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="truncate text-sm font-semibold group-hover:text-indigo">{name}</span>
+                  <span className="shrink-0 max-[400px]:hidden">
+                    <StatusBadge status={displayStatus(d.status, d.validUntil, today)} />
+                  </span>
+                </span>
                 <span className="mt-0.5 block truncate text-xs text-ink-3">
                   {[d.number, d.clientName || "No client yet", date.format(d.updatedAt)].filter(Boolean).join(" · ")}
+                </span>
+                <span className="mt-1 hidden max-[400px]:block">
+                  <StatusBadge status={displayStatus(d.status, d.validUntil, today)} />
                 </span>
                 {/* On phones the total sits under the title so the title keeps its width. */}
                 {d.totalMinor !== null && d.currency && (

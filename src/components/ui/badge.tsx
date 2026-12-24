@@ -9,6 +9,8 @@ export type DocumentStatus =
   | "rejected"
   | "expired";
 
+/** "rejected" is shown to the user as "Declined". */
+
 const styles: Record<DocumentStatus, string> = {
   draft: "bg-[#eef0f6] text-ink-2",
   sent: "bg-lavender text-indigo-hover",
@@ -21,9 +23,11 @@ const labels: Record<DocumentStatus, string> = {
   draft: "Draft",
   sent: "Sent",
   accepted: "Accepted",
-  rejected: "Rejected",
+  rejected: "Declined",
   expired: "Expired",
 };
+
+export const statusLabels = labels;
 
 export function StatusBadge({ status }: { status: DocumentStatus }) {
   return (

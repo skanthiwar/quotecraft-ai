@@ -13,8 +13,10 @@ import {
   getDashboardStats,
   getDocument,
   listDocuments,
+  setDocumentStatus,
   updateDocument,
 } from "./repo";
+import { displayStatus, winRatePercent } from "./status";
 
 const quotation = (over: Record<string, unknown> = {}) => ({
   type: "quotation",
@@ -247,5 +249,93 @@ describe("quotation numbers (real migrations, in-memory Postgres)", () => {
     expect((await getDocument(db, ws[0], old.id, "quotation"))?.number).toBeNull();
     await updateDocument(db, ws[0], old.id, ok(quotation()));
     expect((await getDocument(db, ws[0], old.id, "quotation"))?.number).toMatch(new RegExp(`^QT-${year}-\\d{4}$`));
+  });
+});
+
+describe("status tracking (real migrations, in-memory Postgres)", () => {
+  let db: AppDb;
+  const ws: string[] = [];
+  const users: string[] = [];
+
+  beforeAll(async () => {
+    const pg = drizzle(new PGlite(), { schema });
+    await migrate(pg, { migrationsFolder: path.join(process.cwd(), "drizzle") });
+    db = pg as unknown as AppDb;
+    for (let i = 0; i < 2; i++) {
+      await db.insert(schema.user).values({ id: `s${i}`, name: "U", email: `s${i}@example.com`, emailVerified: true });
+      const [w] = await db.insert(schema.workspaces).values({ name: "W", ownerUserId: `s${i}` }).returning();
+      ws.push(w.id);
+      users.push(`s${i}`);
+    }
+  });
+
+  const create = async (w: number, input: unknown) => {
+    const r = await createDocument(db, ws[w], users[w], ok(input));
+    if (!r.ok) throw new Error("create failed");
+    return r;
+  };
+
+  it("starts as draft, changes by hand, and survives editing the content", async () => {
+    const r = await create(0, quotation());
+    expect((await getDocument(db, ws[0], r.id, "quotation"))?.status).toBe("draft");
+    expect(await setDocumentStatus(db, ws[0], r.id, "sent")).toBe(true);
+    await updateDocument(db, ws[0], r.id, ok(quotation({ title: "Edited after sending" })));
+    const doc = await getDocument(db, ws[0], r.id, "quotation");
+    expect(doc?.status).toBe("sent");
+    expect(doc?.title).toBe("Edited after sending");
+  });
+
+  it("cannot change another workspace's document", async () => {
+    const r = await create(0, quotation());
+    expect(await setDocumentStatus(db, ws[1], r.id, "accepted")).toBe(false);
+    expect((await getDocument(db, ws[0], r.id, "quotation"))?.status).toBe("draft");
+  });
+
+  it("filters the list by status", async () => {
+    const r = await create(1, quotation());
+    await create(1, quotation());
+    await setDocumentStatus(db, ws[1], r.id, "accepted");
+    const accepted = await listDocuments(db, ws[1], "quotation", 100, "accepted");
+    expect(accepted.map((d) => d.id)).toEqual([r.id]);
+    expect((await listDocuments(db, ws[1], "quotation")).length).toBe(2);
+  });
+
+  it("exposes the valid-until date for the Expired display", async () => {
+    const r = await create(1, quotation({ issueDate: "2026-01-01", validUntil: "2026-01-31" }));
+    const list = await listDocuments(db, ws[1], "quotation");
+    expect(list.find((d) => d.id === r.id)?.validUntil).toBe("2026-01-31");
+  });
+
+  it("counts the pipeline honestly: INR value of sent and accepted quotations", async () => {
+    const w = await db.insert(schema.workspaces).values({ name: "P", ownerUserId: users[0] }).returning();
+    const id = w[0].id;
+    const a = await createDocument(db, id, users[0], ok(quotation()));
+    const b = await createDocument(db, id, users[0], ok(quotation()));
+    const c = await createDocument(db, id, users[0], ok(quotation()));
+    if (!a.ok || !b.ok || !c.ok) throw new Error("create failed");
+    await setDocumentStatus(db, id, a.id, "sent");
+    await setDocumentStatus(db, id, b.id, "accepted");
+    await setDocumentStatus(db, id, c.id, "rejected");
+    const stats = await getDashboardStats(db, id);
+    expect([stats.sent, stats.accepted, stats.rejected]).toEqual([1, 1, 1]);
+    expect(stats.sentInrMinor).toBe(14_750_000n);
+    expect(stats.acceptedInrMinor).toBe(14_750_000n);
+  });
+});
+
+describe("status display rules", () => {
+  it("shows Expired only for draft or sent quotes past their valid-until date", () => {
+    expect(displayStatus("sent", "2026-01-31", "2026-02-01")).toBe("expired");
+    expect(displayStatus("draft", "2026-01-31", "2026-02-01")).toBe("expired");
+    expect(displayStatus("sent", "2026-01-31", "2026-01-31")).toBe("sent"); // valid through the last day
+    expect(displayStatus("accepted", "2026-01-31", "2026-02-01")).toBe("accepted");
+    expect(displayStatus("rejected", "2026-01-31", "2026-02-01")).toBe("rejected");
+    expect(displayStatus("sent", null, "2026-02-01")).toBe("sent");
+  });
+
+  it("win rate is accepted over answered, and empty until something is answered", () => {
+    expect(winRatePercent(0, 0)).toBeNull();
+    expect(winRatePercent(1, 2)).toBe(33);
+    expect(winRatePercent(3, 0)).toBe(100);
   });
 });

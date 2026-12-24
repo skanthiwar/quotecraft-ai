@@ -36,6 +36,13 @@
       "when": 1798087221108,
       "tag": "0004_soft_hairball",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798088642305,
+      "tag": "0005_early_switch",
+      "breakpoints": true
     }
   ]
 }
