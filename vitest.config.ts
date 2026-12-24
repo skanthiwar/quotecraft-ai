@@ -12,5 +12,8 @@ export default defineConfig({
     // little free RAM, V8's optimising compiler can run out of memory while compiling it
     // ("Fatal process out of memory: Zone"). The basic compiler is plenty fast for tests.
     execArgv: ["--liftoff-only"],
+    // Several in-memory databases start at once; on a busy machine that can take longer than the 10 s default.
+    hookTimeout: 60_000,
+    testTimeout: 30_000,
   },
 });

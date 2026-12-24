@@ -24,6 +24,8 @@ export const RULES = {
   upload: { limit: 10, windowSec: 60 },
   /** AI drafting: each call costs real money. The monthly allowance (lib/ai/limits.ts) is the main cap. */
   ai: { limit: 10, windowSec: 60 },
+  /** Downloading a full copy of your data: heavy, and needed only rarely. */
+  export: { limit: 5, windowSec: 60 },
 } as const satisfies Record<string, Rule>;
 
 export type Bucket = keyof typeof RULES;

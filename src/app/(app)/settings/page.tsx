@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { BusinessProfileForm } from "@/components/settings/business-profile-form";
 import { getDb } from "@/db";
 import { ActivityLog } from "@/components/settings/activity-log";
+import { YourData } from "@/components/settings/your-data";
 import { listAudit } from "@/lib/audit";
 import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
@@ -35,6 +36,7 @@ export default async function Page() {
         logoVersion={p.logoUpdatedAt?.getTime() ?? 0}
       />
       <ActivityLog rows={activity} />
+      <YourData />
     </>
   );
 }

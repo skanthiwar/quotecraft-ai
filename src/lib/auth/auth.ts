@@ -44,7 +44,7 @@ export function createAuth({ db, baseURL, secret, sendEmail, trustedOrigins, wit
     secret,
     trustedOrigins,
     database: drizzleAdapter(db, { provider: "pg", schema }),
-    rateLimit: { enabled: rateLimit, storage: "database" },
+    rateLimit: { enabled: rateLimit, storage: "database", customRules: { "/delete-user": { window: 60, max: 5 } } },
 
     emailAndPassword: {
       enabled: true,
@@ -61,6 +61,19 @@ export function createAuth({ db, baseURL, secret, sendEmail, trustedOrigins, wit
       onPasswordReset: async ({ user }, request) => {
         await clearFailures(db, user.email); // they just proved ownership by email: lift any sign-in pause
         await recordAuditForUser(db, user.id, "auth.password_reset", "Password was reset", request ? clientIp(request.headers) : null);
+      },
+    },
+
+    user: {
+      // "Delete my account". Always asks for the password (see the before-hook below). The workspace is
+      // removed first because it holds the user with ON DELETE RESTRICT; deleting it removes every
+      // client, document, template, logo, activity row and AI counter that hangs off it.
+      deleteUser: {
+        enabled: true,
+        beforeDelete: async (u) => {
+          await db.delete(schema.workspaces).where(eq(schema.workspaces.ownerUserId, u.id));
+          logEvent("info", "account.deleted", {});
+        },
       },
     },
 
@@ -96,6 +109,12 @@ export function createAuth({ db, baseURL, secret, sendEmail, trustedOrigins, wit
     hooks: {
       // Before sign-in: refuse while this email is paused for too many wrong passwords.
       before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === "/delete-user") {
+          // Deleting an account is permanent: a signed-in browser alone is not enough, the password is required.
+          const password = typeof ctx.body?.password === "string" ? ctx.body.password : "";
+          if (!password) throw new APIError("BAD_REQUEST", { code: "PASSWORD_REQUIRED", message: "Please enter your password to delete your account." });
+          return;
+        }
         if (ctx.path !== "/sign-in/email") return;
         const email = typeof ctx.body?.email === "string" ? ctx.body.email : "";
         if (!email) return;

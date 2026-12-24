@@ -1,0 +1,44 @@
+import { asc, desc, eq } from "drizzle-orm";
+import { schema, type AppDb } from "@/db";
+
+export const EXPORT_FORMAT = "quotecraft-export-v1";
+
+/**
+ * Everything we hold about one account, as plain JSON the owner can keep. Scoped to ONE workspace (taken
+ * from the session by the caller) and one user. Never includes password hashes, session tokens or other
+ * people's data. Money is given in minor units (paise) as strings so no precision is lost.
+ */
+export async function exportAccountData(db: AppDb, workspaceId: string, userId: string) {
+  const [account] = await db
+    .select({ name: schema.user.name, email: schema.user.email, createdAt: schema.user.createdAt })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId))
+    .limit(1);
+  const [profile] = await db.select().from(schema.businessProfiles).where(eq(schema.businessProfiles.workspaceId, workspaceId)).limit(1);
+  const clients = await db.select().from(schema.clients).where(eq(schema.clients.workspaceId, workspaceId)).orderBy(asc(schema.clients.name));
+  const documents = await db.select().from(schema.documents).where(eq(schema.documents.workspaceId, workspaceId)).orderBy(asc(schema.documents.createdAt));
+  const templates = await db.select().from(schema.templates).where(eq(schema.templates.workspaceId, workspaceId)).orderBy(asc(schema.templates.createdAt));
+  const activity = await db
+    .select({ action: schema.auditLog.action, summary: schema.auditLog.summary, at: schema.auditLog.createdAt })
+    .from(schema.auditLog)
+    .where(eq(schema.auditLog.workspaceId, workspaceId))
+    .orderBy(desc(schema.auditLog.createdAt))
+    .limit(1000);
+
+  const { workspaceId: _w, logoData, logoMime, logoUpdatedAt: _l, ...business } = profile ?? ({} as Partial<typeof schema.businessProfiles.$inferSelect>);
+  void _w;
+  void _l;
+
+  return {
+    format: EXPORT_FORMAT,
+    exportedAt: new Date().toISOString(),
+    account,
+    businessProfile: profile
+      ? { ...business, logo: logoData ? { mime: logoMime, base64: Buffer.from(logoData).toString("base64") } : null }
+      : null,
+    clients: clients.map(({ workspaceId: _c, ...c }) => (void _c, c)),
+    documents: documents.map(({ workspaceId: _d, createdByUserId: _u, totalMinor, ...d }) => (void _d, void _u, { ...d, totalMinor: totalMinor === null ? null : totalMinor.toString() })),
+    templates: templates.map(({ workspaceId: _t, createdByUserId: _u, ...t }) => (void _t, void _u, t)),
+    activity,
+  };
+}

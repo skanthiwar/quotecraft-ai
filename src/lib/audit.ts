@@ -23,7 +23,8 @@ export type AuditAction =
   | "profile.update"
   | "logo.update"
   | "logo.delete"
-  | "ai.draft";
+  | "ai.draft"
+  | "account.export";
 
 export interface AuditEntry {
   workspaceId: string;
