@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
 import { StatusControl } from "@/components/documents/status-control";
+import { RecurringPanel } from "@/components/invoices/recurring-panel";
 import { PaymentsPanel } from "@/components/invoices/payments-panel";
 import { QuotationBuilder } from "@/components/quotation/quotation-builder";
 import { ButtonLink } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { getDocument } from "@/lib/documents/repo";
 import { invoiceContentSchema } from "@/lib/documents/schemas";
 import { invoiceDisplayStatus } from "@/lib/documents/status";
 import { listPayments, sumPayments } from "@/lib/payments/repo";
+import { getScheduleFor } from "@/lib/recurring/repo";
 import { listCreditNotes } from "@/lib/payments/settle";
 
 export const metadata = { title: "Invoice · QuoteCraft AI" };
@@ -34,6 +36,7 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
   const created = todayIst(doc.createdAt);
   const defaultDates = { issueDate: created, validUntil: addDays(created, 15) };
   const [payments, creditNotes] = await Promise.all([listPayments(db, session.workspaceId, doc.id), listCreditNotes(db, session.workspaceId, doc.id)]);
+  const schedule = await getScheduleFor(db, session.workspaceId, doc.id);
   const credited = creditNotes.filter((c) => c.status === "sent").reduce((a, c) => a + (c.totalMinor ?? 0n), 0n);
   const shown = invoiceDisplayStatus(doc.status, content.data.dueDate ?? null, todayIst(), { paid: sumPayments(payments), credited, total: doc.totalMinor });
 
@@ -61,6 +64,23 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
           payments={payments.map((p) => ({ id: p.id, receiptNumber: p.receiptNumber, amountMinor: p.amountMinor.toString(), paidOn: p.paidOn, method: p.method, note: p.note }))}
         />
       )}
+      <RecurringPanel
+        invoiceId={doc.id}
+        tomorrow={addDays(todayIst(), 1)}
+        schedule={
+          schedule && {
+            id: schedule.id,
+            frequency: schedule.frequency,
+            nextRunDate: schedule.nextRunDate,
+            endDate: schedule.endDate,
+            dueDays: schedule.dueDays,
+            active: schedule.active,
+            createdCount: schedule.createdCount,
+            lastRunDate: schedule.lastRunDate,
+            lastError: schedule.lastError,
+          }
+        }
+      />
       <QuotationBuilder
         kind="invoice"
         profileName={profile.businessName}

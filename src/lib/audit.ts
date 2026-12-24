@@ -26,7 +26,11 @@ export type AuditAction =
   | "ai.draft"
   | "account.export"
   | "payment.record"
-  | "payment.delete";
+  | "payment.delete"
+  | "recurring.create"
+  | "recurring.update"
+  | "recurring.delete"
+  | "recurring.run";
 
 export interface AuditEntry {
   workspaceId: string;

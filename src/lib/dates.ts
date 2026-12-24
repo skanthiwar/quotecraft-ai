@@ -34,3 +34,13 @@ export function formatIsoDate(iso: string): string {
 }
 
 export const yearOf = (iso: string) => Number(iso.slice(0, 4));
+
+/** Adds calendar months, keeping the day when it exists and otherwise using the month's last day (31 Jan + 1 month = 28/29 Feb). */
+export function addMonths(iso: string, months: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const total = y * 12 + (m - 1) + months;
+  const ny = Math.floor(total / 12);
+  const nm = total % 12;
+  const last = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
+  return `${ny}-${pad(nm + 1)}-${pad(Math.min(d, last))}`;
+}

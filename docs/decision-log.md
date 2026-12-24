@@ -73,6 +73,14 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **Editing an invoice down** below what was received/credited is allowed but flagged on the invoice page, as for payments.
 - Credit notes cannot be saved as templates. Not done: GST return reporting of credit notes (ask an accountant how they must be reported).
 
+## Repeating invoices
+- **Drafts only, never sent.** A schedule (`recurring_invoices`, migration 0011) belongs to one saved invoice (one schedule per invoice, 20 per workspace). On each due date a daily job creates a DRAFT copy using the invoice's lines as saved at that moment (so editing the source changes future drafts), with the invoice date set to the run day and the due date N days later. The owner reviews and issues each draft; nothing is emailed.
+- **Frequencies:** weekly, monthly, quarterly, yearly, always counted from the start date so a schedule begun on the 31st lands on the last day of shorter months and returns to the 31st. The earliest start is tomorrow (the job runs once a day, 06:00 India time).
+- **Missed periods make ONE draft**, not a pile (paused account, outage); resuming a paused schedule jumps to the next future date instead of firing at once.
+- **Safe to run twice or at once:** each schedule is locked (`FOR UPDATE SKIP LOCKED`) and the draft and the advanced date are saved in one transaction. A full account or an unreadable source records a plain-words reason on the schedule (shown on the invoice page); unreadable sources pause it.
+- **The job endpoint** `/api/cron/recurring` refuses to run unless `CRON_SECRET` (16+ characters) is set, and compares the `Authorization: Bearer` header in constant time. It answers with counts only. Schedule is in `vercel.json`. **Vercel's Hobby plan allows one run per day**, which is all this needs.
+- Deleting the source invoice deletes its schedule; drafts already made stay. A deleted client does not skip a cycle: the draft is made without the client link.
+
 ## Open facts to verify
 - Competitor prices on their own sites (current figures came from aggregators)
 - Vercel function memory limits and Hobby commercial-use terms

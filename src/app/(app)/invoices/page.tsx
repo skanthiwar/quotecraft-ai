@@ -5,6 +5,10 @@ import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/db";
 import { requireSession } from "@/lib/auth/session";
 import { listDocuments } from "@/lib/documents/repo";
+import { listSchedules } from "@/lib/recurring/repo";
+import { frequencyLabels } from "@/lib/recurring/schedule";
+import Link from "next/link";
+import { formatIsoDate } from "@/lib/dates";
 import { isStatusFor, isStoredStatus } from "@/lib/documents/status";
 
 export const metadata = { title: "Invoices · QuoteCraft AI" };
@@ -13,7 +17,7 @@ export default async function Page({ searchParams }: PageProps<"/invoices">) {
   const { status: raw } = await searchParams;
   const status = isStoredStatus(raw) && isStatusFor("invoice", raw) ? raw : null;
   const session = await requireSession();
-  const docs = await listDocuments(getDb(), session.workspaceId, "invoice", 100, status);
+  const [docs, schedules] = await Promise.all([listDocuments(getDb(), session.workspaceId, "invoice", 100, status), listSchedules(getDb(), session.workspaceId)]);
   return (
     <>
       <PageHeader
@@ -35,6 +39,24 @@ export default async function Page({ searchParams }: PageProps<"/invoices">) {
         >
           <ButtonLink href="/invoices/new">Create an invoice</ButtonLink>
         </EmptyDocuments>
+      )}
+      {schedules.length > 0 && !status && (
+        <section aria-label="Repeating invoices" className="mt-8">
+          <h2 className="text-lg font-bold">Repeating invoices</h2>
+          <p className="mt-1 text-xs text-ink-3">Each one creates a draft on its dates. Open the invoice to pause or stop it.</p>
+          <ul className="mt-3 divide-y divide-border rounded-lg border border-border bg-surface">
+            {schedules.map(({ schedule: s, number, title, clientName }) => (
+              <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+                <Link href={`/invoices/${s.sourceDocumentId}`} className="min-w-0 flex-1 basis-48 font-semibold hover:text-indigo">
+                  <span className="block truncate">{title || clientName || "Untitled invoice"}</span>
+                  <span className="num block truncate text-xs font-normal text-ink-3">{number ?? "Not numbered"} · {clientName}</span>
+                </Link>
+                <span className="text-xs text-ink-2">{frequencyLabels[s.frequency]}</span>
+                <span className="text-xs text-ink-3">{s.active ? `Next ${formatIsoDate(s.nextRunDate)}` : "Paused or finished"}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </>
   );

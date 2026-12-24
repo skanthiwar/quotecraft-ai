@@ -78,6 +78,13 @@
       "when": 1798103886257,
       "tag": "0010_talented_giant_girl",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798106679298,
+      "tag": "0011_chubby_bloodstorm",
+      "breakpoints": true
     }
   ]
 }
