@@ -141,12 +141,12 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] || "there";
 export function verificationEmail(opts: { to: string; name: string; url: string }): EmailMessage {
   return actionEmail({
     to: opts.to,
-    subject: "Confirm your email to start with QuoteCraft AI",
+    subject: "Confirm your email to get started with QuoteCraft AI",
     preheader: "One quick step: confirm your email address to activate your account.",
     heading: "Confirm your email address",
     paragraphs: [
       `Hi ${firstName(opts.name)}, welcome to QuoteCraft AI.`,
-      "Confirm your email address to activate your account and start creating professional proposals and GST-ready quotations in minutes.",
+      "Confirm your email address to activate your account. Then you can create professional proposals and GST-ready quotations in minutes.",
     ],
     buttonLabel: "Confirm email address",
     url: opts.url,

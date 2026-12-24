@@ -24,13 +24,13 @@ export type PrepareResult =
  */
 export function prepareDocument(input: unknown): PrepareResult {
   const parsed = saveDocumentSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Invalid request", details: parsed.error.flatten() };
+  if (!parsed.success) return { ok: false, error: "Something in the form is not valid. Please check your entries and try again.", details: parsed.error.flatten() };
   const data = parsed.data;
 
   if (data.type === "quotation") {
     const outcome = computeQuoteForm(data.form);
     if (!outcome.ok) {
-      return { ok: false, error: "Some values are not valid numbers", details: outcome.errors satisfies FieldErrors };
+      return { ok: false, error: "Some amounts are not valid numbers. Please check the highlighted fields.", details: outcome.errors satisfies FieldErrors };
     }
     if (data.issueDate && data.validUntil && data.validUntil < data.issueDate) {
       return { ok: false, error: "“Valid until” cannot be before the issue date" };

@@ -14,7 +14,7 @@ export async function PUT(request: Request) {
   try {
     json = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+    return Response.json({ error: "We could not read that request. Please try again." }, { status: 400 });
   }
 
   const parsed = profileSchema.safeParse(json);

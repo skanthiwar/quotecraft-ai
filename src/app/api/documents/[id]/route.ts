@@ -17,7 +17,7 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   try {
     json = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+    return Response.json({ error: "We could not read that request. Please try again." }, { status: 400 });
   }
   const prepared = prepareDocument(json);
   if (!prepared.ok) return Response.json({ error: prepared.error, details: prepared.details }, { status: 422 });

@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   try {
     file = (await request.formData()).get("logo");
   } catch {
-    return Response.json({ error: "Invalid upload" }, { status: 400 });
+    return Response.json({ error: "We could not read that upload. Please choose the image again." }, { status: 400 });
   }
   if (!(file instanceof File)) return Response.json({ error: "Choose an image to upload." }, { status: 400 });
 

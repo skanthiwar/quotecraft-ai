@@ -24,7 +24,7 @@ export function ForgotPasswordForm() {
     <AuthCard title="Reset your password" subtitle="Enter your email and we will send you a reset link.">
       {sent ? (
         <FormMessage kind="success">
-          If an account exists for that email, a reset link is on its way. The link works once and expires soon.
+          If an account exists for that email, a reset link is on its way. It can be used once and expires in 1 hour.
         </FormMessage>
       ) : (
         <form onSubmit={onSubmit} className="grid gap-4">

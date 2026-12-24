@@ -26,15 +26,15 @@ export const metadata = {
 const steps = [
   {
     title: "Describe the work",
-    body: "Add your client, line items and rates. Paste a brief into a proposal and organise it into clear sections.",
+    body: "Pick a client, add your line items and rates, or start from a ready-made template. Proposals are written section by section.",
   },
   {
     title: "Get exact, GST-correct totals",
-    body: "Discounts, CGST + SGST or IGST are calculated by a tested engine in paise, never guessed by AI.",
+    body: "Discounts and CGST + SGST or IGST are worked out by tested code, to the paisa. They are never guessed by AI.",
   },
   {
-    title: "Send a polished PDF",
-    body: "One click gives you a clean, branded document with your logo and page numbers, ready for your client.",
+    title: "Download a polished PDF",
+    body: "One click gives you a clean document with your logo, bank details and page numbers, ready to send to your client.",
   },
 ];
 
@@ -46,7 +46,7 @@ const demo = calculateQuote({
 });
 const inr = (v: bigint) => formatMoney(v, "INR");
 
-const proposalSections = ["Executive summary", "Scope of work", "Timeline", "Investment", "Payment terms"];
+const proposalSections = ["Executive summary", "Scope of work", "Deliverables", "Estimated timeline", "Payment terms"];
 
 export default function Home() {
   return (
@@ -183,7 +183,7 @@ export default function Home() {
               </div>
               <h3 className="mt-5 text-xl font-semibold">Totals you can trust</h3>
               <p className="mt-2 max-w-md leading-relaxed text-ink-2">
-                Whole-paise maths with half-up rounding. Every figure is re-checked on the server before it reaches a PDF.
+                Every amount is calculated to the paisa and rounded the standard way. Our server re-checks every total before it goes into a PDF.
               </p>
               <div className="num mt-6 grid gap-2 rounded-lg bg-canvas p-5 text-sm sm:grid-cols-[1fr_auto]">
                 <div className="grid gap-1.5 text-ink-2">
@@ -213,7 +213,7 @@ export default function Home() {
               </div>
               <h3 className="relative mt-5 text-xl font-semibold">AI drafting</h3>
               <p className="relative mt-2 leading-relaxed text-white/85">
-                Draft scopes and descriptions from a client brief. You review and edit everything. Prices stay in code.
+                Draft scopes and descriptions from a client brief. You review and edit everything. AI never writes your prices or totals.
               </p>
             </div>
 
@@ -223,7 +223,7 @@ export default function Home() {
                 <ReceiptIndianRupee className="size-5" aria-hidden />
               </div>
               <h3 className="mt-5 text-lg font-semibold">Built for India</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-2">INR with lakh-crore formatting, plus other currencies and no-tax quotes.</p>
+              <p className="mt-2 text-sm leading-relaxed text-ink-2">Amounts shown the Indian way, like ₹1,47,500.00. Other currencies and no-tax quotes work too.</p>
               <div className="mt-5 flex flex-wrap gap-2">
                 {["CGST", "SGST", "IGST", "GSTIN"].map((t) => (
                   <span key={t} className="rounded-full border border-indigo/20 bg-lavender-soft px-3 py-1 text-xs font-semibold text-indigo-hover">{t}</span>
@@ -255,7 +255,7 @@ export default function Home() {
                   </div>
                   <h3 className="text-base font-semibold">Your brand on every page</h3>
                 </div>
-                <p className="mt-3 text-sm leading-relaxed text-ink-2">Logo, address and GSTIN on each document, so it looks as professional as you are.</p>
+                <p className="mt-3 text-sm leading-relaxed text-ink-2">Your logo, address, GSTIN and bank details on every document, so it looks as professional as you are.</p>
               </div>
               <div className="reveal rounded-xl border border-border bg-white p-6 shadow-sm">
                 <div className="flex items-center gap-3">
@@ -264,8 +264,26 @@ export default function Home() {
                   </div>
                   <h3 className="text-base font-semibold">Private by design</h3>
                 </div>
-                <p className="mt-3 text-sm leading-relaxed text-ink-2">Every account has its own workspace. Nobody else can see your clients or documents.</p>
+                <p className="mt-3 text-sm leading-relaxed text-ink-2">Every account has its own workspace. Your clients and documents are visible only to you.</p>
               </div>
+            </div>
+
+            {/* Everyday tools */}
+            <div className="reveal rounded-xl border border-border bg-white p-7 shadow-sm sm:col-span-2 lg:col-span-6">
+              <h3 className="text-lg font-semibold">And the everyday tools that keep you organised</h3>
+              <dl className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  ["Saved clients", "Add a client once. Their address and GSTIN fill in every document, and GST type is suggested for you."],
+                  ["Templates", "Start from a ready-made outline, or save your own best quotation or proposal to reuse."],
+                  ["Quote status", "Mark each document Draft, Sent, Accepted or Declined and see what is waiting on a reply."],
+                  ["Numbered quotations", "Each quotation gets its own number, like QT-2026-0001, plus issue and expiry dates."],
+                ].map(([t, d]) => (
+                  <div key={t}>
+                    <dt className="text-sm font-semibold">{t}</dt>
+                    <dd className="mt-1 text-sm leading-relaxed text-ink-2">{d}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           </div>
         </div>
@@ -280,16 +298,16 @@ export default function Home() {
             <h2 className="mt-3 text-4xl font-bold leading-tight">AI writes the words. A tested engine does the maths.</h2>
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-[#aeb5cc]">
               A wrong total or tax figure costs you credibility and money. In QuoteCraft AI, prices, discounts and GST are
-              calculated in whole paise by code that is automatically tested, and re-checked on the server every time.
-              AI is only ever asked to help with wording.
+              calculated by code that is automatically tested, and checked again on our server every time. AI is only
+              ever asked to help with wording.
             </p>
           </div>
           <dl className="reveal grid grid-cols-2 gap-4">
             {[
-              ["0", "floating-point numbers in money maths"],
-              ["100%", "of totals re-verified server-side"],
-              ["CGST · SGST · IGST", "split handled for you"],
-              ["Half-up", "consistent rounding on every line"],
+              ["To the paisa", "every amount is calculated exactly"],
+              ["Every total", "checked again by our server"],
+              ["CGST · SGST · IGST", "the right split, worked out for you"],
+              ["Same rule", "for rounding on every line"],
             ].map(([v, l]) => (
               <div key={l} className="rounded-lg border border-white/10 bg-white/5 p-5 backdrop-blur transition-colors hover:border-white/25">
                 <dt className="num font-display text-xl font-bold">{v}</dt>

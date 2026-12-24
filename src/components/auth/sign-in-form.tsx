@@ -36,11 +36,11 @@ export function SignInForm() {
       // a 403 can also mean "Invalid origin" (a site-address misconfiguration).
       if (error.code === "EMAIL_NOT_VERIFIED") {
         setUnverifiedEmail(email);
-        setError("Please verify your email first. We sent you a link when you signed up.");
+        setError("Please confirm your email address first. We sent you a link when you signed up.");
       } else if (error.code === "INVALID_EMAIL_OR_PASSWORD") {
         setError("Incorrect email or password.");
       } else {
-        setError(`Sign-in failed (${error.code ?? error.status}). Please try again, and tell us if it keeps happening.`);
+        setError(`We could not sign you in just now (error: ${error.code ?? error.status}). Please try again in a moment.`);
       }
       return;
     }
@@ -67,10 +67,10 @@ export function SignInForm() {
         {error && <FormMessage kind="error">{error}</FormMessage>}
         {unverifiedEmail && !resent && (
           <button type="button" onClick={resend} className="justify-self-start text-sm font-semibold text-indigo hover:underline">
-            Resend verification email
+            Send the confirmation email again
           </button>
         )}
-        {resent && <FormMessage kind="success">Verification email sent again.</FormMessage>}
+        {resent && <FormMessage kind="success">Done. We have sent the confirmation email again.</FormMessage>}
         <SubmitButton pending={pending}>Sign in</SubmitButton>
       </form>
       <p className="mt-5 text-sm text-ink-2">

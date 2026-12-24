@@ -117,7 +117,7 @@ export async function getDocument(
   return row ?? null;
 }
 
-const summaryColumns = {
+export const summaryColumns = {
   id: t.id,
   type: t.type,
   number: t.number,

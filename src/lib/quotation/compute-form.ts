@@ -40,8 +40,15 @@ export type FormOutcome =
 // A blank box counts as zero so totals stay visible while the user is typing.
 const orZero = (s: string) => (s.trim() === "" ? "0" : s);
 
+/** Turns engine errors into plain advice for the person typing. */
 function message(e: unknown): string {
-  return e instanceof MoneyError ? e.message : "Something is wrong with this value";
+  if (!(e instanceof MoneyError)) return "Something is wrong with this value";
+  const m = e.message;
+  if (m.startsWith("Invalid ")) return "Use numbers only, with no commas or symbols. For example 4500 or 4500.50.";
+  const places = /at most (\d+) decimal places/.exec(m);
+  if (places) return `Use at most ${places[1]} decimal place${places[1] === "1" ? "" : "s"}.`;
+  if (m === "Amount is too large") return "That amount is too large.";
+  return m;
 }
 
 export function computeQuoteForm(form: QuoteForm): FormOutcome {

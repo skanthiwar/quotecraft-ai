@@ -52,4 +52,4 @@ export async function requireSession(): Promise<AppSession> {
 }
 
 /** For API routes: a ready-made 401 response when nobody is signed in. */
-export const unauthorized = () => Response.json({ error: "Please sign in" }, { status: 401 });
+export const unauthorized = () => Response.json({ error: "Your session has ended. Please sign in again." }, { status: 401 });

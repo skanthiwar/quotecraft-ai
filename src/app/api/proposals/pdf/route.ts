@@ -32,12 +32,12 @@ export async function POST(request: Request) {
   try {
     json = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+    return Response.json({ error: "We could not read that request. Please try again." }, { status: 400 });
   }
 
   const parsed = bodySchema.safeParse(json);
   if (!parsed.success) {
-    return Response.json({ error: "Invalid request", details: parsed.error.flatten() }, { status: 400 });
+    return Response.json({ error: "Something in the form is not valid. Please check your entries and try again.", details: parsed.error.flatten() }, { status: 400 });
   }
   const { businessName, clientId, clientName, title, sections } = parsed.data;
 
@@ -75,6 +75,6 @@ export async function POST(request: Request) {
     });
   } catch (e) {
     console.error("Proposal PDF generation failed", e);
-    return Response.json({ error: "Could not generate the PDF" }, { status: 500 });
+    return Response.json({ error: "We could not create the PDF just now. Please try again." }, { status: 500 });
   }
 }

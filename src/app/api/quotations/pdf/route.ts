@@ -45,12 +45,12 @@ export async function POST(request: Request) {
   try {
     json = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+    return Response.json({ error: "We could not read that request. Please try again." }, { status: 400 });
   }
 
   const parsed = bodySchema.safeParse(json);
   if (!parsed.success) {
-    return Response.json({ error: "Invalid request", details: parsed.error.flatten() }, { status: 400 });
+    return Response.json({ error: "Something in the form is not valid. Please check your entries and try again.", details: parsed.error.flatten() }, { status: 400 });
   }
   const { businessName, documentId, issueDate: issueIso = todayIst(), validUntil: validIso, clientId, clientName, title, notes, form } = parsed.data;
   // undefined = older client without the field: default to 30 days. null = the user chose no expiry.
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
   // totals is trusted or even accepted.
   const outcome = computeQuoteForm(form);
   if (!outcome.ok) {
-    return Response.json({ error: "Quotation has invalid values", details: outcome.errors }, { status: 422 });
+    return Response.json({ error: "Some amounts are not valid. Please check the highlighted fields.", details: outcome.errors }, { status: 422 });
   }
 
   try {
@@ -112,6 +112,6 @@ export async function POST(request: Request) {
     });
   } catch (e) {
     console.error("PDF generation failed", e instanceof MoneyError ? e.message : e);
-    return Response.json({ error: "Could not generate the PDF" }, { status: 500 });
+    return Response.json({ error: "We could not create the PDF just now. Please try again." }, { status: 500 });
   }
 }

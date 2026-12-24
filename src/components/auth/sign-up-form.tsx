@@ -31,13 +31,13 @@ export function SignUpForm() {
 
   if (sentTo) {
     return (
-      <AuthCard title="Check your email" subtitle={`We sent a verification link to ${sentTo}.`}>
+      <AuthCard title="Check your email" subtitle={`We sent a confirmation link to ${sentTo}.`}>
         <FormMessage kind="success">
-          Click the link in that email to activate your account. It can take a minute to arrive. Check your spam
-          folder too.
+          Click the link in that email to activate your account. It can take a minute to arrive, so check your spam
+          folder too. The link works for 1 hour.
         </FormMessage>
         <p className="mt-5 text-sm text-ink-2">
-          Already verified?{" "}
+          Already confirmed your email?{" "}
           <Link href="/sign-in" className="font-semibold text-indigo hover:underline">
             Sign in
           </Link>

@@ -103,7 +103,7 @@ export function ProposalEditor({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        throw new Error(data?.error ?? "Could not generate the PDF");
+        throw new Error(data?.error ?? "We could not create the PDF just now. Please try again.");
       }
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
@@ -112,7 +112,7 @@ export function ProposalEditor({
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not generate the PDF");
+      setError(e instanceof Error ? e.message : "We could not create the PDF just now. Please try again.");
     } finally {
       setDownloading(false);
     }
