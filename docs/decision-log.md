@@ -50,7 +50,8 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **Privacy:** only the project description and the headings of sections being drafted go to OpenAI. No names, emails, clients, prices or existing text. The brief is treated as data (the system prompt says to ignore instructions inside it). Prompts and replies are never logged.
 - **Allowance:** 20 AI drafts per workspace per month, taken in one atomic statement on the server (`ai_usage`), so simultaneous requests cannot exceed it. A failed call gives the credit back. Plus 10 requests per minute per user. Token counts are recorded for cost tracking.
 - **Provider is swappable** (`lib/ai/provider.ts`); the OpenAI call uses strict JSON-schema output, a 45 s timeout and a 20-line / 12-section cap. Model comes from `OPENAI_MODEL`; the default is a placeholder to check against OpenAI's current list.
-- **Switched off by default:** without `OPENAI_API_KEY` the panels say "Not switched on yet". Tests use a faked provider; **the live OpenAI call is unverified until a key is added.**
+- **Any OpenAI-compatible service works** via `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` (Google Gemini's free tier is the first target). For non-OpenAI services the request drops the `strict` flag and uses `max_tokens` at 3x, because compatibility layers differ; our own validation of every reply is unchanged. Free tiers may have small daily limits and may use prompts for training: check the provider's terms before real customers use it.
+- **Switched off by default:** without a key (`AI_API_KEY` or `OPENAI_API_KEY`) the panels say "Not switched on yet". Tests use a faked provider; **the live OpenAI call is unverified until a key is added.**
 
 ## Open facts to verify
 - Competitor prices on their own sites (current figures came from aggregators)

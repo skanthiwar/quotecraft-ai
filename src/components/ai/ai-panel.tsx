@@ -112,7 +112,7 @@ export function AiPanel({
           </div>
           {tooShort && brief.length > 0 && <p className="text-xs text-ink-3">Add a little more detail (at least {MIN_BRIEF} characters).</p>}
           <p className="text-[11px] leading-relaxed text-ink-3">
-            Only this description and your section headings are sent to OpenAI. Your name, email, clients and prices are not. Always read the draft before you send it. The AI never writes prices, payment or legal terms.
+            Only this description and your section headings are sent to our AI provider. Your name, email, clients and prices are not. Always read the draft before you send it. The AI never writes prices, payment or legal terms.
           </p>
           {error && <p role="alert" className="text-sm text-danger-ink">{error}</p>}
           {notice && <p role="status" className="text-sm font-medium text-ink">{notice}</p>}

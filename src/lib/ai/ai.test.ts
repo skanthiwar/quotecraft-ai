@@ -175,6 +175,18 @@ describe("OpenAI provider (the network call is faked)", () => {
     expect(body.messages.map((m: { content: string }) => m.content)).toEqual(["SYS", "USER"]);
   });
 
+  it("talks to another OpenAI-compatible service (such as Gemini) with a gentler request", async () => {
+    const f = vi.fn(async () => ok('{"a":1}'));
+    const p = createOpenAiProvider({ apiKey: "g-key", model: "gem-1", baseUrl: "https://example.test/v1beta/openai/", fetchImpl: f as unknown as typeof fetch });
+    await p.complete(args);
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://example.test/v1beta/openai/chat/completions");
+    const body = JSON.parse(init.body as string);
+    expect(body.response_format.json_schema.strict).toBeUndefined();
+    expect(body.max_completion_tokens).toBeUndefined();
+    expect(body.max_tokens).toBe(300);
+  });
+
   it.each([
     [401, "unavailable"],
     [403, "unavailable"],

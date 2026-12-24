@@ -43,16 +43,26 @@ export interface OpenAiOptions {
   apiKey: string;
   model: string;
   timeoutMs?: number;
+  /**
+   * Base URL of an OpenAI-compatible service (for example Google Gemini's). Without it we call OpenAI itself.
+   * Other services get a gentler request: no "strict" schema flag, `max_tokens`, and a larger output cap
+   * (some models spend part of it "thinking").
+   */
+  baseUrl?: string;
   /** For tests. */
   fetchImpl?: typeof fetch;
 }
 
-export function createOpenAiProvider({ apiKey, model, timeoutMs = 45_000, fetchImpl = fetch }: OpenAiOptions): AiProvider {
+const OPENAI_BASE = "https://api.openai.com/v1";
+
+export function createOpenAiProvider({ apiKey, model, timeoutMs = 45_000, baseUrl, fetchImpl = fetch }: OpenAiOptions): AiProvider {
+  const isOpenAi = !baseUrl;
+  const url = `${(baseUrl ?? OPENAI_BASE).replace(/\/+$/, "")}/chat/completions`;
   return {
     async complete({ system, user, schemaName, schema, maxOutputTokens }) {
       let res: Response;
       try {
-        res = await fetchImpl("https://api.openai.com/v1/chat/completions", {
+        res = await fetchImpl(url, {
           method: "POST",
           headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
           body: JSON.stringify({
@@ -61,8 +71,8 @@ export function createOpenAiProvider({ apiKey, model, timeoutMs = 45_000, fetchI
               { role: "system", content: system },
               { role: "user", content: user },
             ],
-            response_format: { type: "json_schema", json_schema: { name: schemaName, strict: true, schema } },
-            max_completion_tokens: maxOutputTokens,
+            response_format: { type: "json_schema", json_schema: isOpenAi ? { name: schemaName, strict: true, schema } : { name: schemaName, schema } },
+            ...(isOpenAi ? { max_completion_tokens: maxOutputTokens } : { max_tokens: maxOutputTokens * 3 }),
           }),
           signal: AbortSignal.timeout(timeoutMs),
         });
@@ -102,13 +112,17 @@ export function createOpenAiProvider({ apiKey, model, timeoutMs = 45_000, fetchI
 }
 
 /**
- * The provider for this deployment, or null when AI drafting is not switched on (no OPENAI_API_KEY).
- * OPENAI_MODEL picks the model; check the provider's current model list and pricing when you set it.
+ * The provider for this deployment, or null when AI drafting is not switched on (no key).
+ * AI_API_KEY / AI_MODEL / AI_BASE_URL are the general settings (use these for Gemini or any other
+ * OpenAI-compatible service). OPENAI_API_KEY / OPENAI_MODEL still work and mean "OpenAI itself".
  */
 export function getProvider(): AiProvider | null {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.AI_API_KEY || process.env.OPENAI_API_KEY;
   if (!apiKey) return null;
-  return createOpenAiProvider({ apiKey, model: process.env.OPENAI_MODEL || "gpt-4o-mini" });
+  const baseUrl = process.env.AI_BASE_URL || undefined;
+  const model = process.env.AI_MODEL || process.env.OPENAI_MODEL || (baseUrl ? "" : "gpt-4o-mini");
+  if (!model) return null; // another service needs an explicit model name
+  return createOpenAiProvider({ apiKey, model, baseUrl });
 }
 
-export const isAiEnabled = () => Boolean(process.env.OPENAI_API_KEY);
+export const isAiEnabled = () => getProvider() !== null;
