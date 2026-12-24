@@ -7,6 +7,7 @@ import { ClientPicker, type ClientOption } from "@/components/documents/client-p
 import { SaveControls } from "@/components/documents/save-controls";
 import { useSaveDocument } from "@/components/documents/use-save-document";
 import { Button } from "@/components/ui/button";
+import { suggestGstKind } from "@/lib/gst/suggest";
 import { formatMoney } from "@/lib/money";
 import { computeQuoteForm, type LineForm, type QuoteForm } from "@/lib/quotation/compute-form";
 
@@ -29,6 +30,8 @@ const initial: QuoteForm = {
 };
 
 export interface SavedQuotation {
+  issueDate?: string;
+  validUntil?: string | null;
   clientId?: string | null;
   clientName: string;
   title: string;
@@ -42,24 +45,47 @@ export function QuotationBuilder({
   saved,
   clients = [],
   initialClient,
+  number,
+  sellerGstin = null,
+  defaultDates,
 }: {
   profileName?: string;
   documentId?: string;
   saved?: SavedQuotation;
   clients?: ClientOption[];
   initialClient?: ClientOption;
+  /** The quotation's number, once it has been saved. */
+  number?: string | null;
+  /** Your GSTIN from Settings, used to suggest CGST+SGST or IGST. */
+  sellerGstin?: string | null;
+  /** Issue date and expiry to start from, computed on the server so they match the user's day in India. */
+  defaultDates: { issueDate: string; validUntil: string };
 }) {
   const [clientId, setClientId] = useState<string | null>(saved?.clientId ?? initialClient?.id ?? null);
   const [clientName, setClientName] = useState(saved?.clientName ?? initialClient?.name ?? "");
   const [title, setTitle] = useState(saved?.title ?? "");
-  const [form, setForm] = useState<QuoteForm>(saved?.form ?? initial);
+  // Starting a quotation for a known client: suggest the GST type straight away.
+  const [form, setForm] = useState<QuoteForm>(() => {
+    if (saved) return saved.form;
+    const s = initialClient ? suggestGstKind(sellerGstin, initialClient.gstin) : null;
+    return s ? { ...initial, taxKind: s.kind } : initial;
+  });
+  const [gstNote, setGstNote] = useState<string | null>(() =>
+    !saved && initialClient ? (suggestGstKind(sellerGstin, initialClient.gstin)?.reason ?? null) : null,
+  );
+  const [issueDate, setIssueDate] = useState(saved?.issueDate ?? defaultDates.issueDate);
+  const [validUntil, setValidUntil] = useState(
+    saved ? (saved.validUntil === undefined ? defaultDates.validUntil : (saved.validUntil ?? "")) : defaultDates.validUntil,
+  );
+  const dateError = validUntil && issueDate && validUntil < issueDate ? "“Valid until” cannot be before the issue date." : null;
   const [businessName, setBusinessName] = useState(profileName);
   const [notes, setNotes] = useState(saved?.notes ?? "");
   const saveState = useSaveDocument({
     type: "quotation",
     basePath: "/quotations",
     initialId: documentId,
-    payload: { clientId, clientName, title, notes, form },
+    initialNumber: number,
+    payload: { issueDate, validUntil: validUntil || null, clientId, clientName, title, notes, form },
   });
   const [downloading, setDownloading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -71,7 +97,17 @@ export function QuotationBuilder({
       const res = await fetch("/api/quotations/pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ businessName, clientId, clientName, title, notes, form }),
+        body: JSON.stringify({
+          businessName,
+          documentId: saveState.id ?? null,
+          issueDate,
+          validUntil: validUntil || null,
+          clientId,
+          clientName,
+          title,
+          notes,
+          form,
+        }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
@@ -148,6 +184,13 @@ export function QuotationBuilder({
               onChange={(c) => {
                 setClientId(c.clientId);
                 setClientName(c.clientName);
+                // Picking a saved client with a GSTIN suggests CGST+SGST or IGST (and says why). Never silent.
+                const picked = clients.find((x) => x.id === c.clientId);
+                const s = picked ? suggestGstKind(sellerGstin, picked.gstin) : null;
+                if (s && form.taxKind !== "none") {
+                  patch({ taxKind: s.kind });
+                  setGstNote(s.reason);
+                }
               }}
             />
             <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
@@ -158,6 +201,31 @@ export function QuotationBuilder({
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. E-commerce redesign"
               />
+            </label>
+            <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
+              Issue date
+              <input
+                type="date"
+                className={`${inputClass} border-border font-normal`}
+                value={issueDate}
+                onChange={(e) => setIssueDate(e.target.value)}
+              />
+            </label>
+            <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
+              Valid until
+              <input
+                type="date"
+                className={`${inputClass} font-normal ${dateError ? "border-danger" : "border-border"}`}
+                value={validUntil}
+                min={issueDate || undefined}
+                onChange={(e) => setValidUntil(e.target.value)}
+                aria-invalid={dateError ? true : undefined}
+              />
+              {dateError ? (
+                <span role="alert" className="font-medium text-danger">{dateError}</span>
+              ) : (
+                <span className="font-normal text-ink-3">Leave empty for no expiry.</span>
+              )}
             </label>
           </div>
         </section>
@@ -285,7 +353,10 @@ export function QuotationBuilder({
                 <select
                   className={`${inputClass} border-border font-normal`}
                   value={form.taxKind}
-                  onChange={(e) => patch({ taxKind: e.target.value as QuoteForm["taxKind"] })}
+                  onChange={(e) => {
+                    patch({ taxKind: e.target.value as QuoteForm["taxKind"] });
+                    setGstNote(null); // the user has decided; the suggestion no longer applies
+                  }}
                 >
                   <option value="gst_intra">GST: same state (CGST + SGST)</option>
                   <option value="gst_inter">GST: other state (IGST)</option>
@@ -306,6 +377,12 @@ export function QuotationBuilder({
                 </select>
               </label>
             </div>
+            {gstNote && (
+              <p className="rounded-sm bg-lavender-soft px-3 py-2 text-xs leading-relaxed text-indigo-hover">
+                <strong className="font-semibold">Suggested: </strong>
+                {gstNote} You can change it above.
+              </p>
+            )}
           </div>
         </section>
 
@@ -334,7 +411,7 @@ export function QuotationBuilder({
               <Button
                 variant="primary"
                 className="mt-3 w-full justify-center"
-                disabled={downloading || !businessName.trim() || !clientName.trim()}
+                disabled={downloading || !businessName.trim() || !clientName.trim() || !!dateError}
                 onClick={downloadPdf}
               >
                 <Download className="size-4" aria-hidden />

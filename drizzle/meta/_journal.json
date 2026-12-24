@@ -29,6 +29,13 @@
       "when": 1798086086100,
       "tag": "0003_silky_sunfire",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798087221108,
+      "tag": "0004_soft_hairball",
+      "breakpoints": true
     }
   ]
 }

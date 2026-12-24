@@ -9,9 +9,11 @@ export interface QuotationPdfData {
   clientDetails?: string[];
   title: string;
   notes: string;
+  /** e.g. QT-2026-0007. Only present once the quotation has been saved. */
+  number?: string;
   currency: string;
   issueDate: string; // already formatted for display
-  validUntil: string;
+  validUntil?: string; // omitted when the quotation has no expiry
   lines: { description: string; quantity: string; unitPrice: bigint; amount: bigint }[];
   result: QuoteResult;
 }
@@ -72,7 +74,11 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
           <SellerBlock seller={data.seller} />
           <View>
             <Text style={s.docLabel}>Quotation</Text>
-            <Text style={s.meta}>Issued {data.issueDate}{"\n"}Valid until {data.validUntil}</Text>
+            <Text style={s.meta}>
+              {[data.number ? `No. ${data.number}` : null, `Issued ${data.issueDate}`, data.validUntil ? `Valid until ${data.validUntil}` : null]
+                .filter(Boolean)
+                .join("\n")}
+            </Text>
           </View>
         </View>
 
@@ -117,6 +123,20 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
           <View style={s.notesBox} wrap={false}>
             <Text style={s.small}>Notes</Text>
             <Text style={s.notes}>{data.notes}</Text>
+          </View>
+        ) : null}
+
+        {data.seller.paymentDetails ? (
+          <View style={s.notesBox} wrap={false}>
+            <Text style={s.small}>Payment details</Text>
+            <Text style={s.notes}>{data.seller.paymentDetails}</Text>
+          </View>
+        ) : null}
+
+        {data.seller.terms ? (
+          <View style={s.notesBox} wrap={false}>
+            <Text style={s.small}>Terms and conditions</Text>
+            <Text style={s.notes}>{data.seller.terms}</Text>
           </View>
         ) : null}
 

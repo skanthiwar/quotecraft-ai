@@ -39,6 +39,8 @@ export const profileSchema = z.object({
     .transform((v) => (v === "" ? null : v))
     .refine((v) => v === null || /^[0-9+()\-\s]{6,20}$/.test(v), "Enter a valid phone number."),
   website: optional(120),
+  paymentDetails: optional(600),
+  defaultTerms: optional(1500),
 });
 
 export type ProfileInput = z.input<typeof profileSchema>;

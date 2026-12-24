@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
+import { ButtonLink } from "@/components/ui/button";
 import { ProposalEditor } from "@/components/proposal/proposal-editor";
 import { getDb } from "@/db";
 import { requireSession } from "@/lib/auth/session";
@@ -26,7 +27,9 @@ export default async function Page({ params }: PageProps<"/proposals/[id]">) {
 
   return (
     <>
-      <PageHeader title={doc.title || "Untitled proposal"} description="Edit your proposal. Changes are saved when you press Save." />
+      <PageHeader title={doc.title || "Untitled proposal"} description="Changes are saved when you press Save."
+        actions={<ButtonLink href={`/proposals/new?copy=${doc.id}`} variant="secondary">Duplicate</ButtonLink>}
+      />
       <ProposalEditor
         profileName={profile.businessName}
         documentId={doc.id}

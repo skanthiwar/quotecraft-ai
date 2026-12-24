@@ -2,7 +2,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { prepareDocument } from "@/lib/documents/prepare";
-import { deleteDocument, updateDocument } from "@/lib/documents/repo";
+import { deleteDocument, getDocument, updateDocument } from "@/lib/documents/repo";
 
 const idSchema = z.uuid();
 const notFound = () => Response.json({ error: "Document not found" }, { status: 404 });
@@ -25,7 +25,10 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   // Matches on id AND workspace AND type, so other people's documents (or the wrong kind) are simply "not found".
   const result = await updateDocument(getDb(), session.workspaceId, id.data, prepared.doc);
   if (result === "client") return Response.json({ error: "That client was not found." }, { status: 422 });
-  return result === "ok" ? Response.json({ ok: true }) : notFound();
+  if (result !== "ok") return notFound();
+  // Older quotations receive their number on first save after numbering was introduced.
+  const saved = await getDocument(getDb(), session.workspaceId, id.data, prepared.doc.type);
+  return Response.json({ ok: true, number: saved?.number ?? null });
 }
 
 export async function DELETE(request: Request, ctx: { params: Promise<{ id: string }> }) {

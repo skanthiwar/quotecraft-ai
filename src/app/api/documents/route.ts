@@ -28,5 +28,5 @@ export async function POST(request: Request) {
       { status: 403 },
     );
   }
-  return Response.json({ id: result.id }, { status: 201 });
+  return Response.json({ id: result.id, number: result.number }, { status: 201 });
 }

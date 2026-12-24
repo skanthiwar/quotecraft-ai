@@ -5,6 +5,9 @@ export interface SellerInfo {
   logo?: { data: Buffer; format: "png" | "jpg" };
   /** Already-formatted lines under the name (address, GSTIN, contact). */
   details: string[];
+  /** Printed on quotations: bank/UPI details and standard terms from the business profile. */
+  paymentDetails?: string;
+  terms?: string;
 }
 
 const s = StyleSheet.create({

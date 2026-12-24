@@ -19,6 +19,8 @@ const EMPTY: BusinessProfile = {
   email: null,
   phone: null,
   website: null,
+  paymentDetails: null,
+  defaultTerms: null,
   hasLogo: false,
   logoUpdatedAt: null,
 };
@@ -36,6 +38,8 @@ export async function getBusinessProfile(db: AppDb, workspaceId: string): Promis
       email: t.email,
       phone: t.phone,
       website: t.website,
+      paymentDetails: t.paymentDetails,
+      defaultTerms: t.defaultTerms,
       logoMime: t.logoMime,
       logoUpdatedAt: t.logoUpdatedAt,
     })

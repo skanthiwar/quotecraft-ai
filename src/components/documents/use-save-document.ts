@@ -16,14 +16,17 @@ export function useSaveDocument({
   type,
   basePath,
   initialId,
+  initialNumber,
   payload,
 }: {
   type: DocType;
   basePath: string;
   initialId?: string;
+  initialNumber?: string | null;
   payload: object;
 }) {
   const [id, setId] = useState(initialId);
+  const [number, setNumber] = useState<string | null>(initialNumber ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const json = JSON.stringify(payload);
@@ -54,6 +57,7 @@ export function useSaveDocument({
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error ?? "Could not save. Please try again.");
       setBaseline(sent);
+      if (typeof data?.number === "string") setNumber(data.number);
       if (!id && data?.id) {
         setId(data.id);
         // Give the new document its own address without reloading the page.
@@ -66,7 +70,7 @@ export function useSaveDocument({
     }
   }
 
-  return { id, status, error, save };
+  return { id, number, status, error, save };
 }
 
 export type SaveState = ReturnType<typeof useSaveDocument>;

@@ -1,10 +1,30 @@
 import { and, count, desc, eq, sql } from "drizzle-orm";
+import { todayIst, yearOf } from "@/lib/dates";
 import { schema, type AppDb } from "@/db";
 import type { DocumentType } from "@/db/schema/documents";
 import { clientExists } from "@/lib/clients/repo";
 import type { PreparedDocument } from "./prepare";
 
-const { documents: t } = schema;
+const { documents: t, documentCounters: counters } = schema;
+
+const NUMBER_PREFIX: Partial<Record<DocumentType, string>> = { quotation: "QT" };
+
+/**
+ * Hands out the next number for this workspace/type/year, e.g. QT-2026-0007.
+ * The upsert increments atomically; call it inside the saving transaction.
+ * Numbers are never reused, so deleting a document leaves a gap (normal for numbered documents).
+ */
+async function nextNumber(tx: Pick<AppDb, "insert">, workspaceId: string, type: DocumentType): Promise<string | null> {
+  const prefix = NUMBER_PREFIX[type];
+  if (!prefix) return null; // only quotations are numbered for now
+  const year = yearOf(todayIst());
+  const [row] = await tx
+    .insert(counters)
+    .values({ workspaceId, type, year, last: 1 })
+    .onConflictDoUpdate({ target: [counters.workspaceId, counters.type, counters.year], set: { last: sql`${counters.last} + 1` } })
+    .returning({ last: counters.last });
+  return `${prefix}-${year}-${String(row.last).padStart(4, "0")}`;
+}
 
 /** Safety cap per workspace. Real plan limits arrive with billing and are enforced here, on the server. */
 export const MAX_DOCUMENTS_PER_WORKSPACE = 500;
@@ -12,6 +32,7 @@ export const MAX_DOCUMENTS_PER_WORKSPACE = 500;
 export interface DocumentSummary {
   id: string;
   type: DocumentType;
+  number: string | null;
   title: string;
   clientName: string;
   currency: string | null;
@@ -21,6 +42,7 @@ export interface DocumentSummary {
 
 export interface StoredDocument extends DocumentSummary {
   clientId: string | null;
+  createdAt: Date;
   content: unknown;
 }
 
@@ -31,16 +53,20 @@ export async function createDocument(
   workspaceId: string,
   userId: string,
   doc: PreparedDocument,
-): Promise<{ ok: true; id: string } | { ok: false; reason: "limit" | "client" }> {
+): Promise<{ ok: true; id: string; number: string | null } | { ok: false; reason: "limit" | "client" }> {
   // A client id from the browser is only accepted if that client is in THIS workspace.
   if (doc.clientId && !(await clientExists(db, workspaceId, doc.clientId))) return { ok: false, reason: "client" };
   const [{ n }] = await db.select({ n: count() }).from(t).where(eq(t.workspaceId, workspaceId));
   if (n >= MAX_DOCUMENTS_PER_WORKSPACE) return { ok: false, reason: "limit" };
-  const [row] = await db
-    .insert(t)
-    .values({ workspaceId, createdByUserId: userId, ...doc })
-    .returning({ id: t.id });
-  return { ok: true, id: row.id };
+  // One transaction: the number is only consumed if the document is really saved.
+  return db.transaction(async (tx) => {
+    const number = await nextNumber(tx, workspaceId, doc.type);
+    const [row] = await tx
+      .insert(t)
+      .values({ workspaceId, createdByUserId: userId, number, ...doc })
+      .returning({ id: t.id });
+    return { ok: true as const, id: row.id, number };
+  });
 }
 
 /** "not_found": no such document in this workspace (or another type). "client": the client is not in this workspace. */
@@ -51,20 +77,27 @@ export async function updateDocument(
   doc: PreparedDocument,
 ): Promise<"ok" | "not_found" | "client"> {
   if (doc.clientId && !(await clientExists(db, workspaceId, doc.clientId))) return "client";
-  const rows = await db
-    .update(t)
-    .set({
-      title: doc.title,
-      clientName: doc.clientName,
-      clientId: doc.clientId,
-      currency: doc.currency,
-      totalMinor: doc.totalMinor,
-      content: doc.content,
-      updatedAt: new Date(),
-    })
-    .where(and(eq(t.id, id), eq(t.workspaceId, workspaceId), eq(t.type, doc.type)))
-    .returning({ id: t.id });
-  return rows.length > 0 ? "ok" : "not_found";
+  return db.transaction(async (tx) => {
+    const where = and(eq(t.id, id), eq(t.workspaceId, workspaceId), eq(t.type, doc.type));
+    const [existing] = await tx.select({ number: t.number }).from(t).where(where).limit(1);
+    if (!existing) return "not_found" as const;
+    // Documents saved before numbering existed get their number the next time they are saved.
+    const number = existing.number ?? (await nextNumber(tx, workspaceId, doc.type));
+    await tx
+      .update(t)
+      .set({
+        number,
+        title: doc.title,
+        clientName: doc.clientName,
+        clientId: doc.clientId,
+        currency: doc.currency,
+        totalMinor: doc.totalMinor,
+        content: doc.content,
+        updatedAt: new Date(),
+      })
+      .where(where);
+    return "ok" as const;
+  });
 }
 
 export async function getDocument(
@@ -84,6 +117,7 @@ export async function getDocument(
 const summaryColumns = {
   id: t.id,
   type: t.type,
+  number: t.number,
   title: t.title,
   clientName: t.clientName,
   currency: t.currency,

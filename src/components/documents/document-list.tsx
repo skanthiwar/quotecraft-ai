@@ -1,4 +1,4 @@
-import { FileText, ReceiptIndianRupee } from "lucide-react";
+import { Copy, FileText, ReceiptIndianRupee } from "lucide-react";
 import Link from "next/link";
 import type { DocumentSummary } from "@/lib/documents/repo";
 import { formatMoney } from "@/lib/money";
@@ -27,7 +27,7 @@ export function DocumentList({ docs, compact = false }: { docs: DocumentSummary[
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold group-hover:text-indigo">{name}</span>
                 <span className="mt-0.5 block truncate text-xs text-ink-3">
-                  {d.clientName || "No client yet"} · {date.format(d.updatedAt)}
+                  {[d.number, d.clientName || "No client yet", date.format(d.updatedAt)].filter(Boolean).join(" · ")}
                 </span>
                 {/* On phones the total sits under the title so the title keeps its width. */}
                 {d.totalMinor !== null && d.currency && (
@@ -38,7 +38,19 @@ export function DocumentList({ docs, compact = false }: { docs: DocumentSummary[
                 <span className="num hidden shrink-0 text-right text-sm font-semibold sm:block">{formatMoney(d.totalMinor, d.currency)}</span>
               )}
             </Link>
-            {!compact && <DeleteDocumentButton id={d.id} label={name} />}
+            {!compact && (
+              <span className="flex shrink-0 items-center">
+                <Link
+                  href={`${base[d.type]}/new?copy=${d.id}`}
+                  aria-label={`Duplicate ${name}`}
+                  title="Duplicate"
+                  className="grid size-8 place-items-center rounded-sm text-ink-2 transition-colors hover:bg-lavender-soft hover:text-ink"
+                >
+                  <Copy className="size-4" aria-hidden />
+                </Link>
+                <DeleteDocumentButton id={d.id} label={name} />
+              </span>
+            )}
           </li>
         );
       })}

@@ -1,10 +1,13 @@
-import { getDb } from "@/db";
-import { requireSession } from "@/lib/auth/session";
-import { listClientOptions } from "@/lib/clients/repo";
-import { getBusinessProfile } from "@/lib/business/profile";
 import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
-import { QuotationBuilder } from "@/components/quotation/quotation-builder";
+import { QuotationBuilder, type SavedQuotation } from "@/components/quotation/quotation-builder";
+import { getDb } from "@/db";
+import { requireSession } from "@/lib/auth/session";
+import { getBusinessProfile } from "@/lib/business/profile";
+import { listClientOptions } from "@/lib/clients/repo";
+import { addDays, todayIst } from "@/lib/dates";
+import { getDocument } from "@/lib/documents/repo";
+import { quotationContentSchema } from "@/lib/documents/schemas";
 
 export const metadata = { title: "New quotation · QuoteCraft AI" };
 
@@ -16,16 +19,45 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
     listClientOptions(db, session.workspaceId),
     searchParams,
   ]);
+  const uuid = (v: unknown) => (typeof v === "string" && z.uuid().safeParse(v).success ? v : null);
+
   // ?client=<id> (from a client's page) pre-selects them. Only accepted if they are in this workspace.
-  const wanted = typeof query.client === "string" && z.uuid().safeParse(query.client).success ? query.client : null;
+  const wanted = uuid(query.client);
   const initialClient = clients.find((c) => c.id === wanted);
+
+  // ?copy=<id> starts a NEW quotation from an existing one (fresh number and dates when saved).
+  const today = todayIst();
+  const defaultDates = { issueDate: today, validUntil: addDays(today, 30) };
+  let copyOf: SavedQuotation | undefined;
+  const copyId = uuid(query.copy);
+  if (copyId) {
+    const source = await getDocument(db, session.workspaceId, copyId, "quotation");
+    const content = source ? quotationContentSchema.safeParse(source.content) : null;
+    if (source && content?.success) {
+      copyOf = {
+        ...content.data,
+        clientId: source.clientId,
+        title: content.data.title ? `Copy of ${content.data.title}`.slice(0, 160) : "",
+        issueDate: defaultDates.issueDate,
+        validUntil: defaultDates.validUntil,
+      };
+    }
+  }
+
   return (
     <>
       <PageHeader
         title="New quotation"
-        description="Add line items and see exact GST totals as you type."
+        description={copyOf ? "A copy of an earlier quotation. It gets its own number when you save it." : "Add line items and see exact GST totals as you type."}
       />
-      <QuotationBuilder profileName={profile.businessName} clients={clients} initialClient={initialClient} />
+      <QuotationBuilder
+        profileName={profile.businessName}
+        sellerGstin={profile.gstin}
+        clients={clients}
+        initialClient={copyOf ? undefined : initialClient}
+        saved={copyOf}
+        defaultDates={defaultDates}
+      />
     </>
   );
 }

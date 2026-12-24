@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { getDb } from "@/db";
 import { getClient } from "@/lib/clients/repo";
+import { addDays, formatIsoDate, isValidIsoDate, todayIst } from "@/lib/dates";
+import { getDocument } from "@/lib/documents/repo";
 import { quoteFormSchema } from "@/lib/documents/schemas";
 import { MoneyError } from "@/lib/money";
 import { registerPdfFonts } from "@/lib/pdf/fonts";
@@ -18,15 +20,16 @@ const text = (max: number) => z.string().max(max);
 const bodySchema = z.object({
   // Optional: the saved business profile wins. This is only a fallback for users who have none yet.
   businessName: text(120).trim().optional(),
+  // When the quotation is saved, its number is read from the database (never from the browser).
+  documentId: z.uuid().nullable().optional(),
+  issueDate: z.string().refine(isValidIsoDate).optional(),
+  validUntil: z.string().refine(isValidIsoDate).nullable().optional(),
   clientId: z.uuid().nullable().optional(),
   clientName: text(120).trim().min(1, "Client name is required"),
   title: text(160),
   notes: text(2000),
   form: quoteFormSchema,
 });
-
-const fmtDate = (d: Date) =>
-  d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 function fileName(clientName: string) {
   const safe = clientName.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "client";
@@ -49,7 +52,12 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return Response.json({ error: "Invalid request", details: parsed.error.flatten() }, { status: 400 });
   }
-  const { businessName, clientId, clientName, title, notes, form } = parsed.data;
+  const { businessName, documentId, issueDate: issueIso = todayIst(), validUntil: validIso, clientId, clientName, title, notes, form } = parsed.data;
+  // undefined = older client without the field: default to 30 days. null = the user chose no expiry.
+  const validUntilIso = validIso === undefined ? addDays(issueIso, 30) : validIso;
+  if (validUntilIso && validUntilIso < issueIso) {
+    return Response.json({ error: "“Valid until” cannot be before the issue date" }, { status: 422 });
+  }
 
   const seller = await loadSeller(session.workspaceId, businessName);
   if (!seller) {
@@ -59,6 +67,8 @@ export async function POST(request: Request) {
   // Saved-client details come from the database, and only for a client in THIS workspace.
   const saved = clientId ? await getClient(getDb(), session.workspaceId, clientId) : null;
   const clientDetails = saved ? sellerDetails({ ...saved, website: null }) : [];
+
+  const savedDoc = documentId ? await getDocument(getDb(), session.workspaceId, documentId, "quotation") : null;
 
   // The server recomputes every figure. Nothing from the browser's own
   // totals is trusted or even accepted.
@@ -70,9 +80,6 @@ export async function POST(request: Request) {
   try {
     registerPdfFonts();
     const amounts = new Map(outcome.result.lines.map((l) => [l.id, l.amount]));
-    const now = new Date();
-    const validUntil = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-
     const buffer = await renderToBuffer(
       QuotationPdf({
         data: {
@@ -82,8 +89,9 @@ export async function POST(request: Request) {
           title,
           notes,
           currency: form.currency,
-          issueDate: fmtDate(now),
-          validUntil: fmtDate(validUntil),
+          number: savedDoc?.number ?? undefined,
+          issueDate: formatIsoDate(issueIso),
+          validUntil: validUntilIso ? formatIsoDate(validUntilIso) : undefined,
           lines: outcome.input.lines.map((l, i) => ({
             description: form.lines[i].description,
             quantity: l.quantity,

@@ -1,13 +1,15 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
+import { ButtonLink } from "@/components/ui/button";
 import { QuotationBuilder } from "@/components/quotation/quotation-builder";
 import { getDb } from "@/db";
 import { requireSession } from "@/lib/auth/session";
-import { listClientOptions } from "@/lib/clients/repo";
 import { getBusinessProfile } from "@/lib/business/profile";
-import { quotationContentSchema } from "@/lib/documents/schemas";
+import { listClientOptions } from "@/lib/clients/repo";
+import { addDays, todayIst } from "@/lib/dates";
 import { getDocument } from "@/lib/documents/repo";
+import { quotationContentSchema } from "@/lib/documents/schemas";
 
 export const metadata = { title: "Quotation · QuoteCraft AI" };
 
@@ -24,14 +26,25 @@ export default async function Page({ params }: PageProps<"/quotations/[id]">) {
   const content = doc ? quotationContentSchema.safeParse(doc.content) : null;
   if (!doc || !content?.success) notFound();
 
+  // Quotations saved before dates were editable: show the day they were created, valid for 30 days.
+  const created = todayIst(doc.createdAt);
+  const defaultDates = { issueDate: created, validUntil: addDays(created, 30) };
+
   return (
     <>
-      <PageHeader title={doc.title || "Untitled quotation"} description="Edit your quotation. Changes are saved when you press Save." />
+      <PageHeader
+        title={doc.title || "Untitled quotation"}
+        description={`${doc.number ?? "Not numbered yet"} · Changes are saved when you press Save.`}
+        actions={<ButtonLink href={`/quotations/new?copy=${doc.id}`} variant="secondary">Duplicate</ButtonLink>}
+      />
       <QuotationBuilder
         profileName={profile.businessName}
+        sellerGstin={profile.gstin}
         documentId={doc.id}
+        number={doc.number}
         saved={{ ...content.data, clientId: doc.clientId }}
         clients={clients}
+        defaultDates={defaultDates}
       />
     </>
   );

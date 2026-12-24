@@ -27,6 +27,9 @@ export const businessProfiles = pgTable("business_profiles", {
   email: text("email"),
   phone: text("phone"),
   website: text("website"),
+  // Printed on every quotation PDF (e.g. bank / UPI details, standard terms).
+  paymentDetails: text("payment_details"),
+  defaultTerms: text("default_terms"),
   logoData: bytea("logo_data"),
   logoMime: text("logo_mime"),
   logoUpdatedAt: timestamp("logo_updated_at", { withTimezone: true }),

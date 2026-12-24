@@ -1,4 +1,4 @@
-import { bigint, index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 import { clients } from "./clients";
 import { workspaces } from "./workspace";
@@ -23,6 +23,8 @@ export const documents = pgTable(
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
     type: text("type", { enum: documentTypes }).notNull(),
+    // Human-readable number such as QT-2026-0007. Assigned by the server on save; unique per workspace.
+    number: text("number"),
     title: text("title").notNull().default(""),
     // The name as it was when the document was written (never changes if the client is renamed later).
     clientName: text("client_name").notNull().default(""),
@@ -38,5 +40,24 @@ export const documents = pgTable(
   (t) => [
     index("documents_workspace_type_updated_idx").on(t.workspaceId, t.type, t.updatedAt),
     index("documents_client_idx").on(t.clientId),
+    uniqueIndex("documents_workspace_number_uniq").on(t.workspaceId, t.number),
   ],
+);
+
+/**
+ * The last number handed out, per workspace, document type and year. Incremented
+ * atomically inside the same transaction that saves the document, so two saves
+ * at the same moment can never receive the same number.
+ */
+export const documentCounters = pgTable(
+  "document_counters",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    type: text("type", { enum: documentTypes }).notNull(),
+    year: integer("year").notNull(),
+    last: integer("last").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.type, t.year] })],
 );

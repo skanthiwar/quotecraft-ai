@@ -32,7 +32,17 @@ export function prepareDocument(input: unknown): PrepareResult {
     if (!outcome.ok) {
       return { ok: false, error: "Some values are not valid numbers", details: outcome.errors satisfies FieldErrors };
     }
-    const content = { clientName: data.clientName, title: data.title, notes: data.notes, form: data.form };
+    if (data.issueDate && data.validUntil && data.validUntil < data.issueDate) {
+      return { ok: false, error: "“Valid until” cannot be before the issue date" };
+    }
+    const content = {
+      issueDate: data.issueDate,
+      validUntil: data.validUntil ?? null,
+      clientName: data.clientName,
+      title: data.title,
+      notes: data.notes,
+      form: data.form,
+    };
     return {
       ok: true,
       doc: {

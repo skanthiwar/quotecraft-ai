@@ -27,5 +27,11 @@ export async function loadSeller(workspaceId: string, fallbackName: string | und
     const format = stored ? sniffLogo(stored.bytes) : null; // re-check: never feed unknown bytes to the renderer
     if (stored && format) logo = { data: stored.bytes, format: format.pdfFormat };
   }
-  return { name, logo, details: sellerDetails(profile) };
+  return {
+    name,
+    logo,
+    details: sellerDetails(profile),
+    paymentDetails: profile.paymentDetails ?? undefined,
+    terms: profile.defaultTerms ?? undefined,
+  };
 }

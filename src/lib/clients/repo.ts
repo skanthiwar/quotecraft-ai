@@ -45,9 +45,12 @@ export async function listClients(db: AppDb, workspaceId: string): Promise<Clien
 }
 
 /** Just id and name, for the "saved client" picker in the document screens. */
-export async function listClientOptions(db: AppDb, workspaceId: string): Promise<{ id: string; name: string }[]> {
+export async function listClientOptions(
+  db: AppDb,
+  workspaceId: string,
+): Promise<{ id: string; name: string; gstin: string | null }[]> {
   return db
-    .select({ id: t.id, name: t.name })
+    .select({ id: t.id, name: t.name, gstin: t.gstin })
     .from(t)
     .where(eq(t.workspaceId, workspaceId))
     .orderBy(asc(sql`lower(${t.name})`));

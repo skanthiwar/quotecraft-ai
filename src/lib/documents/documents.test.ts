@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, describe, expect, it } from "vitest";
 import { schema, type AppDb } from "@/db";
+import { todayIst, yearOf } from "@/lib/dates";
 import { prepareDocument } from "./prepare";
 import {
   MAX_DOCUMENTS_PER_WORKSPACE,
@@ -163,5 +164,88 @@ describe("document storage (real migrations, in-memory Postgres)", () => {
       Array.from({ length: MAX_DOCUMENTS_PER_WORKSPACE }, () => ({ workspaceId: full.id, ...base })),
     );
     expect(await createDocument(db, full.id, users[0], base)).toEqual({ ok: false, reason: "limit" });
+  });
+});
+
+describe("quotation dates", () => {
+  it("accepts a valid range, an open-ended quotation and missing dates (older clients)", () => {
+    expect(prepareDocument(quotation({ issueDate: "2026-01-05", validUntil: "2026-02-04" })).ok).toBe(true);
+    expect(prepareDocument(quotation({ issueDate: "2026-01-05", validUntil: null })).ok).toBe(true);
+    expect(prepareDocument(quotation()).ok).toBe(true);
+  });
+  it("rejects an expiry before the issue date and impossible dates", () => {
+    expect(prepareDocument(quotation({ issueDate: "2026-02-05", validUntil: "2026-02-04" })).ok).toBe(false);
+    expect(prepareDocument(quotation({ issueDate: "2026-02-30" })).ok).toBe(false);
+    expect(prepareDocument(quotation({ issueDate: "tomorrow" })).ok).toBe(false);
+  });
+  it("stores the dates with the quotation", () => {
+    const doc = ok(quotation({ issueDate: "2026-01-05", validUntil: "2026-02-04" }));
+    expect(doc.content).toMatchObject({ issueDate: "2026-01-05", validUntil: "2026-02-04" });
+  });
+});
+
+describe("quotation numbers (real migrations, in-memory Postgres)", () => {
+  let db: AppDb;
+  const ws: string[] = [];
+  const users: string[] = [];
+  const year = yearOf(todayIst());
+
+  beforeAll(async () => {
+    const pg = drizzle(new PGlite(), { schema });
+    await migrate(pg, { migrationsFolder: path.join(process.cwd(), "drizzle") });
+    db = pg as unknown as AppDb;
+    for (let i = 0; i < 2; i++) {
+      await db.insert(schema.user).values({ id: `n${i}`, name: "U", email: `n${i}@example.com`, emailVerified: true });
+      const [w] = await db.insert(schema.workspaces).values({ name: "W", ownerUserId: `n${i}` }).returning();
+      ws.push(w.id);
+      users.push(`n${i}`);
+    }
+  });
+
+  const create = async (w: number, input: unknown) => {
+    const r = await createDocument(db, ws[w], users[w], ok(input));
+    if (!r.ok) throw new Error("create failed");
+    return r;
+  };
+
+  it("numbers quotations in sequence: QT-<year>-0001, 0002, ...", async () => {
+    expect((await create(0, quotation())).number).toBe(`QT-${year}-0001`);
+    expect((await create(0, quotation())).number).toBe(`QT-${year}-0002`);
+  });
+
+  it("does not number proposals, and they do not use up quotation numbers", async () => {
+    expect((await create(0, proposal)).number).toBeNull();
+    expect((await create(0, quotation())).number).toBe(`QT-${year}-0003`);
+  });
+
+  it("never reuses a number after a delete", async () => {
+    const r = await create(0, quotation());
+    expect(r.number).toBe(`QT-${year}-0004`);
+    await deleteDocument(db, ws[0], r.id);
+    expect((await create(0, quotation())).number).toBe(`QT-${year}-0005`);
+  });
+
+  it("counts each workspace on its own", async () => {
+    expect((await create(1, quotation())).number).toBe(`QT-${year}-0001`);
+  });
+
+  it("gives distinct numbers to saves made at the same moment", async () => {
+    const results = await Promise.all(Array.from({ length: 6 }, () => create(1, quotation())));
+    const numbers = results.map((r) => r.number);
+    expect(new Set(numbers).size).toBe(6);
+  });
+
+  it("keeps a quotation's number when it is edited", async () => {
+    const r = await create(0, quotation());
+    await updateDocument(db, ws[0], r.id, ok(quotation({ title: "Changed" })));
+    expect((await getDocument(db, ws[0], r.id, "quotation"))?.number).toBe(r.number);
+  });
+
+  it("numbers an older, unnumbered quotation the next time it is saved", async () => {
+    const base = ok(quotation());
+    const [old] = await db.insert(schema.documents).values({ workspaceId: ws[0], number: null, ...base }).returning();
+    expect((await getDocument(db, ws[0], old.id, "quotation"))?.number).toBeNull();
+    await updateDocument(db, ws[0], old.id, ok(quotation()));
+    expect((await getDocument(db, ws[0], old.id, "quotation"))?.number).toMatch(new RegExp(`^QT-${year}-\\d{4}$`));
   });
 });

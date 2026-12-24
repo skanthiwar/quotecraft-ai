@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidIsoDate } from "@/lib/dates";
 import { LIMITS } from "@/lib/proposal/sections";
 
 const text = (max: number) => z.string().max(max);
@@ -21,7 +22,12 @@ export const proposalSectionsSchema = z
   .max(LIMITS.sections);
 
 // Saving is lenient about blanks (a draft may be unfinished) but strict about sizes and shapes.
+const isoDate = z.string().refine(isValidIsoDate, "Enter a valid date");
+
 export const quotationContentSchema = z.object({
+  // Optional so quotations saved before dates were editable still load.
+  issueDate: isoDate.optional(),
+  validUntil: isoDate.nullable().optional(),
   clientId: z.uuid().nullable().optional(),
   clientName: text(120).trim(),
   title: text(160),

@@ -22,8 +22,8 @@ describe("seller block in PDFs", () => {
     const buf = await renderToBuffer(
       QuotationPdf({
         data: {
-          seller: { name: "Arista Digital", logo: logo ? { data: logo, format: "png" } : undefined, details: sellerDetails({ address: "1 MG Road", city: "Pune", state: "Maharashtra", pincode: "411001", gstin: "27AAPFU0939F1ZV", email: "hi@arista.example", phone: "+91 98765 43210", website: null }) },
-          clientName: "Northwind Retail Pvt. Ltd.", clientDetails: sellerDetails({ address: "88 Baner Road", city: "Pune", state: "Maharashtra", pincode: "411045", gstin: "27AAPFU0939F1ZV", email: "ap@northwind.example", phone: null, website: null }), title: "Website redesign", notes: "", currency: "INR", issueDate: "1 Jan 2026", validUntil: "31 Jan 2026",
+          seller: { name: "Arista Digital", paymentDetails: "Bank: Example Bank\nA/c no: 1234567890\nIFSC: EXAM0001234\nUPI: arista@examplebank", terms: "50% advance, balance on delivery. Prices exclude third-party costs.", logo: logo ? { data: logo, format: "png" } : undefined, details: sellerDetails({ address: "1 MG Road", city: "Pune", state: "Maharashtra", pincode: "411001", gstin: "27AAPFU0939F1ZV", email: "hi@arista.example", phone: "+91 98765 43210", website: null }) },
+          clientName: "Northwind Retail Pvt. Ltd.", clientDetails: sellerDetails({ address: "88 Baner Road", city: "Pune", state: "Maharashtra", pincode: "411045", gstin: "27AAPFU0939F1ZV", email: "ap@northwind.example", phone: null, website: null }), title: "Website redesign", notes: "Prices are valid for the period shown.", number: "QT-2026-0007", currency: "INR", issueDate: "1 Jan 2026", validUntil: "31 Jan 2026",
           lines: [{ description: "UI/UX design", quantity: "1", unitPrice: 4_500_000n, amount: 4_500_000n }], result,
         },
       }),

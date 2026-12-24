@@ -48,12 +48,13 @@ describe("logo checks", () => {
 });
 
 describe("profile validation", () => {
-  const base = { businessName: "Arista Digital", gstin: "", address: "", city: "", state: "", pincode: "", email: "", phone: "", website: "" };
+  const base = { businessName: "Arista Digital", gstin: "", address: "", city: "", state: "", pincode: "", email: "", phone: "", website: "", paymentDetails: "", defaultTerms: "" };
   it("turns blanks into null and uppercases the GSTIN", () => {
     const r = profileSchema.parse({ ...base, gstin: VALID.toLowerCase() });
     expect(r.gstin).toBe(VALID);
     expect(r.address).toBeNull();
     expect(r.email).toBeNull();
+    expect(r.paymentDetails).toBeNull();
   });
   it("requires a business name and rejects bad GSTIN, PIN, email, phone", () => {
     expect(profileSchema.safeParse({ ...base, businessName: "  " }).success).toBe(false);
@@ -80,7 +81,7 @@ describe("profile storage (real migrations, in-memory Postgres)", () => {
     }
   });
 
-  const data = profileSchema.parse({ businessName: "Arista Digital", gstin: VALID, address: "1 MG Road", city: "Pune", state: "Maharashtra", pincode: "411001", email: "hi@arista.example", phone: "+91 98765 43210", website: "" });
+  const data = profileSchema.parse({ businessName: "Arista Digital", gstin: VALID, address: "1 MG Road", city: "Pune", state: "Maharashtra", pincode: "411001", email: "hi@arista.example", phone: "+91 98765 43210", website: "", paymentDetails: "Bank: Example Bank\nIFSC: EXAM0001234", defaultTerms: "50% advance." });
 
   it("returns an empty profile when none exists", async () => {
     expect(await getBusinessProfile(db, workspaces[0])).toMatchObject({ businessName: "", hasLogo: false });
@@ -92,6 +93,8 @@ describe("profile storage (real migrations, in-memory Postgres)", () => {
     const p = await getBusinessProfile(db, workspaces[0]);
     expect(p.businessName).toBe("Arista Digital LLP");
     expect(p.gstin).toBe(VALID);
+    expect(p.paymentDetails).toContain("IFSC");
+    expect(p.defaultTerms).toBe("50% advance.");
     expect((await db.select().from(schema.businessProfiles)).length).toBe(1);
   });
 

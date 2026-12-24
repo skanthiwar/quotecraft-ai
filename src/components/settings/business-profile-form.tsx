@@ -16,9 +16,44 @@ export interface ProfileValues {
   email: string;
   phone: string;
   website: string;
+  paymentDetails: string;
+  defaultTerms: string;
 }
 
 const MAX_BYTES = 256 * 1024;
+function TextArea({
+  label,
+  value,
+  onChange,
+  error,
+  hint,
+  placeholder,
+  maxLength,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+  hint?: string;
+  placeholder?: string;
+  maxLength: number;
+}) {
+  return (
+    <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink-2 @lg:col-span-2">
+      {label}
+      <textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        aria-invalid={error ? true : undefined}
+        className={`min-h-24 w-full rounded-sm border bg-surface px-3 py-2.5 text-sm font-normal placeholder:text-ink-3 hover:border-[#c9cee0] ${error ? "border-danger" : "border-border"}`}
+      />
+      {error ? <span className="font-medium text-danger">{error}</span> : hint ? <span className="font-normal text-ink-3">{hint}</span> : null}
+    </label>
+  );
+}
+
 export function BusinessProfileForm({
   initial,
   hasLogo,
@@ -171,6 +206,24 @@ export function BusinessProfileForm({
           <Field label="Phone" name="phone" value={v.phone} onChange={set("phone")} error={errors.phone} inputMode="tel" maxLength={20} />
           <Field label="Business email" name="email" value={v.email} onChange={set("email")} error={errors.email} inputMode="email" maxLength={160} />
           <Field label="Website" name="website" value={v.website} onChange={set("website")} error={errors.website} inputMode="url" placeholder="yourdomain.com" maxLength={120} />
+          <TextArea
+            label="Payment details"
+            value={v.paymentDetails}
+            onChange={set("paymentDetails")}
+            error={errors.paymentDetails}
+            hint="Printed on every quotation. e.g. bank name, account number, IFSC, UPI ID."
+            placeholder={"Bank: …\nA/c no: …\nIFSC: …\nUPI: …"}
+            maxLength={600}
+          />
+          <TextArea
+            label="Standard terms and conditions"
+            value={v.defaultTerms}
+            onChange={set("defaultTerms")}
+            error={errors.defaultTerms}
+            hint="Printed on every quotation, after your notes. Have a professional review wording that matters."
+            placeholder="e.g. 50% advance, balance on delivery. Prices exclude third-party costs."
+            maxLength={1500}
+          />
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">

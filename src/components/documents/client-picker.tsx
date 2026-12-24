@@ -6,6 +6,7 @@ import { inputClass } from "@/components/ui/text-field";
 export interface ClientOption {
   id: string;
   name: string;
+  gstin?: string | null;
 }
 
 /**

@@ -23,6 +23,8 @@ export default async function Page() {
           email: p.email ?? "",
           phone: p.phone ?? "",
           website: p.website ?? "",
+          paymentDetails: p.paymentDetails ?? "",
+          defaultTerms: p.defaultTerms ?? "",
         }}
         hasLogo={p.hasLogo}
         logoVersion={p.logoUpdatedAt?.getTime() ?? 0}
