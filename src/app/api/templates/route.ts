@@ -2,12 +2,16 @@ import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { createTemplateFromDocument } from "@/lib/templates/repo";
 import { createTemplateSchema } from "@/lib/templates/schemas";
+import { rateLimited } from "@/lib/rate-limit";
+import { readJson } from "@/lib/http";
 
 /** Creates a template from one of the caller's saved documents. */
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
-  const body = createTemplateSchema.safeParse(await request.json().catch(() => null));
+  const limited = await rateLimited(session, "write");
+  if (limited) return limited;
+  const body = createTemplateSchema.safeParse(await readJson(request).catch(() => null));
   if (!body.success) {
     return Response.json({ error: body.error.issues[0]?.message ?? "Something in the form is not valid. Please check your entries and try again." }, { status: 422 });
   }

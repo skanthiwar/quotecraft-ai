@@ -3,6 +3,8 @@ import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { prepareDocument } from "@/lib/documents/prepare";
 import { deleteDocument, getDocument, updateDocument } from "@/lib/documents/repo";
+import { rateLimited } from "@/lib/rate-limit";
+import { readJson } from "@/lib/http";
 
 const idSchema = z.uuid();
 const notFound = () => Response.json({ error: "Document not found" }, { status: 404 });
@@ -10,12 +12,14 @@ const notFound = () => Response.json({ error: "Document not found" }, { status: 
 export async function PUT(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const limited = await rateLimited(session, "write");
+  if (limited) return limited;
   const id = idSchema.safeParse((await ctx.params).id);
   if (!id.success) return notFound();
 
   let json: unknown;
   try {
-    json = await request.json();
+    json = await readJson(request);
   } catch {
     return Response.json({ error: "We could not read that request. Please try again." }, { status: 400 });
   }
@@ -34,6 +38,8 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
 export async function DELETE(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const limited = await rateLimited(session, "write");
+  if (limited) return limited;
   const id = idSchema.safeParse((await ctx.params).id);
   if (!id.success) return notFound();
   const deleted = await deleteDocument(getDb(), session.workspaceId, id.data);

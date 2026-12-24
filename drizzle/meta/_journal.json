@@ -50,6 +50,13 @@
       "when": 1798089689317,
       "tag": "0006_public_robin_chapel",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798095084649,
+      "tag": "0007_special_madripoor",
+      "breakpoints": true
     }
   ]
 }

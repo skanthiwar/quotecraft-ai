@@ -1,6 +1,28 @@
 import type { NextConfig } from "next";
 
+/**
+ * Headers sent with every response.
+ * - nosniff: browsers must trust our content types (matters for the logo we serve).
+ * - frame-ancestors / X-Frame-Options: nobody can put the app inside another site's page (clickjacking).
+ * - base-uri, form-action, object-src: close off common injection tricks.
+ * - HSTS: browsers keep using HTTPS once they have seen the site over HTTPS.
+ * A full script-source CSP is deliberately not here yet: Next.js needs per-request nonces for it, and a
+ * wrong one would break the whole app. See docs/decision-log.md.
+ */
+export const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" },
+];
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,

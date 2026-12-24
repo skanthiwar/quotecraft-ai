@@ -15,18 +15,25 @@ export interface CreateAuthOptions {
   trustedOrigins?: string[];
   /** true in the real app (lets server actions set cookies); false in tests, which run outside a request. */
   withNextCookies?: boolean;
+  /**
+   * Limits sign-in, sign-up and email requests per IP address (Better Auth's built-in rules, for example
+   * 3 sign-in attempts per 10 seconds). Counted in the database so it holds across serverless instances.
+   * Off in tests, where every request would share one address.
+   */
+  rateLimit?: boolean;
 }
 
 /**
  * Builds the Better Auth instance. Kept as a factory so tests can pass an
  * in-memory database and capture emails; the app uses getAuth() below.
  */
-export function createAuth({ db, baseURL, secret, sendEmail, trustedOrigins, withNextCookies = true }: CreateAuthOptions) {
+export function createAuth({ db, baseURL, secret, sendEmail, trustedOrigins, withNextCookies = true, rateLimit = false }: CreateAuthOptions) {
   return betterAuth({
     baseURL,
     secret,
     trustedOrigins,
     database: drizzleAdapter(db, { provider: "pg", schema }),
+    rateLimit: { enabled: rateLimit, storage: "database" },
 
     emailAndPassword: {
       enabled: true,
@@ -90,7 +97,8 @@ export function getAuth(): Auth {
     const secret = requiredEnv("AUTH_SECRET");
     if (secret.length < 32) throw new Error("AUTH_SECRET must be at least 32 characters.");
     const { baseURL, trustedOrigins } = resolveAppUrls(process.env);
-    auth = createAuth({ db: getDb(), baseURL, trustedOrigins, secret, sendEmail });
+    // Local development is not rate limited (it would only get in the way); production always is.
+    auth = createAuth({ db: getDb(), baseURL, trustedOrigins, secret, sendEmail, rateLimit: process.env.NODE_ENV === "production" });
   }
   return auth;
 }

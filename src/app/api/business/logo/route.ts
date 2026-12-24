@@ -2,6 +2,7 @@ import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { checkLogo, MAX_LOGO_BYTES } from "@/lib/business/logo";
 import { getLogo, removeLogo, saveLogo } from "@/lib/business/profile";
+import { rateLimited } from "@/lib/rate-limit";
 
 // Everything here is scoped to the signed-in user's workspace (from the session).
 
@@ -22,6 +23,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const limited = await rateLimited(session, "upload");
+  if (limited) return limited;
 
   // Cheap early rejection of huge bodies before reading them.
   const declared = Number(request.headers.get("content-length") ?? 0);
@@ -48,6 +51,8 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const limited = await rateLimited(session, "upload");
+  if (limited) return limited;
   await removeLogo(getDb(), session.workspaceId);
   return Response.json({ ok: true });
 }

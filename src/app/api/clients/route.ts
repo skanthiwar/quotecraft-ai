@@ -3,15 +3,19 @@ import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { createClient, MAX_CLIENTS_PER_WORKSPACE } from "@/lib/clients/repo";
 import { clientSchema } from "@/lib/clients/validation";
 import { fieldErrors } from "@/lib/validation/field-errors";
+import { rateLimited } from "@/lib/rate-limit";
+import { readJson } from "@/lib/http";
 
 // The workspace always comes from the session, never from the request.
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const limited = await rateLimited(session, "write");
+  if (limited) return limited;
 
   let json: unknown;
   try {
-    json = await request.json();
+    json = await readJson(request);
   } catch {
     return Response.json({ error: "We could not read that request. Please try again." }, { status: 400 });
   }

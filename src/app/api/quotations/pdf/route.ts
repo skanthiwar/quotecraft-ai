@@ -11,6 +11,8 @@ import { registerPdfFonts } from "@/lib/pdf/fonts";
 import { loadSeller, sellerDetails } from "@/lib/pdf/seller-data";
 import { QuotationPdf } from "@/lib/pdf/quotation-pdf";
 import { computeQuoteForm } from "@/lib/quotation/compute-form";
+import { rateLimited } from "@/lib/rate-limit";
+import { readJson } from "@/lib/http";
 
 // react-pdf needs the Node.js runtime. With cacheComponents enabled, Node.js
 // is the default and the `runtime` export is not allowed, so nothing to set.
@@ -36,14 +38,16 @@ function fileName(clientName: string) {
   return `quotation-${safe}.pdf`;
 }
 
-// Requires a signed-in user. TODO before public launch: per-user rate limiting.
+// Requires a signed-in user, and is limited per user (see lib/rate-limit.ts).
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const limited = await rateLimited(session, "pdf");
+  if (limited) return limited;
 
   let json: unknown;
   try {
-    json = await request.json();
+    json = await readJson(request);
   } catch {
     return Response.json({ error: "We could not read that request. Please try again." }, { status: 400 });
   }

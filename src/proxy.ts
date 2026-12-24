@@ -28,6 +28,7 @@ export const config = {
     "/quotations/:path*",
     "/clients/:path*",
     "/templates/:path*",
+    "/search/:path*",
     "/settings/:path*",
   ],
 };

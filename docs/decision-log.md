@@ -30,6 +30,15 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - Not yet built (decide later): tax-inclusive pricing, per-line tax rates, a "round-off to nearest rupee" line, and a confirmed GST-rounding rule from an accountant.
 - Safety cap: any figure above 10^13 minor units (₹100 billion) is rejected.
 
+## Hardening (before real users)
+- **Rate limits are counted in Postgres**, not in memory: Vercel runs many instances, so an in-memory counter would let a script through. One atomic upsert per request (`lib/rate-limit.ts`).
+- **App limits, per signed-in user:** PDF creation 20/min, saving/editing/deleting 60/min, logo upload 10/min. Over the limit returns 429 with `Retry-After`. If the limiter itself errors we let the request through and log it: we prefer not to lock everyone out over a counter.
+- **Sign-in limits, per IP:** Better Auth's built-in rules (3 sign-in/sign-up attempts per 10 s; 3 reset or verification emails per 60 s), switched to database storage. Production only; local development is not limited.
+- **Request size:** JSON bodies over 1 MB are refused before parsing (the largest real document is about 400 KB).
+- **Security headers on every response:** nosniff, no framing (`X-Frame-Options` and CSP `frame-ancestors`), referrer policy, permissions policy, HSTS, COOP, and a CSP limited to `frame-ancestors`, `base-uri`, `form-action`, `object-src`.
+- **Not done yet:** a full script-source CSP. Next.js needs per-request nonces for that and a wrong policy blanks the whole app, so it needs its own careful task. Also not done: CAPTCHA on sign-up, account lockout, audit log, monitoring and alerts.
+- Dependency audit (`pnpm audit --prod`) reported no known vulnerabilities.
+
 ## Open facts to verify
 - Competitor prices on their own sites (current figures came from aggregators)
 - Vercel function memory limits and Hobby commercial-use terms

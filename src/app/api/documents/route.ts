@@ -2,15 +2,19 @@ import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { prepareDocument } from "@/lib/documents/prepare";
 import { createDocument, MAX_DOCUMENTS_PER_WORKSPACE } from "@/lib/documents/repo";
+import { rateLimited } from "@/lib/rate-limit";
+import { readJson } from "@/lib/http";
 
 // Creates a document in the SIGNED-IN user's workspace (taken from the session, never from the request).
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const limited = await rateLimited(session, "write");
+  if (limited) return limited;
 
   let json: unknown;
   try {
-    json = await request.json();
+    json = await readJson(request);
   } catch {
     return Response.json({ error: "We could not read that request. Please try again." }, { status: 400 });
   }

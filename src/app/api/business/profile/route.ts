@@ -3,16 +3,20 @@ import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { saveBusinessProfile } from "@/lib/business/profile";
 import { fieldErrors } from "@/lib/validation/field-errors";
 import { profileSchema } from "@/lib/business/validation";
+import { rateLimited } from "@/lib/rate-limit";
+import { readJson } from "@/lib/http";
 
 // Saves the business profile of the SIGNED-IN user's workspace. The workspace
 // comes from the session, never from the request, so nobody can write to another one.
 export async function PUT(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const limited = await rateLimited(session, "write");
+  if (limited) return limited;
 
   let json: unknown;
   try {
-    json = await request.json();
+    json = await readJson(request);
   } catch {
     return Response.json({ error: "We could not read that request. Please try again." }, { status: 400 });
   }

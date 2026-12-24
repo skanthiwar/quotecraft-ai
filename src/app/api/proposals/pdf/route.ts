@@ -8,6 +8,8 @@ import { registerPdfFonts } from "@/lib/pdf/fonts";
 import { loadSeller, sellerDetails } from "@/lib/pdf/seller-data";
 import { ProposalPdf } from "@/lib/pdf/proposal-pdf";
 import { printableSections } from "@/lib/proposal/sections";
+import { rateLimited } from "@/lib/rate-limit";
+import { readJson } from "@/lib/http";
 
 const bodySchema = z.object({
   // Optional: the saved business profile wins. This is only a fallback for users who have none yet.
@@ -23,14 +25,16 @@ function fileName(clientName: string) {
   return `proposal-${safe}.pdf`;
 }
 
-// Requires a signed-in user. TODO before public launch: per-user rate limiting.
+// Requires a signed-in user, and is limited per user (see lib/rate-limit.ts).
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const limited = await rateLimited(session, "pdf");
+  if (limited) return limited;
 
   let json: unknown;
   try {
-    json = await request.json();
+    json = await readJson(request);
   } catch {
     return Response.json({ error: "We could not read that request. Please try again." }, { status: 400 });
   }
