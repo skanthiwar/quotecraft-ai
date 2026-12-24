@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: PageProps<"/proposals">) {
         description="Structured proposals for your clients."
         actions={<ButtonLink href="/proposals/new">+ New proposal</ButtonLink>}
       />
-      {(docs.length > 0 || status) && <StatusFilter base="/proposals" active={status} />}
+      {(docs.length > 0 || status) && <StatusFilter base="/proposals" type="proposal" active={status} />}
       {docs.length ? (
         <DocumentList docs={docs} />
       ) : status ? (

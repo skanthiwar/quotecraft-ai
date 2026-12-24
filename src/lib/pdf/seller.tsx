@@ -2,6 +2,8 @@ import { Image, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 export interface SellerInfo {
   name: string;
+  /** The seller's GSTIN, when set. Decides between "Tax invoice" and plain "Invoice". */
+  gstin?: string;
   logo?: { data: Buffer; format: "png" | "jpg" };
   /** Already-formatted lines under the name (address, GSTIN, contact). */
   details: string[];

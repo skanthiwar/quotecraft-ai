@@ -9,11 +9,19 @@ export interface QuotationPdfData {
   clientDetails?: string[];
   title: string;
   notes: string;
-  /** e.g. QT-2026-0007. Only present once the quotation has been saved. */
+  /** "quotation" (default) or "invoice". Changes the heading, the date wording and who the document is addressed to. */
+  kind?: "quotation" | "invoice";
+  /** The big heading: "Quotation", "Tax invoice" or "Invoice". */
+  docLabel?: string;
+  /** Invoices: printed under the title, e.g. "Quotation QT-2026-0007". */
+  reference?: string;
+  /** Invoices: the state the supply is made in, from the client's GSTIN, e.g. "Maharashtra (27)". */
+  placeOfSupply?: string;
+  /** e.g. QT-2026-0007. Only present once the document has been saved. */
   number?: string;
   currency: string;
   issueDate: string; // already formatted for display
-  validUntil?: string; // omitted when the quotation has no expiry
+  validUntil?: string; // quotation: expiry; invoice: due date. Omitted when there is none
   /** HSN/SAC is printed only when a line has one. The GST column only when `perLineRates` is true (then every line carries its effective rate). */
   lines: { description: string; hsn?: string; rateBps?: number; quantity: string; unitPrice: bigint; amount: bigint }[];
   perLineRates?: boolean;
@@ -73,15 +81,20 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
   const { result, currency } = data;
   const showHsn = data.lines.some((l) => l.hsn);
   const showRate = !!data.perLineRates;
+  const isInvoice = data.kind === "invoice";
   return (
     <Document title={data.title || "Quotation"} author={data.seller.name} creator="QuoteCraft AI">
       <Page size="A4" style={s.page}>
         <View style={s.head}>
           <SellerBlock seller={data.seller} />
           <View>
-            <Text style={s.docLabel}>Quotation</Text>
+            <Text style={s.docLabel}>{data.docLabel ?? "Quotation"}</Text>
             <Text style={s.meta}>
-              {[data.number ? `No. ${data.number}` : null, `Issued ${data.issueDate}`, data.validUntil ? `Valid until ${data.validUntil}` : null]
+              {[
+                data.number ? `No. ${data.number}` : null,
+                isInvoice ? `Date ${data.issueDate}` : `Issued ${data.issueDate}`,
+                data.validUntil ? `${isInvoice ? "Due" : "Valid until"} ${data.validUntil}` : null,
+              ]
                 .filter(Boolean)
                 .join("\n")}
             </Text>
@@ -89,14 +102,17 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
         </View>
 
         <View style={s.parties}>
-          <Text style={s.small}>Prepared for</Text>
+          <Text style={s.small}>{isInvoice ? "Bill to" : "Prepared for"}</Text>
           <Text style={s.clientName}>{data.clientName}</Text>
           {(data.clientDetails ?? []).map((line, i) => (
             <Text key={i} style={s.clientDetail}>{line}</Text>
           ))}
         </View>
 
+        {data.placeOfSupply ? <Text style={s.clientDetail}>Place of supply: {data.placeOfSupply}</Text> : null}
+
         {data.title ? <Text style={s.title}>{data.title}</Text> : null}
+        {data.reference ? <Text style={[s.clientDetail, { marginTop: -4, marginBottom: 8 }]}>Ref: {data.reference}</Text> : null}
 
         <View style={s.thead}>
           <Text style={s.cDesc}>DESCRIPTION</Text>

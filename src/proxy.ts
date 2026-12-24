@@ -26,6 +26,7 @@ export const config = {
     "/dashboard/:path*",
     "/proposals/:path*",
     "/quotations/:path*",
+    "/invoices/:path*",
     "/clients/:path*",
     "/templates/:path*",
     "/search/:path*",

@@ -3,13 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { StatusBadge, statusLabels, type DocumentStatus } from "@/components/ui/badge";
-import { documentStatuses, type DisplayStatus, type StoredStatus } from "@/lib/documents/status";
+import type { DocumentType } from "@/db/schema/documents";
+import { statusesFor, type DisplayStatus, type StoredStatus } from "@/lib/documents/status";
 
 /**
  * Lets the user record where a document stands. It is a manual record: nothing is sent or tracked
- * automatically, and the screen says so. "Expired" is shown by itself once the valid-until date passes.
+ * automatically, and the screen says so. "Expired" (quotations) and "Overdue" (invoices) show by themselves
+ * once the valid-until or due date passes. Only statuses that fit the kind of document are offered.
  */
-export function StatusControl({ id, status, shown }: { id: string; status: StoredStatus; shown: DisplayStatus }) {
+export function StatusControl({ id, type, status, shown }: { id: string; type: DocumentType; status: StoredStatus; shown: DisplayStatus }) {
   const router = useRouter();
   const [value, setValue] = useState<StoredStatus>(status);
   const [busy, setBusy] = useState(false);
@@ -49,7 +51,7 @@ export function StatusControl({ id, status, shown }: { id: string; status: Store
         onChange={(e) => change(e.target.value as StoredStatus)}
         className="h-8 rounded-sm border border-border bg-surface px-2 text-[13px] font-medium text-ink disabled:opacity-60"
       >
-        {documentStatuses.map((s) => (
+        {statusesFor(type).map((s) => (
           <option key={s} value={s}>
             Mark as {statusLabels[s]}
           </option>

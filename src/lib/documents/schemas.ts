@@ -35,6 +35,19 @@ export const quotationContentSchema = z.object({
   form: quoteFormSchema,
 });
 
+/** An invoice is a quotation-shaped document with a due date instead of an expiry, and an optional reference. */
+export const invoiceContentSchema = z.object({
+  issueDate: isoDate.optional(),
+  dueDate: isoDate.nullable().optional(),
+  /** e.g. "Quotation QT-2026-0007": printed under the title when the invoice was created from one. */
+  reference: text(60).optional(),
+  clientId: z.uuid().nullable().optional(),
+  clientName: text(120).trim(),
+  title: text(160),
+  notes: text(2000),
+  form: quoteFormSchema,
+});
+
 export const proposalContentSchema = z.object({
   clientId: z.uuid().nullable().optional(),
   clientName: text(120).trim(),
@@ -45,7 +58,9 @@ export const proposalContentSchema = z.object({
 export const saveDocumentSchema = z.discriminatedUnion("type", [
   quotationContentSchema.extend({ type: z.literal("quotation") }),
   proposalContentSchema.extend({ type: z.literal("proposal") }),
+  invoiceContentSchema.extend({ type: z.literal("invoice") }),
 ]);
 
 export type QuotationContent = z.infer<typeof quotationContentSchema>;
+export type InvoiceContent = z.infer<typeof invoiceContentSchema>;
 export type ProposalContent = z.infer<typeof proposalContentSchema>;

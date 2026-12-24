@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: PageProps<"/quotations">) {
         description="Line items, GST and exact totals."
         actions={<ButtonLink href="/quotations/new">+ New quotation</ButtonLink>}
       />
-      {(docs.length > 0 || status) && <StatusFilter base="/quotations" active={status} />}
+      {(docs.length > 0 || status) && <StatusFilter base="/quotations" type="quotation" active={status} />}
       {docs.length ? (
         <DocumentList docs={docs} />
       ) : status ? (

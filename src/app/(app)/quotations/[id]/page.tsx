@@ -45,11 +45,12 @@ export default async function Page({ params }: PageProps<"/quotations/[id]">) {
           <>
             <SaveAsTemplate documentId={doc.id} suggestedName={doc.title} />
             <ButtonLink href={`/quotations/new?copy=${doc.id}`} variant="secondary">Duplicate</ButtonLink>
+            <ButtonLink href={`/invoices/new?from=${doc.id}`}>Create invoice</ButtonLink>
           </>
         }
       />
       <div className="mb-5">
-        <StatusControl id={doc.id} status={doc.status} shown={shown} />
+        <StatusControl id={doc.id} type="quotation" status={doc.status} shown={shown} />
         <p className="mt-1.5 text-xs text-ink-3">You set this yourself. QuoteCraft does not send or track quotes yet.</p>
       </div>
       <QuotationBuilder

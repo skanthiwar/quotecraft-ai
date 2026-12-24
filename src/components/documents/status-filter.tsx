@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { statusLabels } from "@/components/ui/badge";
-import { documentStatuses, type StoredStatus } from "@/lib/documents/status";
+import type { DocumentType } from "@/db/schema/documents";
+import { statusesFor, type StoredStatus } from "@/lib/documents/status";
 
 /** Filter tabs for the list pages. Plain links, so they work without JavaScript. */
-export function StatusFilter({ base, active }: { base: string; active: StoredStatus | null }) {
+export function StatusFilter({ base, type, active }: { base: string; type: DocumentType; active: StoredStatus | null }) {
   const items: { key: StoredStatus | null; label: string }[] = [
     { key: null, label: "All" },
-    ...documentStatuses.map((s) => ({ key: s, label: statusLabels[s] })),
+    ...statusesFor(type).map((s) => ({ key: s, label: statusLabels[s] })),
   ];
   return (
     <nav aria-label="Filter by status" className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1">

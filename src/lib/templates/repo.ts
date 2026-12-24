@@ -1,7 +1,7 @@
 import { and, count, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { schema, type AppDb } from "@/db";
-import type { DocumentType } from "@/db/schema/documents";
+import type { TemplateType } from "@/db/schema/documents";
 import { getDocument } from "@/lib/documents/repo";
 import { proposalContentSchema, quotationContentSchema } from "@/lib/documents/schemas";
 import { getBuiltinTemplate, type Placeholders } from "./builtin";
@@ -11,7 +11,7 @@ const { templates: t } = schema;
 
 export interface TemplateSummary {
   id: string;
-  type: DocumentType;
+  type: TemplateType;
   name: string;
   description: string;
   createdAt: Date;
@@ -52,23 +52,24 @@ export async function createTemplateFromDocument(
     .from(schema.documents)
     .where(and(eq(schema.documents.id, input.documentId), eq(schema.documents.workspaceId, workspaceId)))
     .limit(1);
-  if (!row) return { ok: false, reason: "not_found" };
-  const doc = await getDocument(db, workspaceId, input.documentId, row.type);
+  if (!row || row.type === "invoice") return { ok: false, reason: "not_found" }; // invoices cannot be templates
+  const kind: TemplateType = row.type;
+  const doc = await getDocument(db, workspaceId, input.documentId, kind);
   if (!doc) return { ok: false, reason: "not_found" };
 
   const parsed =
-    doc.type === "quotation"
+    kind === "quotation"
       ? quotationContentSchema.safeParse(doc.content)
       : proposalContentSchema.safeParse(doc.content);
   if (!parsed.success) return { ok: false, reason: "invalid" };
   const content =
-    doc.type === "quotation"
+    kind === "quotation"
       ? quotationTemplateContent.parse(parsed.data)
       : proposalTemplateContent.parse(parsed.data);
 
   const [created] = await db
     .insert(t)
-    .values({ workspaceId, createdByUserId: userId, type: doc.type, name: input.name, description: input.description, content })
+    .values({ workspaceId, createdByUserId: userId, type: kind, name: input.name, description: input.description, content })
     .returning({ id: t.id });
   return { ok: true, id: created.id };
 }
@@ -97,7 +98,7 @@ export async function resolveTemplate(
   type: "proposal",
   ref: string,
 ): Promise<{ name: string; content: import("./schemas").ProposalTemplateContent; placeholders: Placeholders } | null>;
-export async function resolveTemplate(db: AppDb, workspaceId: string, type: DocumentType, ref: string) {
+export async function resolveTemplate(db: AppDb, workspaceId: string, type: TemplateType, ref: string) {
   const schemaFor = type === "quotation" ? quotationTemplateContent : proposalTemplateContent;
   if (ref.startsWith("builtin:")) {
     const b = getBuiltinTemplate(type, ref);

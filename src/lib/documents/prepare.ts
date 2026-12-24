@@ -57,6 +57,36 @@ export function prepareDocument(input: unknown): PrepareResult {
     };
   }
 
+  if (data.type === "invoice") {
+    const outcome = computeQuoteForm(data.form);
+    if (!outcome.ok) {
+      return { ok: false, error: "Some amounts are not valid numbers. Please check the highlighted fields.", details: outcome.errors satisfies FieldErrors };
+    }
+    if (data.issueDate && data.dueDate && data.dueDate < data.issueDate) {
+      return { ok: false, error: "The due date cannot be before the invoice date" };
+    }
+    return {
+      ok: true,
+      doc: {
+        type: "invoice",
+        title: data.title.trim(),
+        clientName: data.clientName,
+        clientId: data.clientId ?? null,
+        currency: data.form.currency,
+        totalMinor: outcome.result.total,
+        content: {
+          issueDate: data.issueDate,
+          dueDate: data.dueDate ?? null,
+          reference: data.reference?.trim() || undefined,
+          clientName: data.clientName,
+          title: data.title,
+          notes: data.notes,
+          form: data.form,
+        },
+      },
+    };
+  }
+
   const content = { clientName: data.clientName, title: data.title, sections: data.sections };
   return {
     ok: true,

@@ -1,4 +1,4 @@
-import type { DocumentType } from "@/db/schema/documents";
+import type { TemplateType } from "@/db/schema/documents";
 import type { ProposalTemplateContent, QuotationTemplateContent } from "./schemas";
 
 /**
@@ -22,7 +22,7 @@ export interface Placeholders {
 
 export interface BuiltinTemplate<T> {
   id: string; // always "builtin:<slug>"
-  type: DocumentType;
+  type: TemplateType;
   name: string;
   description: string;
   content: T;
@@ -177,6 +177,6 @@ export const BUILTIN_TEMPLATES: BuiltinTemplate<QuotationTemplateContent | Propo
   ...BUILTIN_PROPOSALS,
 ];
 
-export function getBuiltinTemplate(type: DocumentType, id: string) {
+export function getBuiltinTemplate(type: TemplateType, id: string) {
   return BUILTIN_TEMPLATES.find((t) => t.id === id && t.type === type) ?? null;
 }

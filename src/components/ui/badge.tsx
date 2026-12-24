@@ -7,7 +7,10 @@ export type DocumentStatus =
   | "sent"
   | "accepted"
   | "rejected"
-  | "expired";
+  | "expired"
+  | "paid"
+  | "void"
+  | "overdue";
 
 /** "rejected" is shown to the user as "Declined". */
 
@@ -17,6 +20,9 @@ const styles: Record<DocumentStatus, string> = {
   accepted: "bg-success-bg text-success-ink",
   rejected: "bg-danger-bg text-danger-ink",
   expired: "bg-warning-bg text-warning-ink",
+  paid: "bg-success-bg text-success-ink",
+  void: "bg-[#eef0f6] text-ink-3",
+  overdue: "bg-danger-bg text-danger-ink",
 };
 
 const labels: Record<DocumentStatus, string> = {
@@ -25,6 +31,9 @@ const labels: Record<DocumentStatus, string> = {
   accepted: "Accepted",
   rejected: "Declined",
   expired: "Expired",
+  paid: "Paid",
+  void: "Cancelled",
+  overdue: "Overdue",
 };
 
 export const statusLabels = labels;

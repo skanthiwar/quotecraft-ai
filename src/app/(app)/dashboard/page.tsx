@@ -1,10 +1,11 @@
-import { ArrowRight, CheckCircle2, FileText, Percent, ReceiptIndianRupee, Send, Users, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, FileCheck2, FileText, Percent, ReceiptIndianRupee, Send, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import { DocumentList } from "@/components/documents/document-list";
 import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/db";
 import { requireSession } from "@/lib/auth/session";
+import { todayIst } from "@/lib/dates";
 import { getDashboardStats, listDocuments } from "@/lib/documents/repo";
 import { winRatePercent } from "@/lib/documents/status";
 import { formatMoney } from "@/lib/money";
@@ -30,7 +31,7 @@ export default async function DashboardPage() {
   const session = await requireSession();
   const db = getDb();
   const [stats, recent] = await Promise.all([
-    getDashboardStats(db, session.workspaceId),
+    getDashboardStats(db, session.workspaceId, { today: todayIst() }),
     listDocuments(db, session.workspaceId, null, 5),
   ]);
 
@@ -42,6 +43,12 @@ export default async function DashboardPage() {
     { label: "Awaiting reply", value: String(stats.sent), note: stats.sent ? `${formatMoney(stats.sentInrMinor, "INR")} · ${inrNote.toLowerCase()}` : "Marked as sent", icon: Send },
     { label: "Accepted", value: String(stats.accepted), note: stats.accepted ? `${formatMoney(stats.acceptedInrMinor, "INR")} · ${inrNote.toLowerCase()}` : "Nothing accepted yet", icon: CheckCircle2 },
     { label: "Win rate", value: winRate === null ? "–" : `${winRate}%`, note: winRate === null ? "Needs an accepted or declined quote" : `${stats.accepted} accepted, ${stats.rejected} declined`, icon: Percent },
+  ];
+  // Invoices: unpaid = marked Sent and not yet Paid. Overdue ones are the unpaid ones past their due date.
+  const billing = [
+    { label: "Unpaid invoices", value: String(stats.unpaid), note: stats.unpaid ? `${formatMoney(stats.unpaidInrMinor, "INR")} · rupee invoices` : "Nothing waiting for payment", icon: FileCheck2 },
+    { label: "Overdue", value: String(stats.overdue), note: stats.overdue ? "Past the due date" : "Nothing is overdue", icon: AlertTriangle },
+    { label: "Paid", value: String(stats.paid), note: stats.paid ? `${formatMoney(stats.paidInrMinor, "INR")} · rupee invoices` : "Mark invoices Paid as money arrives", icon: CheckCircle2 },
   ];
   const cards = [
     {
@@ -112,6 +119,23 @@ export default async function DashboardPage() {
           </div>
         ))}
       </section>
+
+      {stats.invoices > 0 && (
+        <section aria-label="Invoices" className="mt-4 grid grid-cols-1 gap-4 min-[480px]:grid-cols-3">
+          {billing.map(({ icon: Icon, ...s }) => (
+            <div key={s.label} className="min-w-0 rounded-lg border border-border bg-surface p-5 shadow-sm">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-ink-2">{s.label}</div>
+                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-lavender text-indigo">
+                  <Icon className="size-4" aria-hidden />
+                </span>
+              </div>
+              <div className="num mt-3 truncate font-display text-[26px] font-bold tracking-tight">{s.value}</div>
+              <div className="mt-1 truncate text-xs text-ink-3">{s.note}</div>
+            </div>
+          ))}
+        </section>
+      )}
 
       {recent.length > 0 ? (
         <section aria-label="Recent documents" className="mt-8">

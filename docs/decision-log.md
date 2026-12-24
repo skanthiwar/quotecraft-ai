@@ -53,6 +53,16 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **Any OpenAI-compatible service works** via `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` (Google Gemini's free tier is the first target). For non-OpenAI services the request drops the `strict` flag and uses `max_tokens` at 3x, because compatibility layers differ; our own validation of every reply is unchanged. Free tiers may have small daily limits and may use prompts for training: check the provider's terms before real customers use it.
 - **Switched off by default:** without a key (`AI_API_KEY` or `OPENAI_API_KEY`) the panels say "Not switched on yet". Tests use a faked provider; **the live OpenAI call is unverified until a key is added.**
 
+## Tax invoices
+- **An invoice is a third document type** that reuses the quotation form, money engine, GST logic, PDF layout, save and status code. No new table or migration: `documents.type` and `status` are plain text columns. Saved content has a due date and an optional reference instead of an expiry.
+- **Numbers:** `INV-<year>-0001`, its own series per workspace and year, taken atomically in the saving transaction like quotation numbers. Gaps are normal after deleting. Calendar-year series, not an Indian financial-year series: switch if an accountant asks for `2026-27`.
+- **Create from a quotation** (`/invoices/new?from=<id>`): lines, HSN codes, per-line GST, discount, notes and client carry over; dates start fresh, due in 15 days (editable); the invoice's reference reads "Quotation QT-...". The server recomputes the total when saved, like any invoice.
+- **Statuses fit the document:** invoices are Draft, Sent, Paid, Cancelled; quotations and proposals keep Draft, Sent, Accepted, Declined. The server refuses a status that does not fit ("paid" on a quotation). **Overdue is derived, never stored:** a Sent invoice past its due date. A draft is not overdue (it was never sent); a paid or cancelled one is settled.
+- **Dashboard:** invoice figures (unpaid, overdue, paid) are separate; the existing quotation figures exclude invoices, so nothing is double counted.
+- **PDF:** "Tax invoice" when the seller has a GSTIN and tax is charged, otherwise plain "Invoice" (an unregistered business cannot issue a tax invoice). Shows invoice date, due date, "Bill to", the client's GSTIN, place of supply (the client's state, from the first two digits of their GSTIN), HSN/SAC and per-rate tax lines.
+- **Not done, on purpose:** payment recording (partial payments, receipts), e-invoicing / IRN, credit notes, amount in words, recurring invoices, and sending by email. QuoteCraft does not track payments: the user marks an invoice Paid by hand. Have an accountant check the layout against your obligations before relying on it.
+- Invoices cannot be saved as templates.
+
 ## Open facts to verify
 - Competitor prices on their own sites (current figures came from aggregators)
 - Vercel function memory limits and Hobby commercial-use terms

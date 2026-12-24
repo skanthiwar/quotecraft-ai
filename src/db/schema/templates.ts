@@ -1,6 +1,6 @@
 import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
-import { documentTypes } from "./documents";
+import { templateTypes } from "./documents";
 import { workspaces } from "./workspace";
 
 /**
@@ -15,7 +15,7 @@ export const templates = pgTable(
     workspaceId: uuid("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    type: text("type", { enum: documentTypes }).notNull(),
+    type: text("type", { enum: templateTypes }).notNull(),
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
     content: jsonb("content").notNull(),

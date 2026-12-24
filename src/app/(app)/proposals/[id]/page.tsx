@@ -40,7 +40,7 @@ export default async function Page({ params }: PageProps<"/proposals/[id]">) {
         }
       />
       <div className="mb-5">
-        <StatusControl id={doc.id} status={doc.status} shown={doc.status} />
+        <StatusControl id={doc.id} type="proposal" status={doc.status} shown={doc.status} />
         <p className="mt-1.5 text-xs text-ink-3">You set this yourself. QuoteCraft does not send or track proposals yet.</p>
       </div>
       <ProposalEditor

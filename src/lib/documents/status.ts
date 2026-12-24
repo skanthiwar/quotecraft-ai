@@ -1,14 +1,26 @@
-import { documentStatuses, type StoredStatus } from "@/db/schema/documents";
+import { documentStatuses, type DocumentType, type StoredStatus } from "@/db/schema/documents";
 
 export { documentStatuses };
 export type { StoredStatus };
 
-/** What the user sees. "expired" is derived, never stored. */
-export type DisplayStatus = StoredStatus | "expired";
+/** What the user sees. "expired" and "overdue" are derived, never stored. */
+export type DisplayStatus = StoredStatus | "expired" | "overdue";
 
 export function isStoredStatus(value: unknown): value is StoredStatus {
   return typeof value === "string" && (documentStatuses as readonly string[]).includes(value);
 }
+
+/** The statuses that make sense for each kind of document, in the order they are offered. */
+export const STATUSES_BY_TYPE: Record<DocumentType, readonly StoredStatus[]> = {
+  quotation: ["draft", "sent", "accepted", "rejected"],
+  proposal: ["draft", "sent", "accepted", "rejected"],
+  invoice: ["draft", "sent", "paid", "void"],
+};
+
+export const statusesFor = (type: DocumentType): readonly StoredStatus[] => STATUSES_BY_TYPE[type];
+
+/** Is this status allowed for this kind of document? (A quotation cannot be "paid", an invoice cannot be "accepted".) */
+export const isStatusFor = (type: DocumentType, status: StoredStatus): boolean => STATUSES_BY_TYPE[type].includes(status);
 
 /**
  * A quotation that is still draft or sent, and whose valid-until date has passed, shows as Expired.
@@ -18,6 +30,20 @@ export function isStoredStatus(value: unknown): value is StoredStatus {
 export function displayStatus(status: StoredStatus, validUntil: string | null | undefined, today: string): DisplayStatus {
   if ((status === "draft" || status === "sent") && validUntil && validUntil < today) return "expired";
   return status;
+}
+
+/**
+ * An invoice that has been sent and not paid, whose due date has passed, shows as Overdue. A draft is not
+ * overdue (it has not been sent), and paid or void invoices are settled.
+ */
+export function invoiceDisplayStatus(status: StoredStatus, dueDate: string | null | undefined, today: string): DisplayStatus {
+  if (status === "sent" && dueDate && dueDate < today) return "overdue";
+  return status;
+}
+
+/** The status to show for any saved document. */
+export function summaryStatus(d: { type: DocumentType; status: StoredStatus; validUntil: string | null; dueDate: string | null }, today: string): DisplayStatus {
+  return d.type === "invoice" ? invoiceDisplayStatus(d.status, d.dueDate, today) : displayStatus(d.status, d.validUntil, today);
 }
 
 /** Share of answered quotes that were accepted, as a whole percent. null until at least one is answered. */

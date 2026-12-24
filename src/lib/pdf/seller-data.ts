@@ -29,6 +29,7 @@ export async function loadSeller(workspaceId: string, fallbackName: string | und
   }
   return {
     name,
+    gstin: profile.gstin ?? undefined,
     logo,
     details: sellerDetails(profile),
     paymentDetails: profile.paymentDetails ?? undefined,

@@ -34,6 +34,10 @@ const initial: QuoteForm = {
 export interface SavedQuotation {
   issueDate?: string;
   validUntil?: string | null;
+  /** Invoices: when payment is due. */
+  dueDate?: string | null;
+  /** Invoices: e.g. "Quotation QT-2026-0007" or a client's PO number. */
+  reference?: string;
   clientId?: string | null;
   clientName: string;
   title: string;
@@ -52,6 +56,7 @@ export function QuotationBuilder({
   defaultDates,
   placeholders,
   ai,
+  kind = "quotation",
 }: {
   profileName?: string;
   documentId?: string;
@@ -62,13 +67,16 @@ export function QuotationBuilder({
   number?: string | null;
   /** Your GSTIN from Settings, used to suggest CGST+SGST or IGST. */
   sellerGstin?: string | null;
-  /** Issue date and expiry to start from, computed on the server so they match the user's day in India. */
+  /** Issue date and expiry (for an invoice: the due date, in `validUntil`) to start from, computed on the server so they match the user's day in India. */
   defaultDates: { issueDate: string; validUntil: string };
   /** Examples for empty fields, supplied by a starter template. Never saved or printed. */
   placeholders?: { title?: string; notes?: string };
   /** Whether AI drafting is on and how many drafts are left this month. */
   ai?: AiStatus;
+  /** "invoice" turns the same form into a tax invoice: a due date instead of an expiry, its own number series and PDF. */
+  kind?: "quotation" | "invoice";
 }) {
+  const isInvoice = kind === "invoice";
   const [clientId, setClientId] = useState<string | null>(saved?.clientId ?? initialClient?.id ?? null);
   const [clientName, setClientName] = useState(saved?.clientName ?? initialClient?.name ?? "");
   const [title, setTitle] = useState(saved?.title ?? "");
@@ -83,17 +91,28 @@ export function QuotationBuilder({
   );
   const [issueDate, setIssueDate] = useState(saved?.issueDate ?? defaultDates.issueDate);
   const [validUntil, setValidUntil] = useState(
-    saved ? (saved.validUntil === undefined ? defaultDates.validUntil : (saved.validUntil ?? "")) : defaultDates.validUntil,
+    (() => {
+      const savedDate = isInvoice ? saved?.dueDate : saved?.validUntil;
+      return saved ? (savedDate === undefined ? defaultDates.validUntil : (savedDate ?? "")) : defaultDates.validUntil;
+    })(),
   );
-  const dateError = validUntil && issueDate && validUntil < issueDate ? "“Valid until” cannot be before the issue date." : null;
+  const [reference, setReference] = useState(saved?.reference ?? "");
+  const dateError =
+    validUntil && issueDate && validUntil < issueDate
+      ? isInvoice
+        ? "The due date cannot be before the invoice date."
+        : "“Valid until” cannot be before the issue date."
+      : null;
   const [businessName, setBusinessName] = useState(profileName);
   const [notes, setNotes] = useState(saved?.notes ?? "");
   const saveState = useSaveDocument({
-    type: "quotation",
-    basePath: "/quotations",
+    type: kind,
+    basePath: isInvoice ? "/invoices" : "/quotations",
     initialId: documentId,
     initialNumber: number,
-    payload: { issueDate, validUntil: validUntil || null, clientId, clientName, title, notes, form },
+    payload: isInvoice
+      ? { issueDate, dueDate: validUntil || null, reference, clientId, clientName, title, notes, form }
+      : { issueDate, validUntil: validUntil || null, clientId, clientName, title, notes, form },
   });
   const [downloading, setDownloading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -102,14 +121,14 @@ export function QuotationBuilder({
     setDownloading(true);
     setPdfError(null);
     try {
-      const res = await fetch("/api/quotations/pdf", {
+      const res = await fetch(isInvoice ? "/api/invoices/pdf" : "/api/quotations/pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           businessName,
           documentId: saveState.id ?? null,
           issueDate,
-          validUntil: validUntil || null,
+          ...(isInvoice ? { dueDate: validUntil || null, reference } : { validUntil: validUntil || null }),
           clientId,
           clientName,
           title,
@@ -124,7 +143,7 @@ export function QuotationBuilder({
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = url;
-      a.download = res.headers.get("Content-Disposition")?.match(/filename="(.+)"/)?.[1] ?? "quotation.pdf";
+      a.download = res.headers.get("Content-Disposition")?.match(/filename="(.+)"/)?.[1] ?? `${kind}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
@@ -216,7 +235,7 @@ export function QuotationBuilder({
               />
             </label>
             <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
-              Issue date
+              {isInvoice ? "Invoice date" : "Issue date"}
               <input
                 type="date"
                 className={`${inputClass} border-border font-normal`}
@@ -225,7 +244,7 @@ export function QuotationBuilder({
               />
             </label>
             <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
-              Valid until
+              {isInvoice ? "Due date" : "Valid until"}
               <input
                 type="date"
                 className={`${inputClass} font-normal ${dateError ? "border-danger" : "border-border"}`}
@@ -237,13 +256,26 @@ export function QuotationBuilder({
               {dateError ? (
                 <span role="alert" className="font-medium text-danger">{dateError}</span>
               ) : (
-                <span className="font-normal text-ink-3">Leave empty for no expiry.</span>
+                <span className="font-normal text-ink-3">{isInvoice ? "Leave empty if there is no due date." : "Leave empty for no expiry."}</span>
               )}
             </label>
+            {isInvoice && (
+              <label className="grid gap-1.5 text-xs font-semibold text-ink-2 sm:col-span-2">
+                Reference (optional)
+                <input
+                  className={`${inputClass} border-border font-normal`}
+                  value={reference}
+                  maxLength={60}
+                  onChange={(e) => setReference(e.target.value)}
+                  placeholder="e.g. Quotation QT-2026-0007, or your client's PO number"
+                />
+                <span className="font-normal text-ink-3">Printed under the title. Helps your client match this invoice to their records.</span>
+              </label>
+            )}
           </div>
         </section>
 
-        {ai && (
+        {ai && !isInvoice && (
           <AiPanel
             status={ai}
             title="Suggest line items with AI"

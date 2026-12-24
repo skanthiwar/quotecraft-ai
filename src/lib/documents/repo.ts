@@ -1,13 +1,14 @@
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { todayIst, yearOf } from "@/lib/dates";
 import { schema, type AppDb } from "@/db";
-import type { DocumentType, StoredStatus } from "@/db/schema/documents";
+import { documentTypes, type DocumentType, type StoredStatus } from "@/db/schema/documents";
+import { isStatusFor } from "./status";
 import { clientExists } from "@/lib/clients/repo";
 import type { PreparedDocument } from "./prepare";
 
 const { documents: t, documentCounters: counters } = schema;
 
-const NUMBER_PREFIX: Partial<Record<DocumentType, string>> = { quotation: "QT" };
+const NUMBER_PREFIX: Partial<Record<DocumentType, string>> = { quotation: "QT", invoice: "INV" };
 
 /**
  * Hands out the next number for this workspace/type/year, e.g. QT-2026-0007.
@@ -16,7 +17,7 @@ const NUMBER_PREFIX: Partial<Record<DocumentType, string>> = { quotation: "QT" }
  */
 async function nextNumber(tx: Pick<AppDb, "insert">, workspaceId: string, type: DocumentType): Promise<string | null> {
   const prefix = NUMBER_PREFIX[type];
-  if (!prefix) return null; // only quotations are numbered for now
+  if (!prefix) return null; // proposals are not numbered
   const year = yearOf(todayIst());
   const [row] = await tx
     .insert(counters)
@@ -36,6 +37,8 @@ export interface DocumentSummary {
   status: StoredStatus;
   /** Quotations only: the valid-until date (YYYY-MM-DD) from the content, or null when there is no expiry. */
   validUntil: string | null;
+  /** Invoices only: the due date (YYYY-MM-DD), or null when none was set. */
+  dueDate: string | null;
   title: string;
   clientName: string;
   currency: string | null;
@@ -43,7 +46,7 @@ export interface DocumentSummary {
   updatedAt: Date;
 }
 
-export interface StoredDocument extends Omit<DocumentSummary, "validUntil"> {
+export interface StoredDocument extends Omit<DocumentSummary, "validUntil" | "dueDate"> {
   clientId: string | null;
   createdAt: Date;
   content: unknown;
@@ -123,6 +126,7 @@ export const summaryColumns = {
   number: t.number,
   status: t.status,
   validUntil: sql<string | null>`${t.content}->>'validUntil'`,
+  dueDate: sql<string | null>`${t.content}->>'dueDate'`,
   title: t.title,
   clientName: t.clientName,
   currency: t.currency,
@@ -161,12 +165,16 @@ export async function listDocumentsForClient(db: AppDb, workspaceId: string, cli
     .limit(100);
 }
 
-/** Changes only the status. Content, number and updated-at are untouched. False if not in this workspace. */
+/**
+ * Changes only the status. Content, number and updated-at are untouched. False if the document is not in
+ * this workspace, or the status does not fit its kind (a quotation cannot be "paid", an invoice cannot be "accepted").
+ */
 export async function setDocumentStatus(db: AppDb, workspaceId: string, id: string, status: StoredStatus): Promise<boolean> {
+  const types = documentTypes.filter((type) => isStatusFor(type, status));
   const rows = await db
     .update(t)
     .set({ status, statusChangedAt: new Date() })
-    .where(and(eq(t.id, id), eq(t.workspaceId, workspaceId)))
+    .where(and(eq(t.id, id), eq(t.workspaceId, workspaceId), inArray(t.type, types)))
     .returning({ id: t.id });
   return rows.length > 0;
 }
@@ -192,20 +200,39 @@ export interface DashboardStats {
   accepted: number;
   acceptedInrMinor: bigint;
   rejected: number;
+  invoices: number;
+  /** Invoices sent and not yet paid (INR only for the value). Overdue ones are included: they are still unpaid. */
+  unpaid: number;
+  unpaidInrMinor: bigint;
+  paid: number;
+  paidInrMinor: bigint;
+  /** Of the unpaid ones, how many are past their due date. */
+  overdue: number;
 }
 
-export async function getDashboardStats(db: AppDb, workspaceId: string): Promise<DashboardStats> {
+export interface DashboardOptions {
+  /** Today (YYYY-MM-DD in India), to decide which unpaid invoices are overdue. */
+  today: string;
+}
+
+export async function getDashboardStats(db: AppDb, workspaceId: string, { today }: DashboardOptions = { today: todayIst() }): Promise<DashboardStats> {
   const [row] = await db
     .select({
       quotations: sql<number>`count(*) filter (where ${t.type} = 'quotation')::int`,
       proposals: sql<number>`count(*) filter (where ${t.type} = 'proposal')::int`,
       inr: sql<string | null>`sum(${t.totalMinor}) filter (where ${t.type} = 'quotation' and ${t.currency} = 'INR')`,
       other: sql<number>`count(*) filter (where ${t.type} = 'quotation' and ${t.currency} <> 'INR')::int`,
-      sent: sql<number>`count(*) filter (where ${t.status} = 'sent')::int`,
+      sent: sql<number>`count(*) filter (where ${t.status} = 'sent' and ${t.type} <> 'invoice')::int`,
       sentInr: sql<string | null>`sum(${t.totalMinor}) filter (where ${t.status} = 'sent' and ${t.type} = 'quotation' and ${t.currency} = 'INR')`,
       accepted: sql<number>`count(*) filter (where ${t.status} = 'accepted')::int`,
       acceptedInr: sql<string | null>`sum(${t.totalMinor}) filter (where ${t.status} = 'accepted' and ${t.type} = 'quotation' and ${t.currency} = 'INR')`,
       rejected: sql<number>`count(*) filter (where ${t.status} = 'rejected')::int`,
+      invoices: sql<number>`count(*) filter (where ${t.type} = 'invoice')::int`,
+      unpaid: sql<number>`count(*) filter (where ${t.type} = 'invoice' and ${t.status} = 'sent')::int`,
+      unpaidInr: sql<string | null>`sum(${t.totalMinor}) filter (where ${t.type} = 'invoice' and ${t.status} = 'sent' and ${t.currency} = 'INR')`,
+      paid: sql<number>`count(*) filter (where ${t.type} = 'invoice' and ${t.status} = 'paid')::int`,
+      paidInr: sql<string | null>`sum(${t.totalMinor}) filter (where ${t.type} = 'invoice' and ${t.status} = 'paid' and ${t.currency} = 'INR')`,
+      overdue: sql<number>`count(*) filter (where ${t.type} = 'invoice' and ${t.status} = 'sent' and ${t.content}->>'dueDate' < ${today})::int`,
     })
     .from(t)
     .where(eq(t.workspaceId, workspaceId));
@@ -224,5 +251,11 @@ export async function getDashboardStats(db: AppDb, workspaceId: string): Promise
     accepted: row.accepted,
     acceptedInrMinor: BigInt(row.acceptedInr ?? "0"),
     rejected: row.rejected,
+    invoices: row.invoices,
+    unpaid: row.unpaid,
+    unpaidInrMinor: BigInt(row.unpaidInr ?? "0"),
+    paid: row.paid,
+    paidInrMinor: BigInt(row.paidInr ?? "0"),
+    overdue: row.overdue,
   };
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type DocType = "quotation" | "proposal";
+type DocType = "quotation" | "proposal" | "invoice";
 
 export type SaveStatus = "idle" | "saving" | "saved" | "dirty";
 

@@ -58,3 +58,23 @@ describe("seller block in PDFs", () => {
     if (process.env.SELLER_PDF_OUT2) fs.writeFileSync(process.env.SELLER_PDF_OUT2, buf);
   });
 });
+
+describe("invoice PDF", () => {
+  it("renders a tax invoice with due date, place of supply, reference and HSN", async () => {
+    registerPdfFonts();
+    const result = calculateQuote({ lines: [{ id: "1", quantity: "1", unitPrice: 4_500_000n }], discount: { kind: "none" }, tax: { kind: "gst_inter", rateBps: 1800 } });
+    const buf = await renderToBuffer(
+      QuotationPdf({
+        data: {
+          kind: "invoice", docLabel: "Tax invoice", reference: "Quotation QT-2026-0007", placeOfSupply: "Karnataka (29)",
+          seller: { name: "Arista Digital", gstin: "27AAPFU0939F1ZV", paymentDetails: "UPI: arista@examplebank", details: ["GSTIN: 27AAPFU0939F1ZV"] },
+          clientName: "Northwind", clientDetails: ["GSTIN: 29AAPFU0939F1Z5"], title: "Website build", notes: "Thank you.", number: "INV-2026-0001", currency: "INR",
+          issueDate: "24 Dec 2026", validUntil: "8 Jan 2027",
+          lines: [{ description: "Design service", hsn: "998314", quantity: "1", unitPrice: 4_500_000n, amount: 4_500_000n }], result,
+        },
+      }),
+    );
+    expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
+    if (process.env.SELLER_PDF_OUT3) fs.writeFileSync(process.env.SELLER_PDF_OUT3, buf);
+  });
+});

@@ -1,5 +1,5 @@
 import { FileText, ReceiptIndianRupee } from "lucide-react";
-import type { DocumentType } from "@/db/schema/documents";
+import type { TemplateType } from "@/db/schema/documents";
 import { ButtonLink } from "@/components/ui/button";
 import { DeleteTemplateButton } from "./delete-template-button";
 
@@ -7,7 +7,7 @@ const base = { quotation: "/quotations/new", proposal: "/proposals/new" } as con
 
 export interface Card {
   id: string;
-  type: DocumentType;
+  type: TemplateType;
   name: string;
   description: string;
   own: boolean;

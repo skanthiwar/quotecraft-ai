@@ -3,13 +3,14 @@ import Link from "next/link";
 import type { DocumentSummary } from "@/lib/documents/repo";
 import { StatusBadge } from "@/components/ui/badge";
 import { todayIst } from "@/lib/dates";
-import { displayStatus } from "@/lib/documents/status";
+import { summaryStatus } from "@/lib/documents/status";
 import { formatMoney } from "@/lib/money";
 import { DeleteDocumentButton } from "./delete-document-button";
 
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
-const base = { quotation: "/quotations", proposal: "/proposals" } as const;
+const base = { quotation: "/quotations", proposal: "/proposals", invoice: "/invoices" } as const;
+const fallbackName = { quotation: "Untitled quotation", proposal: "Untitled proposal", invoice: "Untitled invoice" } as const;
 
 /** Saved documents, newest first. `compact` hides the delete buttons (used on the dashboard). */
 export function DocumentList({ docs, compact = false }: { docs: DocumentSummary[]; compact?: boolean }) {
@@ -17,8 +18,8 @@ export function DocumentList({ docs, compact = false }: { docs: DocumentSummary[
   return (
     <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
       {docs.map((d) => {
-        const Icon = d.type === "quotation" ? ReceiptIndianRupee : FileText;
-        const name = d.title || (d.type === "quotation" ? "Untitled quotation" : "Untitled proposal");
+        const Icon = d.type === "proposal" ? FileText : ReceiptIndianRupee;
+        const name = d.title || fallbackName[d.type];
         return (
           <li key={d.id} className="flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
             <Link
@@ -32,14 +33,14 @@ export function DocumentList({ docs, compact = false }: { docs: DocumentSummary[
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="truncate text-sm font-semibold group-hover:text-indigo">{name}</span>
                   <span className="shrink-0 max-[400px]:hidden">
-                    <StatusBadge status={displayStatus(d.status, d.validUntil, today)} />
+                    <StatusBadge status={summaryStatus(d, today)} />
                   </span>
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-ink-3">
                   {[d.number, d.clientName || "No client yet", date.format(d.updatedAt)].filter(Boolean).join(" · ")}
                 </span>
                 <span className="mt-1 hidden max-[400px]:block">
-                  <StatusBadge status={displayStatus(d.status, d.validUntil, today)} />
+                  <StatusBadge status={summaryStatus(d, today)} />
                 </span>
                 {/* On phones the total sits under the title so the title keeps its width. */}
                 {d.totalMinor !== null && d.currency && (

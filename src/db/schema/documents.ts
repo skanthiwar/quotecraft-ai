@@ -3,11 +3,18 @@ import { user } from "./auth";
 import { clients } from "./clients";
 import { workspaces } from "./workspace";
 
-export const documentTypes = ["quotation", "proposal"] as const;
+export const documentTypes = ["quotation", "proposal", "invoice"] as const;
 export type DocumentType = (typeof documentTypes)[number];
+/** Templates exist for quotations and proposals only. */
+export const templateTypes = ["quotation", "proposal"] as const;
+export type TemplateType = (typeof templateTypes)[number];
 
-/** Set by the user by hand. "Expired" is never stored: it is derived from the valid-until date. */
-export const documentStatuses = ["draft", "sent", "accepted", "rejected"] as const;
+/**
+ * Set by the user by hand. "Expired" (quotations) and "Overdue" (invoices) are never stored: they are
+ * derived from the valid-until / due date. accepted and rejected belong to quotations and proposals;
+ * paid and void belong to invoices (see lib/documents/status.ts).
+ */
+export const documentStatuses = ["draft", "sent", "accepted", "rejected", "paid", "void"] as const;
 export type StoredStatus = (typeof documentStatuses)[number];
 
 /**
