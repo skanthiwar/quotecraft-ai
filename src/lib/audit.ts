@@ -24,7 +24,9 @@ export type AuditAction =
   | "logo.update"
   | "logo.delete"
   | "ai.draft"
-  | "account.export";
+  | "account.export"
+  | "payment.record"
+  | "payment.delete";
 
 export interface AuditEntry {
   workspaceId: string;

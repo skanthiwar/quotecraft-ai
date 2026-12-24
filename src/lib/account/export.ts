@@ -18,6 +18,11 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
   const clients = await db.select().from(schema.clients).where(eq(schema.clients.workspaceId, workspaceId)).orderBy(asc(schema.clients.name));
   const documents = await db.select().from(schema.documents).where(eq(schema.documents.workspaceId, workspaceId)).orderBy(asc(schema.documents.createdAt));
   const templates = await db.select().from(schema.templates).where(eq(schema.templates.workspaceId, workspaceId)).orderBy(asc(schema.templates.createdAt));
+  const paymentRows = await db
+    .select({ receiptNumber: schema.payments.receiptNumber, documentId: schema.payments.documentId, amountMinor: schema.payments.amountMinor, paidOn: schema.payments.paidOn, method: schema.payments.method, note: schema.payments.note, createdAt: schema.payments.createdAt })
+    .from(schema.payments)
+    .where(eq(schema.payments.workspaceId, workspaceId))
+    .orderBy(asc(schema.payments.paidOn));
   const activity = await db
     .select({ action: schema.auditLog.action, summary: schema.auditLog.summary, at: schema.auditLog.createdAt })
     .from(schema.auditLog)
@@ -38,6 +43,7 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
       : null,
     clients: clients.map(({ workspaceId: _c, ...c }) => (void _c, c)),
     documents: documents.map(({ workspaceId: _d, createdByUserId: _u, totalMinor, ...d }) => (void _d, void _u, { ...d, totalMinor: totalMinor === null ? null : totalMinor.toString() })),
+    payments: paymentRows.map((r) => ({ ...r, amountMinor: r.amountMinor.toString() })),
     templates: templates.map(({ workspaceId: _t, createdByUserId: _u, ...t }) => (void _t, void _u, t)),
     activity,
   };

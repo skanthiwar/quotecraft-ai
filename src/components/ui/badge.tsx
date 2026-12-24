@@ -10,7 +10,8 @@ export type DocumentStatus =
   | "expired"
   | "paid"
   | "void"
-  | "overdue";
+  | "overdue"
+  | "partial";
 
 /** "rejected" is shown to the user as "Declined". */
 
@@ -23,6 +24,7 @@ const styles: Record<DocumentStatus, string> = {
   paid: "bg-success-bg text-success-ink",
   void: "bg-[#eef0f6] text-ink-3",
   overdue: "bg-danger-bg text-danger-ink",
+  partial: "bg-warning-bg text-warning-ink",
 };
 
 const labels: Record<DocumentStatus, string> = {
@@ -34,6 +36,7 @@ const labels: Record<DocumentStatus, string> = {
   paid: "Paid",
   void: "Cancelled",
   overdue: "Overdue",
+  partial: "Part paid",
 };
 
 export const statusLabels = labels;

@@ -5,6 +5,10 @@ import { workspaces } from "./workspace";
 
 export const documentTypes = ["quotation", "proposal", "invoice"] as const;
 export type DocumentType = (typeof documentTypes)[number];
+/** Numbered series kept in `document_counters`: one per kind of document, plus payment receipts. */
+export const counterTypes = [...documentTypes, "receipt"] as const;
+export type CounterType = (typeof counterTypes)[number];
+
 /** Templates exist for quotations and proposals only. */
 export const templateTypes = ["quotation", "proposal"] as const;
 export type TemplateType = (typeof templateTypes)[number];
@@ -68,7 +72,7 @@ export const documentCounters = pgTable(
     workspaceId: uuid("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    type: text("type", { enum: documentTypes }).notNull(),
+    type: text("type", { enum: counterTypes }).notNull(),
     year: integer("year").notNull(),
     last: integer("last").notNull().default(0),
   },

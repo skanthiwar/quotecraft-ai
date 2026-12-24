@@ -24,6 +24,10 @@ export interface QuotationPdfData {
   validUntil?: string; // quotation: expiry; invoice: due date. Omitted when there is none
   /** HSN/SAC is printed only when a line has one. The GST column only when `perLineRates` is true (then every line carries its effective rate). */
   lines: { description: string; hsn?: string; rateBps?: number; quantity: string; unitPrice: bigint; amount: bigint }[];
+  /** Invoices in rupees: the total written out, e.g. "Rupees One Lakh Only". Computed by the server from the total. */
+  amountInWords?: string;
+  /** Invoices: money received so far. When above zero the totals end with "Payments received" and "Balance due". */
+  paidMinor?: bigint;
   perLineRates?: boolean;
   result: QuoteResult;
 }
@@ -143,7 +147,23 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
             <View key={t.label} style={s.tRow}><Text>{t.label}</Text><Money value={t.amount} currency={currency} /></View>
           ))}
           <View style={s.grand}><Text>Total</Text><Money value={result.total} currency={currency} bold /></View>
+          {data.paidMinor && data.paidMinor > 0n ? (
+            <>
+              <View style={[s.tRow, { marginTop: 4 }]}><Text>Payments received</Text><Money value={data.paidMinor} currency={currency} minus /></View>
+              <View style={[s.tRow, { fontWeight: 700, color: C.ink }]}>
+                <Text style={{ fontWeight: 700 }}>Balance due</Text>
+                <Money value={result.total > data.paidMinor ? result.total - data.paidMinor : 0n} currency={currency} bold />
+              </View>
+            </>
+          ) : null}
         </View>
+
+        {data.amountInWords ? (
+          <View style={{ marginTop: 10 }} wrap={false}>
+            <Text style={s.small}>Amount in words</Text>
+            <Text style={s.notes}>{data.amountInWords}</Text>
+          </View>
+        ) : null}
 
         {data.notes ? (
           <View style={s.notesBox} wrap={false}>

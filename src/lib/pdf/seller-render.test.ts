@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { calculateQuote } from "@/lib/money";
 import { registerPdfFonts } from "./fonts";
 import { QuotationPdf } from "./quotation-pdf";
+import { ReceiptPdf } from "./receipt-pdf";
 import { sellerDetails } from "./seller-data";
 
 describe("seller block in PDFs", () => {
@@ -76,5 +77,38 @@ describe("invoice PDF", () => {
     );
     expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
     if (process.env.SELLER_PDF_OUT3) fs.writeFileSync(process.env.SELLER_PDF_OUT3, buf);
+  });
+});
+
+describe("payments on PDFs", () => {
+  it("shows payments received and the balance due on an invoice", async () => {
+    registerPdfFonts();
+    const result = calculateQuote({ lines: [{ id: "1", quantity: "1", unitPrice: 10_000_000n }], discount: { kind: "none" }, tax: { kind: "gst_intra", rateBps: 1800 } });
+    const buf = await renderToBuffer(
+      QuotationPdf({
+        data: {
+          kind: "invoice", docLabel: "Tax invoice", paidMinor: 4_000_000n,
+          seller: { name: "Arista Digital", details: [] }, clientName: "Northwind", title: "Build", notes: "", currency: "INR", issueDate: "24 Dec 2026", number: "INV-2026-0001",
+          lines: [{ description: "Work", quantity: "1", unitPrice: 10_000_000n, amount: 10_000_000n }], result,
+        },
+      }),
+    );
+    expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
+    if (process.env.SELLER_PDF_OUT4) fs.writeFileSync(process.env.SELLER_PDF_OUT4, buf);
+  });
+
+  it("renders a receipt", async () => {
+    registerPdfFonts();
+    const buf = await renderToBuffer(
+      ReceiptPdf({
+        data: {
+          seller: { name: "Arista Digital", details: ["GSTIN: 27AAPFU0939F1ZV"] }, clientName: "Northwind Retail", clientDetails: ["Pune, Maharashtra"],
+          receiptNumber: "RCT-2026-0001", paidOn: "24 Dec 2026", methodLabel: "UPI", note: "Ref 4821", currency: "INR", amount: 4_000_000n,
+          amountInWords: "Rupees Forty Thousand Only", invoiceNumber: "INV-2026-0001", invoiceTotal: 11_800_000n, balanceAfter: 7_800_000n,
+        },
+      }),
+    );
+    expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
+    if (process.env.SELLER_PDF_OUT5) fs.writeFileSync(process.env.SELLER_PDF_OUT5, buf);
   });
 });

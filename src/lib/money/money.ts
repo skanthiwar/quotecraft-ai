@@ -72,3 +72,11 @@ export function formatMoney(minor: bigint, currency: string, locale = "en-IN"): 
     `${negative ? "-" : ""}${decimal}` as Intl.StringNumericLiteral,
   );
 }
+
+/** Minor units as a plain decimal string for an input box: 1180050n INR -> "11800.50". Never negative. */
+export function toPlainDecimal(minor: bigint, currency: string): string {
+  const digits = minorDigits(currency);
+  const abs = minor < 0n ? 0n : minor;
+  const s = abs.toString().padStart(digits + 1, "0");
+  return digits === 0 ? s : `${s.slice(0, s.length - digits)}.${s.slice(s.length - digits)}`;
+}

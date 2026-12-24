@@ -340,3 +340,13 @@ describe("per-line GST rates", () => {
     expect(() => calculateQuote({ lines: [line("a", 100, 10_001)], discount: { kind: "none" }, tax: { kind: "gst_inter", rateBps: 500 } })).toThrow(MoneyError);
   });
 });
+
+describe("toPlainDecimal", () => {
+  it("writes minor units as an editable decimal", async () => {
+    const { toPlainDecimal } = await import("./index");
+    expect(toPlainDecimal(1_180_050n, "INR")).toBe("11800.50");
+    expect(toPlainDecimal(5n, "INR")).toBe("0.05");
+    expect(toPlainDecimal(0n, "INR")).toBe("0.00");
+    expect(toPlainDecimal(-5n, "INR")).toBe("0.00");
+  });
+});

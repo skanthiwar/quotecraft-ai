@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
 import { StatusControl } from "@/components/documents/status-control";
+import { PaymentsPanel } from "@/components/invoices/payments-panel";
 import { QuotationBuilder } from "@/components/quotation/quotation-builder";
 import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/db";
@@ -12,6 +13,7 @@ import { addDays, todayIst } from "@/lib/dates";
 import { getDocument } from "@/lib/documents/repo";
 import { invoiceContentSchema } from "@/lib/documents/schemas";
 import { invoiceDisplayStatus } from "@/lib/documents/status";
+import { listPayments, sumPayments } from "@/lib/payments/repo";
 
 export const metadata = { title: "Invoice · QuoteCraft AI" };
 
@@ -30,7 +32,8 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
 
   const created = todayIst(doc.createdAt);
   const defaultDates = { issueDate: created, validUntil: addDays(created, 15) };
-  const shown = invoiceDisplayStatus(doc.status, content.data.dueDate ?? null, todayIst());
+  const payments = await listPayments(db, session.workspaceId, doc.id);
+  const shown = invoiceDisplayStatus(doc.status, content.data.dueDate ?? null, todayIst(), { paid: sumPayments(payments), total: doc.totalMinor });
 
   return (
     <>
@@ -42,9 +45,19 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
       <div className="mb-5">
         <StatusControl id={doc.id} type="invoice" status={doc.status} shown={shown} />
         <p className="mt-1.5 text-xs text-ink-3">
-          You set this yourself: mark it Paid when the money arrives. QuoteCraft does not send invoices or track payments yet.
+          You set this yourself. Recording payments below keeps it up to date: it becomes Paid when the balance reaches zero. QuoteCraft does not send invoices or check your bank.
         </p>
       </div>
+      {doc.totalMinor !== null && doc.currency && (
+        <PaymentsPanel
+          invoiceId={doc.id}
+          currency={doc.currency}
+          totalMinor={doc.totalMinor.toString()}
+          cancelled={doc.status === "void"}
+          today={todayIst()}
+          payments={payments.map((p) => ({ id: p.id, receiptNumber: p.receiptNumber, amountMinor: p.amountMinor.toString(), paidOn: p.paidOn, method: p.method, note: p.note }))}
+        />
+      )}
       <QuotationBuilder
         kind="invoice"
         profileName={profile.businessName}

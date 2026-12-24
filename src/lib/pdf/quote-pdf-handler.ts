@@ -4,10 +4,11 @@ import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { getDb } from "@/db";
 import { getClient } from "@/lib/clients/repo";
 import { addDays, formatIsoDate, isValidIsoDate, todayIst } from "@/lib/dates";
+import { listPayments } from "@/lib/payments/repo";
 import { stateCodeOf, stateName } from "@/lib/gst/states";
 import { getDocument } from "@/lib/documents/repo";
 import { quoteFormSchema } from "@/lib/documents/schemas";
-import { MoneyError } from "@/lib/money";
+import { MoneyError, rupeesInWords } from "@/lib/money";
 import { registerPdfFonts } from "@/lib/pdf/fonts";
 import { loadSeller, sellerDetails } from "@/lib/pdf/seller-data";
 import { QuotationPdf } from "@/lib/pdf/quotation-pdf";
@@ -81,6 +82,7 @@ export async function handleQuotePdf(request: Request, kind: QuoteKind) {
   const saved = clientId ? await getClient(getDb(), session.workspaceId, clientId) : null;
   const clientDetails = saved ? sellerDetails({ ...saved, website: null }) : [];
 
+  const payments = documentId && kind === "invoice" ? await listPayments(getDb(), session.workspaceId, documentId) : [];
   const savedDoc = documentId ? await getDocument(getDb(), session.workspaceId, documentId, kind) : null;
 
   // The server recomputes every figure. Nothing from the browser's own
@@ -117,6 +119,8 @@ export async function handleQuotePdf(request: Request, kind: QuoteKind) {
             unitPrice: l.unitPrice,
             amount: amounts.get(l.id) ?? 0n,
           })),
+          amountInWords: isInvoice && form.currency === "INR" ? rupeesInWords(outcome.result.total) : undefined,
+          paidMinor: payments.reduce((sum, r) => sum + r.amountMinor, 0n),
           perLineRates: outcome.input.lines.some((l) => l.rateBps !== undefined),
           result: outcome.result,
         },

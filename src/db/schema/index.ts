@@ -7,3 +7,4 @@ export * from "./templates";
 export * from "./rate-limits";
 export * from "./audit";
 export * from "./ai";
+export * from "./payments";

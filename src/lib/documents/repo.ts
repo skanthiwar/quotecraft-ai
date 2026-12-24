@@ -1,21 +1,21 @@
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { todayIst, yearOf } from "@/lib/dates";
 import { schema, type AppDb } from "@/db";
-import { documentTypes, type DocumentType, type StoredStatus } from "@/db/schema/documents";
+import { documentTypes, type CounterType, type DocumentType, type StoredStatus } from "@/db/schema/documents";
 import { isStatusFor } from "./status";
 import { clientExists } from "@/lib/clients/repo";
 import type { PreparedDocument } from "./prepare";
 
 const { documents: t, documentCounters: counters } = schema;
 
-const NUMBER_PREFIX: Partial<Record<DocumentType, string>> = { quotation: "QT", invoice: "INV" };
+const NUMBER_PREFIX: Partial<Record<CounterType, string>> = { quotation: "QT", invoice: "INV", receipt: "RCT" };
 
 /**
  * Hands out the next number for this workspace/type/year, e.g. QT-2026-0007.
  * The upsert increments atomically; call it inside the saving transaction.
  * Numbers are never reused, so deleting a document leaves a gap (normal for numbered documents).
  */
-async function nextNumber(tx: Pick<AppDb, "insert">, workspaceId: string, type: DocumentType): Promise<string | null> {
+export async function nextNumber(tx: Pick<AppDb, "insert">, workspaceId: string, type: CounterType): Promise<string | null> {
   const prefix = NUMBER_PREFIX[type];
   if (!prefix) return null; // proposals are not numbered
   const year = yearOf(todayIst());
@@ -39,6 +39,8 @@ export interface DocumentSummary {
   validUntil: string | null;
   /** Invoices only: the due date (YYYY-MM-DD), or null when none was set. */
   dueDate: string | null;
+  /** Invoices: money received so far (0 for everything else). */
+  paidMinor: bigint;
   title: string;
   clientName: string;
   currency: string | null;
@@ -46,7 +48,7 @@ export interface DocumentSummary {
   updatedAt: Date;
 }
 
-export interface StoredDocument extends Omit<DocumentSummary, "validUntil" | "dueDate"> {
+export interface StoredDocument extends Omit<DocumentSummary, "validUntil" | "dueDate" | "paidMinor"> {
   clientId: string | null;
   createdAt: Date;
   content: unknown;
@@ -127,6 +129,8 @@ export const summaryColumns = {
   status: t.status,
   validUntil: sql<string | null>`${t.content}->>'validUntil'`,
   dueDate: sql<string | null>`${t.content}->>'dueDate'`,
+  // Explicit table names: Drizzle drops them inside single-table subqueries.
+  paidMinor: sql<bigint>`(select coalesce(sum(payments.amount_minor), 0) from payments where payments.document_id = documents.id)`.mapWith((v) => BigInt(v ?? 0)),
   title: t.title,
   clientName: t.clientName,
   currency: t.currency,
@@ -229,7 +233,8 @@ export async function getDashboardStats(db: AppDb, workspaceId: string, { today 
       rejected: sql<number>`count(*) filter (where ${t.status} = 'rejected')::int`,
       invoices: sql<number>`count(*) filter (where ${t.type} = 'invoice')::int`,
       unpaid: sql<number>`count(*) filter (where ${t.type} = 'invoice' and ${t.status} = 'sent')::int`,
-      unpaidInr: sql<string | null>`sum(${t.totalMinor}) filter (where ${t.type} = 'invoice' and ${t.status} = 'sent' and ${t.currency} = 'INR')`,
+      // Outstanding = total less what has been received so far.
+      unpaidInr: sql<string | null>`sum(${t.totalMinor} - (select coalesce(sum(payments.amount_minor), 0) from payments where payments.document_id = documents.id)) filter (where ${t.type} = 'invoice' and ${t.status} = 'sent' and ${t.currency} = 'INR')`,
       paid: sql<number>`count(*) filter (where ${t.type} = 'invoice' and ${t.status} = 'paid')::int`,
       paidInr: sql<string | null>`sum(${t.totalMinor}) filter (where ${t.type} = 'invoice' and ${t.status} = 'paid' and ${t.currency} = 'INR')`,
       overdue: sql<number>`count(*) filter (where ${t.type} = 'invoice' and ${t.status} = 'sent' and ${t.content}->>'dueDate' < ${today})::int`,

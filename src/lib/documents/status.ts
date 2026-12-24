@@ -4,7 +4,7 @@ export { documentStatuses };
 export type { StoredStatus };
 
 /** What the user sees. "expired" and "overdue" are derived, never stored. */
-export type DisplayStatus = StoredStatus | "expired" | "overdue";
+export type DisplayStatus = StoredStatus | "expired" | "overdue" | "partial";
 
 export function isStoredStatus(value: unknown): value is StoredStatus {
   return typeof value === "string" && (documentStatuses as readonly string[]).includes(value);
@@ -36,14 +36,24 @@ export function displayStatus(status: StoredStatus, validUntil: string | null | 
  * An invoice that has been sent and not paid, whose due date has passed, shows as Overdue. A draft is not
  * overdue (it has not been sent), and paid or void invoices are settled.
  */
-export function invoiceDisplayStatus(status: StoredStatus, dueDate: string | null | undefined, today: string): DisplayStatus {
-  if (status === "sent" && dueDate && dueDate < today) return "overdue";
+export function invoiceDisplayStatus(
+  status: StoredStatus,
+  dueDate: string | null | undefined,
+  today: string,
+  /** Money received and the invoice total, when known. Some money in, not all: "Part paid". */
+  money?: { paid: bigint; total: bigint | null },
+): DisplayStatus {
+  if (status === "sent" && dueDate && dueDate < today) return "overdue"; // late wins: it still needs chasing
+  if (status === "sent" && money && money.paid > 0n && money.total !== null && money.paid < money.total) return "partial";
   return status;
 }
 
 /** The status to show for any saved document. */
-export function summaryStatus(d: { type: DocumentType; status: StoredStatus; validUntil: string | null; dueDate: string | null }, today: string): DisplayStatus {
-  return d.type === "invoice" ? invoiceDisplayStatus(d.status, d.dueDate, today) : displayStatus(d.status, d.validUntil, today);
+export function summaryStatus(
+  d: { type: DocumentType; status: StoredStatus; validUntil: string | null; dueDate: string | null; paidMinor?: bigint; totalMinor?: bigint | null },
+  today: string,
+): DisplayStatus {
+  return d.type === "invoice" ? invoiceDisplayStatus(d.status, d.dueDate, today, { paid: d.paidMinor ?? 0n, total: d.totalMinor ?? null }) : displayStatus(d.status, d.validUntil, today);
 }
 
 /** Share of answered quotes that were accepted, as a whole percent. null until at least one is answered. */

@@ -71,6 +71,13 @@
       "when": 1798096834206,
       "tag": "0009_mute_doctor_faustus",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798103886257,
+      "tag": "0010_talented_giant_girl",
+      "breakpoints": true
     }
   ]
 }

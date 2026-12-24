@@ -34,6 +34,8 @@ async function userWithData(name: string) {
     workspaceId: ws, type: "quotation", number: "QT-2026-0001", title: "Site", clientName: client.name, clientId: client.id, currency: "INR",
     totalMinor: 14_750_000n, content: { form: { lines: [{ id: "a", description: "Design", quantity: "1", unitPrice: "45000", hsn: "998314" }] } }, createdByUserId: u.id,
   });
+  const [doc] = await db.select().from(schema.documents).where(eq(schema.documents.workspaceId, ws));
+  await db.insert(schema.payments).values({ workspaceId: ws, documentId: doc.id, receiptNumber: "RCT-2026-0001", amountMinor: 5_000_000n, paidOn: "2026-12-01", method: "upi", createdByUserId: u.id });
   await db.insert(schema.templates).values({ workspaceId: ws, type: "proposal", name: "My template", content: { title: "x", sections: [] }, createdByUserId: u.id });
   await db.insert(schema.auditLog).values({ workspaceId: ws, userId: u.id, action: "auth.sign_in", summary: "Signed in" });
   return { email, userId: u.id, ws };
@@ -73,6 +75,7 @@ describe("data export", () => {
     expect(data.documents[0]).toMatchObject({ number: "QT-2026-0001", totalMinor: "14750000", status: "draft" });
     expect(JSON.stringify(data.documents[0].content)).toContain("998314");
     expect(data.templates).toHaveLength(1);
+    expect(data.payments).toEqual([expect.objectContaining({ receiptNumber: "RCT-2026-0001", amountMinor: "5000000", method: "upi" })]);
     expect(data.activity).toHaveLength(1);
   });
 
@@ -112,6 +115,7 @@ describe("account deletion", () => {
     expect(await deleteAccount(headers, PASSWORD)).toBe("deleted");
 
     expect(await rowsFor(a.ws, a.userId)).toEqual({ user: 0, workspace: 0, profile: 0, clients: 0, documents: 0, templates: 0, audit: 0, sessions: 0, accounts: 0 });
+    expect((await db.select().from(schema.payments).where(eq(schema.payments.workspaceId, a.ws))).length).toBe(0);
     // The other user is untouched.
     expect(await rowsFor(b.ws, b.userId)).toMatchObject({ user: 1, workspace: 1, profile: 1, clients: 1, documents: 1, templates: 1, audit: 1, accounts: 1 });
     // And the deleted account can no longer sign in.
