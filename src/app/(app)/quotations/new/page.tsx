@@ -8,6 +8,7 @@ import { listClientOptions } from "@/lib/clients/repo";
 import { addDays, todayIst } from "@/lib/dates";
 import { getDocument } from "@/lib/documents/repo";
 import { quotationContentSchema } from "@/lib/documents/schemas";
+import type { Placeholders } from "@/lib/templates/builtin";
 import { resolveTemplate } from "@/lib/templates/repo";
 
 export const metadata = { title: "New quotation · QuoteCraft AI" };
@@ -46,10 +47,10 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
   }
 
   // ?template=<builtin:id | uuid> starts from a template (no client, fresh dates). Unknown ids are ignored.
-  let fromTemplate: { name: string; doc: SavedQuotation } | undefined;
+  let fromTemplate: { name: string; doc: SavedQuotation; placeholders: Placeholders } | undefined;
   if (!copyOf && typeof query.template === "string") {
     const tpl = await resolveTemplate(db, session.workspaceId, "quotation", query.template);
-    if (tpl) fromTemplate = { name: tpl.name, doc: { ...tpl.content, clientName: "", clientId: null, ...defaultDates } };
+    if (tpl) fromTemplate = { name: tpl.name, placeholders: tpl.placeholders, doc: { ...tpl.content, clientName: "", clientId: null, ...defaultDates } };
   }
   const startedFrom = copyOf ?? fromTemplate?.doc;
 
@@ -65,6 +66,7 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
         clients={clients}
         initialClient={copyOf ? undefined : initialClient}
         saved={startedFrom}
+        placeholders={fromTemplate?.placeholders}
         defaultDates={defaultDates}
       />
     </>

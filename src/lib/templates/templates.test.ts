@@ -50,6 +50,32 @@ describe("starter templates", () => {
     }
   });
 
+  it("proposal sections start empty and each has its own example for the empty box", () => {
+    const seen = new Set<string>();
+    for (const t of BUILTIN_PROPOSALS) {
+      const hints = t.placeholders.sections ?? {};
+      expect(t.content.sections.length, t.id).toBeGreaterThanOrEqual(8);
+      for (const sec of t.content.sections) {
+        expect(sec.body, `${t.id}/${sec.heading}`).toBe(""); // nothing prewritten, so nothing can print by accident
+        const hint = hints[sec.id];
+        expect(hint, `${t.id}/${sec.heading} needs an example`).toBeTruthy();
+        expect(hint, `${t.id}/${sec.heading}`).toMatch(/e\.g\./); // clearly an example, not content
+        expect(seen.has(hint), `duplicate example: ${hint}`).toBe(false); // every template reads differently
+        seen.add(hint);
+      }
+      expect(Object.keys(hints).sort()).toEqual(t.content.sections.map((x) => x.id).sort()); // no stray hints
+    }
+  });
+
+  it("quotation templates give examples for the title and notes, and start with them empty", () => {
+    for (const t of BUILTIN_QUOTATIONS) {
+      expect(t.placeholders.title, t.id).toMatch(/^e\.g\./);
+      expect(t.placeholders.notes, t.id).toMatch(/^e\.g\./);
+      expect(t.content.title, t.id).toBe("");
+      expect(t.content.notes, t.id).toBe("");
+    }
+  });
+
   it("never put commercial terms or instructions to the user into text that prints", () => {
     for (const t of BUILTIN_PROPOSALS) {
       for (const sec of t.content.sections) {

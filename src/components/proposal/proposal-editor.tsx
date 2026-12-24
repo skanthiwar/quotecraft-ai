@@ -27,7 +27,8 @@ export interface SavedProposal {
   clientId?: string | null;
   clientName: string;
   title: string;
-  sections: { id: string; heading: string; body: string }[];
+  /** `hint` is the example shown in an empty box (templates provide their own). It is never saved. */
+  sections: { id: string; heading: string; body: string; hint?: string }[];
 }
 
 // Placeholder hints are not stored; bring them back for the standard headings.
@@ -52,7 +53,7 @@ export function ProposalEditor({
   const [clientName, setClientName] = useState(saved?.clientName ?? initialClient?.name ?? "");
   const [title, setTitle] = useState(saved?.title ?? "");
   const [sections, setSections] = useState<EditorSection[]>(
-    saved ? saved.sections.map((s) => ({ ...s, hint: hintFor(s.heading) })) : initialSections,
+    saved ? saved.sections.map((s) => ({ ...s, hint: s.hint ?? hintFor(s.heading) })) : initialSections,
   );
   const saveState = useSaveDocument({
     type: "proposal",

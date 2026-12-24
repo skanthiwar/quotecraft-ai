@@ -4,18 +4,29 @@ import type { ProposalTemplateContent, QuotationTemplateContent } from "./schema
 /**
  * Starter templates that ship with the app. Rules for what goes in them:
  *  - NO prices (rates are blank) and no client details.
- *  - NO commercial or legal terms (payment terms, refunds, ownership): those are the user's to write.
- *    Those sections are left with an EMPTY body, so they do not print until filled in, and the editor
- *    shows its usual hint for the heading.
- *  - NO instructions to the user inside a body: a section with text prints on the PDF, so anything
- *    that needs the user's input is left empty instead of containing a "fill this in" sentence.
+ *  - NO prewritten prose. Every proposal section starts EMPTY and shows an example in its box
+ *    (a "placeholder") that says what to write there. Empty sections do not print on the PDF, so
+ *    nothing the user forgets to fill in can reach a client, and no text is ever put in their mouth.
+ *  - Examples are marked "e.g." and are only ever shown in the empty box, never saved or printed.
+ *  - Each template has its own sections and its own examples, so a website proposal, a marketing
+ *    proposal and a consulting proposal read differently.
  */
+export interface Placeholders {
+  /** Example for the project title field (quotations). */
+  title?: string;
+  /** Example for the notes field (quotations). */
+  notes?: string;
+  /** Example for each proposal section's box, by section id. */
+  sections?: Record<string, string>;
+}
+
 export interface BuiltinTemplate<T> {
   id: string; // always "builtin:<slug>"
   type: DocumentType;
   name: string;
   description: string;
   content: T;
+  placeholders: Placeholders;
 }
 
 const line = (id: string, description: string, quantity = "1") => ({ id, description, quantity, unitPrice: "" });
@@ -27,16 +38,23 @@ const form = (lines: ReturnType<typeof line>[]): QuotationTemplateContent["form"
   taxKind: "gst_intra",
   gstRatePercent: "18",
 });
-const sec = (id: string, heading: string, body: string) => ({ id, heading, body });
+
+/** Builds a proposal template whose sections are all empty, each with its own example. */
+function outline(rows: [id: string, heading: string, example: string][]) {
+  return {
+    sections: rows.map(([id, heading]) => ({ id, heading, body: "" })),
+    hints: Object.fromEntries(rows.map(([id, , example]) => [id, example])),
+  };
+}
 
 export const BUILTIN_QUOTATIONS: BuiltinTemplate<QuotationTemplateContent>[] = [
   {
     id: "builtin:quote-website",
     type: "quotation",
     name: "Website design and development",
-    description: "Design, build, content and launch, with a rate for each.",
+    description: "A clear, itemised quote for a website build, from first design to launch day.",
     content: {
-      title: "Website design and development",
+      title: "",
       notes: "",
       form: form([
         line("w1", "UI/UX design (wireframes and visual design)"),
@@ -45,14 +63,18 @@ export const BUILTIN_QUOTATIONS: BuiltinTemplate<QuotationTemplateContent>[] = [
         line("w4", "Testing, deployment and launch support"),
       ]),
     },
+    placeholders: {
+      title: "e.g. Corporate website for Northwind Retail",
+      notes: "e.g. Hosting and domain are not included. Prices are valid for 30 days.",
+    },
   },
   {
     id: "builtin:quote-branding",
     type: "quotation",
     name: "Branding and design package",
-    description: "Logo, brand guidelines and core stationery.",
+    description: "Everything a new brand needs, itemised: logo, guidelines, stationery and a social media kit.",
     content: {
-      title: "Branding and design package",
+      title: "",
       notes: "",
       form: form([
         line("b1", "Logo design (concepts and final files)"),
@@ -61,81 +83,92 @@ export const BUILTIN_QUOTATIONS: BuiltinTemplate<QuotationTemplateContent>[] = [
         line("b4", "Social media profile kit"),
       ]),
     },
+    placeholders: {
+      title: "e.g. Brand identity for Northwind Retail",
+      notes: "e.g. Includes 2 rounds of revisions. Source files are shared after full payment.",
+    },
   },
   {
     id: "builtin:quote-retainer",
     type: "quotation",
     name: "Monthly retainer",
-    description: "A recurring monthly service, quoted per month.",
+    description: "A simple recurring quote for ongoing monthly work. Set the number of months and your rate.",
     content: {
-      title: "Monthly retainer",
+      title: "",
       notes: "",
       form: form([line("r1", "Monthly service retainer")]),
     },
+    placeholders: {
+      title: "e.g. Social media management, April to June",
+      notes: "e.g. Billed monthly in advance. Covers up to 20 hours of work each month.",
+    },
   },
 ];
+
+const website = outline([
+  ["p1", "Introduction", "e.g. Thank you for considering us for the new Northwind website. Here is how we would approach it, in plain terms."],
+  ["p2", "What you need", "e.g. A modern website that works well on phones, takes enquiries online and is easy for your team to update."],
+  ["p3", "Pages and features", "Start each line with “- ” for a bullet list. e.g.\n- Home, About, Services and Contact pages\n- Enquiry form that emails you\n- Blog with 3 starter posts"],
+  ["p4", "Design approach", "e.g. Two design ideas for the home page. You pick one, and we apply it to every page. Includes 2 rounds of changes."],
+  ["p5", "Technology and hosting", "e.g. Built with Next.js and hosted on Vercel. Domain and hosting costs are paid by you directly."],
+  ["p6", "Deliverables", "e.g.\n- Approved page designs\n- A tested, live website\n- Handover of files and logins"],
+  ["p7", "Timeline", "e.g. Week 1: design. Weeks 2 to 3: build. Week 4: testing and launch. The clock starts when we receive the advance."],
+  ["p8", "What we need from you", "e.g. Your logo, brand colours, page text and photos by the end of week 1, and feedback within 3 working days."],
+  ["p9", "Not included", "e.g.\n- Copywriting and photography\n- Features not listed above\n- Ongoing maintenance after launch"],
+  ["p10", "Payment terms", "e.g. 50% advance before work starts and 50% on launch. Invoices are due within 7 days."],
+  ["p11", "Next steps", "e.g. Reply to this proposal to accept. We will send the invoice and book a kick-off call."],
+]);
+
+const marketing = outline([
+  ["m1", "Introduction", "e.g. Thank you for the chance to support Northwind's growth. This proposal explains what we would do each month and how we would measure it."],
+  ["m2", "Your goals", "e.g. Increase online enquiries by 30% in six months and build a steady following on Instagram and LinkedIn."],
+  ["m3", "Our approach", "e.g. We start with a short audit of your current channels, agree a plan with you, then run and improve campaigns every week."],
+  ["m4", "Channels and activities", "Start each line with “- ” for a bullet list. e.g.\n- 12 social posts a month (Instagram and LinkedIn)\n- 2 email newsletters a month\n- Google Ads management"],
+  ["m5", "Reporting", "e.g. A one-page report by the 5th of every month, and a 30-minute review call to talk through it."],
+  ["m6", "First 90 days", "e.g. Month 1: audit and plan. Month 2: campaigns go live. Month 3: review results and improve what works."],
+  ["m7", "Fees and advertising budget", "e.g. A fixed monthly fee for our work. Advertising spend is separate and paid by you directly to the platforms."],
+  ["m8", "Not included", "e.g.\n- Video production\n- Photography\n- Work on channels not listed above"],
+  ["m9", "Payment terms", "e.g. Billed monthly in advance. Invoices are due within 7 days. One month's notice to pause or stop."],
+  ["m10", "Next steps", "e.g. Reply to accept and we will schedule the kick-off call within the week."],
+]);
+
+const consulting = outline([
+  ["c1", "Introduction", "e.g. Thank you for talking us through the situation at Northwind. This proposal sets out how we can help."],
+  ["c2", "The challenge", "e.g. Your sales team loses track of leads, and monthly reporting takes two days of manual work."],
+  ["c3", "Our approach", "e.g. We begin by listening: interviews with your team. Then we analyse what we find and recommend practical fixes."],
+  ["c4", "Scope of work", "Start each line with “- ” for a bullet list. e.g.\n- Interviews with 5 team members\n- Review of your current process and tools\n- Written recommendations and a priority list"],
+  ["c5", "What you will receive", "e.g. A written report, a one-hour presentation to your team, and a prioritised action plan."],
+  ["c6", "Timeline", "e.g. Week 1: interviews. Week 2: analysis. Week 3: report and presentation."],
+  ["c7", "Your responsibilities", "e.g. Access to the right people within 2 working days of each request, and the documents we ask for."],
+  ["c8", "Fees", "e.g. A fixed fee for the work above. Anything beyond it is agreed with you in writing first."],
+  ["c9", "Payment terms", "e.g. 50% to begin, 50% on delivery of the report. Invoices are due within 7 days."],
+  ["c10", "Next steps", "e.g. Reply to accept this proposal and we will confirm the start date."],
+]);
 
 export const BUILTIN_PROPOSALS: BuiltinTemplate<ProposalTemplateContent>[] = [
   {
     id: "builtin:prop-website",
     type: "proposal",
     name: "Website project",
-    description: "Introduction, scope, deliverables and exclusions for a website build. You add the timeline and payment terms.",
-    content: {
-      title: "Website design and development proposal",
-      sections: [
-        sec("p1", "Introduction", "Thank you for the opportunity to work with you. This proposal explains how we would design and build your website, what you will receive, and how we would work together."),
-        sec("p2", "Understanding of your requirements", ""),
-        sec("p3", "Proposed solution", "We will design a clean, responsive website around your content and your customers' needs, build it, test it, and launch it with your support."),
-        sec("p4", "Scope of work", "- Page structure and wireframes\n- Visual design for the agreed pages\n- Responsive front-end development\n- Contact form and basic SEO setup\n- Testing on common devices and browsers\n- Launch support"),
-        sec("p5", "Deliverables", "- Approved designs\n- A tested, live website\n- Handover of files and access"),
-        sec("p6", "Estimated timeline", ""),
-        sec("p7", "Assumptions", "- Content (text and images) is provided by the client\n- Feedback is shared within an agreed time\n- The number of revision rounds is as agreed"),
-        sec("p8", "Exclusions", "- Hosting and domain charges\n- Copywriting and photography unless agreed\n- Features not listed in the scope of work"),
-        sec("p9", "Payment terms", ""),
-        sec("p10", "Closing", "To accept, reply to this proposal. We will confirm the start date and the first steps."),
-      ],
-    },
+    description: "A complete proposal for a website project, from pages and design to timeline and terms.",
+    content: { title: "", sections: website.sections },
+    placeholders: { sections: website.hints },
   },
   {
     id: "builtin:prop-marketing",
     type: "proposal",
     name: "Marketing services",
-    description: "Monthly digital marketing engagement: goals, activities, reporting.",
-    content: {
-      title: "Digital marketing services proposal",
-      sections: [
-        sec("m1", "Introduction", "Thank you for considering us as your marketing partner. This proposal sets out how we would help you reach more of the right customers."),
-        sec("m2", "Executive summary", "We propose a monthly engagement covering strategy, content, campaign management and reporting, with a review each month so the plan keeps improving."),
-        sec("m3", "Understanding of your requirements", ""),
-        sec("m4", "Scope of work", "- Marketing plan and channel selection\n- Content calendar and creative\n- Campaign setup and management\n- Monthly performance report and review call"),
-        sec("m5", "Project milestones", "- Month 1: audit, strategy and setup\n- Month 2 onwards: campaigns, content and optimisation"),
-        sec("m6", "Assumptions", ""),
-        sec("m7", "Exclusions", "- Services not listed in the scope of work"),
-        sec("m8", "Payment terms", ""),
-        sec("m9", "Closing", "If this looks right, let us know and we will schedule a kick-off call."),
-      ],
-    },
+    description: "Show clients exactly what you will do each month, how you will report, and what it costs.",
+    content: { title: "", sections: marketing.sections },
+    placeholders: { sections: marketing.hints },
   },
   {
     id: "builtin:prop-consulting",
     type: "proposal",
     name: "Consulting engagement",
-    description: "A general professional-services proposal you can adapt to any field.",
-    content: {
-      title: "Consulting proposal",
-      sections: [
-        sec("c1", "Introduction", "Thank you for discussing your needs with us. This proposal summarises our understanding and how we propose to help."),
-        sec("c2", "Understanding of your requirements", ""),
-        sec("c3", "Proposed solution", ""),
-        sec("c4", "Scope of work", "- Discovery and information gathering\n- Analysis and recommendations\n- Delivery of the agreed outputs\n- Review and handover"),
-        sec("c5", "Deliverables", ""),
-        sec("c6", "Estimated timeline", ""),
-        sec("c7", "Assumptions", ""),
-        sec("c8", "Payment terms", ""),
-        sec("c9", "Closing", "Reply to accept this proposal and we will confirm the start date."),
-      ],
-    },
+    description: "A structured proposal for advisory work: the challenge, your approach and what the client receives.",
+    content: { title: "", sections: consulting.sections },
+    placeholders: { sections: consulting.hints },
   },
 ];
 

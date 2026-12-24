@@ -48,6 +48,7 @@ export function QuotationBuilder({
   number,
   sellerGstin = null,
   defaultDates,
+  placeholders,
 }: {
   profileName?: string;
   documentId?: string;
@@ -60,6 +61,8 @@ export function QuotationBuilder({
   sellerGstin?: string | null;
   /** Issue date and expiry to start from, computed on the server so they match the user's day in India. */
   defaultDates: { issueDate: string; validUntil: string };
+  /** Examples for empty fields, supplied by a starter template. Never saved or printed. */
+  placeholders?: { title?: string; notes?: string };
 }) {
   const [clientId, setClientId] = useState<string | null>(saved?.clientId ?? initialClient?.id ?? null);
   const [clientName, setClientName] = useState(saved?.clientName ?? initialClient?.name ?? "");
@@ -199,7 +202,7 @@ export function QuotationBuilder({
                 className={`${inputClass} border-border font-normal`}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. E-commerce redesign"
+                placeholder={placeholders?.title ?? "e.g. E-commerce redesign"}
               />
             </label>
             <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
@@ -310,7 +313,7 @@ export function QuotationBuilder({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               maxLength={2000}
-              placeholder="e.g. Payment terms, what is not included, validity…"
+              placeholder={placeholders?.notes ?? "e.g. Payment terms, what is not included, validity…"}
             />
           </label>
         </section>

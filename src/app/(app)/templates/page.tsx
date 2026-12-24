@@ -7,10 +7,16 @@ import { listTemplates } from "@/lib/templates/repo";
 
 export const metadata = { title: "Templates · QuoteCraft AI" };
 
+const saved = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+
 export default async function Page() {
   const session = await requireSession();
   const own = await listTemplates(getDb(), session.workspaceId);
-  const mine: Card[] = own.map((t) => ({ ...t, own: true }));
+  const mine: Card[] = own.map((t) => ({
+    ...t,
+    description: t.description || `Saved on ${saved.format(t.createdAt)}`,
+    own: true,
+  }));
   const starters: Card[] = [...BUILTIN_QUOTATIONS, ...BUILTIN_PROPOSALS].map((t) => ({
     id: t.id, type: t.type, name: t.name, description: t.description, own: false,
   }));

@@ -44,7 +44,13 @@ export default async function NewProposalPage({ searchParams }: PageProps<"/prop
   let fromTemplate: { name: string; doc: SavedProposal } | undefined;
   if (!copyOf && typeof query.template === "string") {
     const tpl = await resolveTemplate(db, session.workspaceId, "proposal", query.template);
-    if (tpl) fromTemplate = { name: tpl.name, doc: { ...tpl.content, clientName: "", clientId: null } };
+    if (tpl) {
+      const hints = tpl.placeholders.sections ?? {};
+      fromTemplate = {
+        name: tpl.name,
+        doc: { ...tpl.content, clientName: "", clientId: null, sections: tpl.content.sections.map((x) => ({ ...x, hint: hints[x.id] })) },
+      };
+    }
   }
 
   return (

@@ -4,7 +4,7 @@ import { schema, type AppDb } from "@/db";
 import type { DocumentType } from "@/db/schema/documents";
 import { getDocument } from "@/lib/documents/repo";
 import { proposalContentSchema, quotationContentSchema } from "@/lib/documents/schemas";
-import { getBuiltinTemplate } from "./builtin";
+import { getBuiltinTemplate, type Placeholders } from "./builtin";
 import { MAX_TEMPLATES_PER_WORKSPACE, proposalTemplateContent, quotationTemplateContent } from "./schemas";
 
 const { templates: t } = schema;
@@ -21,7 +21,13 @@ export interface TemplateSummary {
 
 export async function listTemplates(db: AppDb, workspaceId: string): Promise<TemplateSummary[]> {
   return db
-    .select({ id: t.id, type: t.type, name: t.name, description: t.description, createdAt: t.createdAt })
+    .select({
+      id: t.id,
+      type: t.type,
+      name: t.name,
+      description: t.description,
+      createdAt: t.createdAt,
+    })
     .from(t)
     .where(eq(t.workspaceId, workspaceId))
     .orderBy(desc(t.createdAt))
@@ -84,19 +90,19 @@ export async function resolveTemplate(
   workspaceId: string,
   type: "quotation",
   ref: string,
-): Promise<{ name: string; content: import("./schemas").QuotationTemplateContent } | null>;
+): Promise<{ name: string; content: import("./schemas").QuotationTemplateContent; placeholders: Placeholders } | null>;
 export async function resolveTemplate(
   db: AppDb,
   workspaceId: string,
   type: "proposal",
   ref: string,
-): Promise<{ name: string; content: import("./schemas").ProposalTemplateContent } | null>;
+): Promise<{ name: string; content: import("./schemas").ProposalTemplateContent; placeholders: Placeholders } | null>;
 export async function resolveTemplate(db: AppDb, workspaceId: string, type: DocumentType, ref: string) {
   const schemaFor = type === "quotation" ? quotationTemplateContent : proposalTemplateContent;
   if (ref.startsWith("builtin:")) {
     const b = getBuiltinTemplate(type, ref);
     const parsed = b ? schemaFor.safeParse(b.content) : null;
-    return b && parsed?.success ? { name: b.name, content: parsed.data } : null;
+    return b && parsed?.success ? { name: b.name, content: parsed.data, placeholders: b.placeholders } : null;
   }
   // The id comes from the URL: anything that is not a UUID is simply "not found" (Postgres would throw).
   if (!z.uuid().safeParse(ref).success) return null;
@@ -106,5 +112,5 @@ export async function resolveTemplate(db: AppDb, workspaceId: string, type: Docu
     .where(and(eq(t.id, ref), eq(t.workspaceId, workspaceId), eq(t.type, type)))
     .limit(1);
   const parsed = row ? schemaFor.safeParse(row.content) : null;
-  return row && parsed?.success ? { name: row.name, content: parsed.data } : null;
+  return row && parsed?.success ? { name: row.name, content: parsed.data, placeholders: {} as Placeholders } : null;
 }
