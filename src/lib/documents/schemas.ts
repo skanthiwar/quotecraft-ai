@@ -8,7 +8,7 @@ const text = (max: number) => z.string().max(max);
 export const quoteFormSchema = z.object({
   currency: z.enum(["INR", "USD", "EUR", "GBP"]),
   lines: z
-    .array(z.object({ id: text(64), description: text(500), quantity: text(20), unitPrice: text(20) }))
+    .array(z.object({ id: text(64), description: text(500), quantity: text(20), unitPrice: text(20), hsn: text(8).optional(), taxRate: text(10).optional() }))
     .min(1)
     .max(100),
   discountKind: z.enum(["none", "percent", "fixed"]),

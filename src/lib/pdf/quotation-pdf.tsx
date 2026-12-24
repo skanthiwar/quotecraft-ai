@@ -1,5 +1,5 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-import { formatMoney, type QuoteResult } from "@/lib/money";
+import { formatMoney, percentLabel, type QuoteResult } from "@/lib/money";
 import { SellerBlock, type SellerInfo } from "./seller";
 
 export interface QuotationPdfData {
@@ -14,7 +14,9 @@ export interface QuotationPdfData {
   currency: string;
   issueDate: string; // already formatted for display
   validUntil?: string; // omitted when the quotation has no expiry
-  lines: { description: string; quantity: string; unitPrice: bigint; amount: bigint }[];
+  /** HSN/SAC is printed only when a line has one. The GST column only when `perLineRates` is true (then every line carries its effective rate). */
+  lines: { description: string; hsn?: string; rateBps?: number; quantity: string; unitPrice: bigint; amount: bigint }[];
+  perLineRates?: boolean;
   result: QuoteResult;
 }
 
@@ -40,6 +42,8 @@ const s = StyleSheet.create({
   thead: { flexDirection: "row", backgroundColor: C.canvas, paddingVertical: 7, paddingHorizontal: 8, fontSize: 8, color: C.ink3, fontWeight: 600 },
   row: { flexDirection: "row", paddingVertical: 8, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: C.border },
   cDesc: { flex: 1, paddingRight: 8 },
+  cHsn: { width: 52, paddingRight: 6, fontSize: 9 },
+  cGst: { width: 36, textAlign: "right", fontSize: 9 },
   cQty: { width: 48, textAlign: "right" },
   cRate: { width: 86, textAlign: "right" },
   cAmt: { width: 92, textAlign: "right" },
@@ -67,6 +71,8 @@ function Money({ value, currency, minus = false, bold = false }: { value: bigint
 
 export function QuotationPdf({ data }: { data: QuotationPdfData }) {
   const { result, currency } = data;
+  const showHsn = data.lines.some((l) => l.hsn);
+  const showRate = !!data.perLineRates;
   return (
     <Document title={data.title || "Quotation"} author={data.seller.name} creator="QuoteCraft AI">
       <Page size="A4" style={s.page}>
@@ -94,14 +100,18 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
 
         <View style={s.thead}>
           <Text style={s.cDesc}>DESCRIPTION</Text>
+          {showHsn && <Text style={s.cHsn}>HSN/SAC</Text>}
           <Text style={s.cQty}>QTY</Text>
+          {showRate && <Text style={s.cGst}>GST</Text>}
           <Text style={s.cRate}>RATE</Text>
           <Text style={s.cAmt}>AMOUNT</Text>
         </View>
         {data.lines.map((l, i) => (
           <View key={i} style={s.row} wrap={false}>
             <Text style={s.cDesc}>{l.description || "—"}</Text>
+            {showHsn && <Text style={s.cHsn}>{l.hsn ?? ""}</Text>}
             <Text style={s.cQty}>{l.quantity}</Text>
+            {showRate && <Text style={s.cGst}>{l.rateBps === undefined ? "" : `${percentLabel(l.rateBps)}%`}</Text>}
             <View style={s.cRate}><Money value={l.unitPrice} currency={currency} /></View>
             <View style={s.cAmt}><Money value={l.amount} currency={currency} /></View>
           </View>

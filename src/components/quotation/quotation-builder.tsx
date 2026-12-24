@@ -325,9 +325,36 @@ export function QuotationBuilder({
                       </Button>
                     </div>
                   </div>
-                  {(e?.quantity || e?.unitPrice) && (
+                  <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 min-[420px]:grid-cols-2 @2xl:max-w-md">
+                    <label className="grid gap-1 text-xs font-semibold text-ink-2">
+                      HSN / SAC code (optional)
+                      <input
+                        inputMode="numeric"
+                        maxLength={8}
+                        className={`${inputClass} num font-normal ${e?.hsn ? "border-danger" : "border-border"}`}
+                        value={line.hsn ?? ""}
+                        onChange={(ev) => patchLine(line.id, { hsn: ev.target.value.replace(/\D/g, "") })}
+                        placeholder="e.g. 998314"
+                        aria-invalid={!!e?.hsn}
+                      />
+                    </label>
+                    {form.taxKind !== "none" && (
+                      <label className="grid gap-1 text-xs font-semibold text-ink-2">
+                        GST % for this line (optional)
+                        <input
+                          inputMode="decimal"
+                          className={`${inputClass} num font-normal ${e?.taxRate ? "border-danger" : "border-border"}`}
+                          value={line.taxRate ?? ""}
+                          onChange={(ev) => patchLine(line.id, { taxRate: ev.target.value })}
+                          placeholder={`Same as document (${form.gstRatePercent}%)`}
+                          aria-invalid={!!e?.taxRate}
+                        />
+                      </label>
+                    )}
+                  </div>
+                  {(e?.quantity || e?.unitPrice || e?.hsn || e?.taxRate) && (
                     <p role="alert" className="mt-2 text-xs text-danger-ink">
-                      {e.quantity ?? e.unitPrice}
+                      {e.quantity ?? e.unitPrice ?? e.hsn ?? e.taxRate}
                     </p>
                   )}
                 </div>
@@ -409,7 +436,7 @@ export function QuotationBuilder({
                   value={form.gstRatePercent}
                   onChange={(e) => patch({ gstRatePercent: e.target.value })}
                 >
-                  {["5", "12", "18", "28"].map((r) => (
+                  {["0", "5", "12", "18", "28"].map((r) => (
                     <option key={r} value={r}>{r}%</option>
                   ))}
                 </select>

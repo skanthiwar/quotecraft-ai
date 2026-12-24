@@ -31,4 +31,30 @@ describe("seller block in PDFs", () => {
     expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
     if (out) fs.writeFileSync(out, buf);
   });
+
+  it("renders HSN/SAC and per-line GST columns, and prints the codes and rates", async () => {
+    registerPdfFonts();
+    const lines = [
+      { id: "1", quantity: "1", unitPrice: 4_500_000n, rateBps: 1800 },
+      { id: "2", quantity: "2", unitPrice: 100_000n, rateBps: 500 },
+    ];
+    const result = calculateQuote({ lines, discount: { kind: "none" }, tax: { kind: "gst_inter", rateBps: 1800 } });
+    const buf = await renderToBuffer(
+      QuotationPdf({
+        data: {
+          seller: { name: "Arista Digital", details: [] },
+          clientName: "Northwind", title: "Mixed rates", notes: "", currency: "INR", issueDate: "1 Jan 2026",
+          perLineRates: true,
+          lines: [
+            { description: "Design service", hsn: "998314", rateBps: 1800, quantity: "1", unitPrice: 4_500_000n, amount: 4_500_000n },
+            { description: "Printed manuals", hsn: "4901", rateBps: 500, quantity: "2", unitPrice: 100_000n, amount: 200_000n },
+          ],
+          result,
+        },
+      }),
+    );
+    expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(result.taxLines.map((t) => t.label)).toEqual(["IGST (5%)", "IGST (18%)"]);
+    if (process.env.SELLER_PDF_OUT2) fs.writeFileSync(process.env.SELLER_PDF_OUT2, buf);
+  });
 });

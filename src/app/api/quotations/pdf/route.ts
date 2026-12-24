@@ -98,10 +98,13 @@ export async function POST(request: Request) {
           validUntil: validUntilIso ? formatIsoDate(validUntilIso) : undefined,
           lines: outcome.input.lines.map((l, i) => ({
             description: form.lines[i].description,
+            hsn: (form.lines[i].hsn ?? "").trim() || undefined,
+            rateBps: l.rateBps ?? (outcome.input.tax.kind === "gst_intra" || outcome.input.tax.kind === "gst_inter" ? outcome.input.tax.rateBps : undefined),
             quantity: l.quantity,
             unitPrice: l.unitPrice,
             amount: amounts.get(l.id) ?? 0n,
           })),
+          perLineRates: outcome.input.lines.some((l) => l.rateBps !== undefined),
           result: outcome.result,
         },
       }),

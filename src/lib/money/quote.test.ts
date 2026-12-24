@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   MoneyError,
   calculateQuote,
+  divRoundHalfUp,
   formatMoney,
   parseMoney,
+  shareDiscount,
   type Discount,
   type QuoteInput,
   type TaxConfig,
@@ -239,5 +241,102 @@ describe("properties that must hold for ANY quote", () => {
       }),
       { numRuns: 1000 },
     );
+  });
+});
+
+describe("per-line GST rates", () => {
+  const line = (id: string, rupees: number, rateBps?: number) => ({ id, quantity: "1", unitPrice: BigInt(rupees * 100), rateBps });
+
+  it("taxes each rate on its own lines and shows each rate separately (inside one state)", () => {
+    const r = calculateQuote({
+      lines: [line("a", 1000, 1800), line("b", 2000, 500)],
+      discount: { kind: "none" },
+      tax: { kind: "gst_intra", rateBps: 1800 },
+    });
+    expect(r.taxLines.map((t) => [t.label, t.amount])).toEqual([
+      ["CGST (2.5%)", 5_000n], // 5% of 2,000.00 = 100.00, half each
+      ["SGST (2.5%)", 5_000n],
+      ["CGST (9%)", 9_000n], // 18% of 1,000.00 = 180.00, half each
+      ["SGST (9%)", 9_000n],
+    ]);
+    expect(r.taxTotal).toBe(10_000n + 18_000n);
+    expect(r.total).toBe(300_000n + 28_000n);
+  });
+
+  it("uses IGST for each rate across states", () => {
+    const r = calculateQuote({
+      lines: [line("a", 1000, 0), line("b", 1000)],
+      discount: { kind: "none" },
+      tax: { kind: "gst_inter", rateBps: 1800 },
+    });
+    // The 0% (exempt) line still shows, at nil tax, so the invoice is transparent.
+    expect(r.taxLines.map((t) => [t.label, t.amount])).toEqual([["IGST (0%)", 0n], ["IGST (18%)", 18_000n]]);
+    expect(r.taxTotal).toBe(18_000n);
+  });
+
+  it("shares a percentage discount across rates, so each rate is taxed after its share", () => {
+    const r = calculateQuote({
+      lines: [line("a", 1000, 1800), line("b", 1000, 500)],
+      discount: { kind: "percent", bps: 1000 }, // 10% of 2000 = 200 -> 100 each
+      tax: { kind: "gst_inter", rateBps: 1800 },
+    });
+    expect(r.discount).toBe(20_000n);
+    expect(r.taxLines.map((t) => [t.label, t.amount])).toEqual([
+      ["IGST (5%)", 4_500n], // 5% of 900
+      ["IGST (18%)", 16_200n], // 18% of 900
+    ]);
+    expect(r.total).toBe(180_000n + 20_700n);
+  });
+
+  it("shares a fixed discount to the exact paisa", () => {
+    expect(shareDiscount([100n, 100n, 100n], 100n)).toEqual([34n, 33n, 33n]);
+    expect(shareDiscount([300n, 100n], 1n)).toEqual([1n, 0n]);
+    expect(shareDiscount([0n, 0n], 50n)).toEqual([0n, 0n]);
+    expect(shareDiscount([500n, 250n], 0n)).toEqual([0n, 0n]);
+  });
+
+  it("with no per-line rates gives exactly the old single-rate answer", () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.record({ q: fc.integer({ min: 0, max: 5000 }), p: fc.integer({ min: 0, max: 5_000_000 }) }), { minLength: 1, maxLength: 8 }),
+        fc.integer({ min: 0, max: 2800 }),
+        fc.integer({ min: 0, max: 5000 }),
+        (rows, rate, discBps) => {
+          const lines = rows.map((x, i) => ({ id: String(i), quantity: (x.q / 1000).toFixed(3), unitPrice: BigInt(x.p) }));
+          const r = calculateQuote({ lines, discount: { kind: "percent", bps: discBps }, tax: { kind: "gst_intra", rateBps: rate * 2 } });
+          const expected = divRoundHalfUp(r.taxable * BigInt(rate * 2), 10_000n);
+          expect(r.taxTotal).toBe(expected);
+          expect(r.taxLines).toHaveLength(2);
+        },
+      ),
+    );
+  });
+
+  it("always adds up: total = taxable + tax, and every rate's tax is its taxable x its rate", () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.record({ p: fc.integer({ min: 0, max: 2_000_000 }), rate: fc.constantFrom(undefined, 0, 500, 1800, 4000) }), { minLength: 1, maxLength: 10 }),
+        fc.integer({ min: 0, max: 5_000_000 }),
+        (rows, fixed) => {
+          const lines = rows.map((x, i) => ({ id: String(i), quantity: "1", unitPrice: BigInt(x.p), rateBps: x.rate }));
+          const r = calculateQuote({ lines, discount: { kind: "fixed", amount: BigInt(fixed) }, tax: { kind: "gst_inter", rateBps: 1800 } });
+          expect(r.total).toBe(r.taxable + r.taxTotal);
+          expect(r.taxable).toBe(r.subtotal - r.discount);
+          // Recompute the per-rate taxable from the shares and compare with what was charged.
+          const shares = shareDiscount(r.lines.map((l) => l.amount), r.discount);
+          expect(shares.reduce((a, b) => a + b, 0n)).toBe(r.discount);
+          const byRate = new Map<number, bigint>();
+          lines.forEach((l, i) => byRate.set(l.rateBps ?? 1800, (byRate.get(l.rateBps ?? 1800) ?? 0n) + r.lines[i].amount - shares[i]));
+          for (const t of r.taxLines) expect(t.amount).toBe(divRoundHalfUp((byRate.get(t.rateBps) ?? 0n) * BigInt(t.rateBps), 10_000n));
+        },
+      ),
+    );
+  });
+
+  it("refuses a line rate when GST is off, or out of range", () => {
+    const base = { lines: [line("a", 100, 500)], discount: { kind: "none" } as const };
+    expect(() => calculateQuote({ ...base, tax: { kind: "none" } })).toThrow(MoneyError);
+    expect(() => calculateQuote({ ...base, tax: { kind: "single", label: "VAT", rateBps: 500 } })).toThrow(MoneyError);
+    expect(() => calculateQuote({ lines: [line("a", 100, 10_001)], discount: { kind: "none" }, tax: { kind: "gst_inter", rateBps: 500 } })).toThrow(MoneyError);
   });
 });

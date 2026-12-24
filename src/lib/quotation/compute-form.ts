@@ -15,6 +15,10 @@ export interface LineForm {
   description: string;
   quantity: string;
   unitPrice: string; // in major units, e.g. "45000" or "499.99"
+  /** HSN (goods) or SAC (services) code. Optional; printed on the PDF. */
+  hsn?: string;
+  /** This line's own GST rate in percent, e.g. "5". Blank means the document's rate. Needs GST on. */
+  taxRate?: string;
 }
 
 export interface QuoteForm {
@@ -27,7 +31,7 @@ export interface QuoteForm {
 }
 
 export interface FieldErrors {
-  lines: Record<string, { quantity?: string; unitPrice?: string }>;
+  lines: Record<string, { quantity?: string; unitPrice?: string; hsn?: string; taxRate?: string }>;
   discount?: string;
   tax?: string;
   general?: string;
@@ -56,7 +60,7 @@ export function computeQuoteForm(form: QuoteForm): FormOutcome {
 
   const lines: QuoteInput["lines"] = [];
   for (const l of form.lines) {
-    const lineErrors: { quantity?: string; unitPrice?: string } = {};
+    const lineErrors: { quantity?: string; unitPrice?: string; hsn?: string; taxRate?: string } = {};
     let unitPrice = 0n;
     try {
       unitPrice = parseMoney(orZero(l.unitPrice), form.currency);
@@ -68,8 +72,21 @@ export function computeQuoteForm(form: QuoteForm): FormOutcome {
     } catch (e) {
       lineErrors.quantity = message(e);
     }
-    if (lineErrors.quantity || lineErrors.unitPrice) errors.lines[l.id] = lineErrors;
-    lines.push({ id: l.id, quantity: orZero(l.quantity), unitPrice });
+    const hsn = (l.hsn ?? "").trim();
+    if (hsn && !/^(\d{4}|\d{6}|\d{8})$/.test(hsn)) lineErrors.hsn = "An HSN or SAC code has 4, 6 or 8 digits.";
+    let rateBps: number | undefined;
+    const rate = (l.taxRate ?? "").trim();
+    if (rate && form.taxKind !== "none") {
+      try {
+        rateBps = Number(parseScaled(rate, 2, "tax rate"));
+        if (rateBps > 10_000) throw new MoneyError("The rate must be between 0 and 100.");
+      } catch (e) {
+        lineErrors.taxRate = e instanceof MoneyError && e.message.startsWith("The rate") ? e.message : message(e);
+        rateBps = undefined;
+      }
+    }
+    if (Object.keys(lineErrors).length > 0) errors.lines[l.id] = lineErrors;
+    lines.push({ id: l.id, quantity: orZero(l.quantity), unitPrice, ...(rateBps !== undefined ? { rateBps } : {}) });
   }
 
   let discount: Discount = { kind: "none" };

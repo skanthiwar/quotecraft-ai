@@ -55,6 +55,30 @@ describe("prepareDocument (what the server decides to store)", () => {
     expect(JSON.stringify(doc.content)).not.toContain("totalMinor");
   });
 
+  it("saves per-line GST rates and HSN codes, and computes the total from them", () => {
+    const q = quotation();
+    // 45,000 at 5% + 80,000 at the document's 18%
+    q.form.lines[0] = { ...q.form.lines[0], hsn: "998314", taxRate: "5" } as (typeof q.form.lines)[number];
+    const doc = ok(q);
+    expect(doc.totalMinor).toBe(4_500_000n + 225_000n + 8_000_000n + 1_440_000n);
+    expect(JSON.stringify(doc.content)).toContain("998314");
+  });
+
+  it("refuses a bad HSN code or line rate", () => {
+    for (const bad of [{ hsn: "12" }, { hsn: "abcd" }, { taxRate: "x" }, { taxRate: "101" }]) {
+      const q = quotation();
+      q.form.lines[0] = { ...q.form.lines[0], ...bad } as (typeof q.form.lines)[number];
+      expect(prepareDocument(q).ok, JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  it("ignores line rates when the document has no tax", () => {
+    const q = quotation();
+    q.form.taxKind = "none";
+    q.form.lines[0] = { ...q.form.lines[0], taxRate: "5" } as (typeof q.form.lines)[number];
+    expect(ok(q).totalMinor).toBe(12_500_000n);
+  });
+
   it("refuses quotations with unreadable numbers", () => {
     const bad = quotation();
     bad.form.lines[0].unitPrice = "abc";
