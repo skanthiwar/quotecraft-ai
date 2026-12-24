@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import { BusinessProfileForm } from "@/components/settings/business-profile-form";
 import { getDb } from "@/db";
@@ -18,6 +19,9 @@ export default async function Page() {
   return (
     <>
       <PageHeader title="Settings" description="Your business profile and logo, used on every quotation and proposal." />
+      <p className="mb-4 text-sm text-ink-2">
+        Your plan, usage and payments: <Link href="/settings/billing" className="font-semibold text-indigo hover:underline">Plan &amp; billing</Link>
+      </p>
       <BusinessProfileForm
         initial={{
           businessName: p.businessName,

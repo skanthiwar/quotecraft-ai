@@ -9,3 +9,4 @@ export * from "./audit";
 export * from "./ai";
 export * from "./payments";
 export * from "./recurring";
+export * from "./billing";

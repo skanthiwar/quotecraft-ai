@@ -3,7 +3,7 @@ import { schema, type AppDb } from "@/db";
 
 const { aiUsage: t } = schema;
 
-/** Free-beta allowance: AI drafts per workspace per month. Enforced here, on the server, never in the browser. */
+/** Default allowance (the beta plan). Paid and free plans set their own in lib/billing/plans.ts. Enforced on the server, never in the browser. */
 export const AI_MONTHLY_LIMIT = 20;
 
 /** "2026-03-14" -> "2026-03". */
@@ -41,11 +41,11 @@ export async function addTokens(db: AppDb, workspaceId: string, month: string, i
     .where(and(eq(t.workspaceId, workspaceId), eq(t.month, month)));
 }
 
-export async function getUsage(db: AppDb, workspaceId: string, month: string): Promise<{ used: number; limit: number }> {
+export async function getUsage(db: AppDb, workspaceId: string, month: string, limit = AI_MONTHLY_LIMIT): Promise<{ used: number; limit: number }> {
   const [row] = await db
     .select({ requests: t.requests })
     .from(t)
     .where(and(eq(t.workspaceId, workspaceId), eq(t.month, month)))
     .limit(1);
-  return { used: row?.requests ?? 0, limit: AI_MONTHLY_LIMIT };
+  return { used: row?.requests ?? 0, limit };
 }

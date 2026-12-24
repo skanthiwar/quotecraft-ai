@@ -30,7 +30,9 @@ export type AuditAction =
   | "recurring.create"
   | "recurring.update"
   | "recurring.delete"
-  | "recurring.run";
+  | "recurring.run"
+  | "billing.subscribe"
+  | "billing.cancel";
 
 export interface AuditEntry {
   workspaceId: string;

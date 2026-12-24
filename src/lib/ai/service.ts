@@ -1,15 +1,18 @@
 import type { AppDb } from "@/db";
 import { logEvent } from "@/lib/log";
-import { addTokens, getUsage, monthOf, refundCredit, reserveCredit, AI_MONTHLY_LIMIT } from "./limits";
+import { planOf } from "@/lib/billing/repo";
+import { addTokens, getUsage, monthOf, refundCredit, reserveCredit } from "./limits";
 import { AiError, type AiProvider } from "./provider";
 
 export type AiOutcome<T> =
   | { ok: true; data: T; usage: { used: number; limit: number } }
   | { ok: false; reason: "unavailable" | "limit" | "failed"; message: string; status: number };
 
+export const limitMessage = (limit: number, plan: string) =>
+  `You have used all ${limit} AI drafts on the ${plan} plan this month. Your allowance renews on the 1st.${plan === "Free" ? " Upgrade to Pro for more." : ""}`;
+
 export const MESSAGES = {
   unavailable: "AI drafting is not switched on yet.",
-  limit: `You have used all ${AI_MONTHLY_LIMIT} AI drafts for this month. Your allowance renews on the 1st.`,
   failed: "The AI service could not finish that just now. This did not use one of your drafts. Please try again in a moment.",
 };
 
@@ -27,14 +30,16 @@ export async function runAi<T extends { inputTokens: number; outputTokens: numbe
   if (!provider) return { ok: false, reason: "unavailable", message: MESSAGES.unavailable, status: 503 };
 
   const month = monthOf(today);
-  if (!(await reserveCredit(db, workspaceId, month))) {
-    return { ok: false, reason: "limit", message: MESSAGES.limit, status: 429 };
+  const plan = await planOf(db, workspaceId);
+  const limit = plan.limits.aiDraftsPerMonth;
+  if (!(await reserveCredit(db, workspaceId, month, limit))) {
+    return { ok: false, reason: "limit", message: limitMessage(limit, plan.limits.name), status: 429 };
   }
 
   try {
     const { inputTokens, outputTokens, ...data } = await task(provider);
     await addTokens(db, workspaceId, month, inputTokens, outputTokens);
-    return { ok: true, data, usage: await getUsage(db, workspaceId, month) };
+    return { ok: true, data, usage: await getUsage(db, workspaceId, month, limit) };
   } catch (e) {
     await refundCredit(db, workspaceId, month);
     const kind = e instanceof AiError ? e.kind : "failed";

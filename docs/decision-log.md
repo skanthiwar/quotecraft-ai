@@ -81,6 +81,15 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **The job endpoint** `/api/cron/recurring` refuses to run unless `CRON_SECRET` (16+ characters) is set, and compares the `Authorization: Bearer` header in constant time. It answers with counts only. Schedule is in `vercel.json`. **Vercel's Hobby plan allows one run per day**, which is all this needs.
 - Deleting the source invoice deletes its schedule; drafts already made stay. A deleted client does not skip a cycle: the draft is made without the client link.
 
+## Plans and billing (Razorpay)
+- **Plans live in code** (`lib/billing/plans.ts`): Free (10 new documents a month, 5 AI drafts, 1 repeating invoice), Pro (no monthly document cap, 100 AI drafts, 20 repeating invoices, Rs 499 a month). **These numbers and the price are placeholders to confirm before charging.** The displayed price must match the plan created in the Razorpay dashboard.
+- **"Beta" until billing is configured.** With any of the four `RAZORPAY_*` variables missing, everyone has the old generous limits and no payment buttons work, so nothing changes for users until you decide to charge.
+- **Limits are enforced on the server**: new documents per calendar month (India time) in `createDocument`, AI drafts in `runAi`, repeating invoices in `createSchedule`. A full month answers HTTP 402 with an upgrade hint; repeat-invoice drafts that hit the limit record the reason and retry the next day. Deleting a document does not give the month's allowance back.
+- **Razorpay Subscriptions, hosted payment page.** Upgrade creates a monthly subscription and sends the customer to Razorpay's own page (`short_url`), so card details never touch QuoteCraft and no payment script is added to our pages (CSP unchanged).
+- **We never decide "paid" ourselves.** The `subscriptions` row is written only from (a) a webhook whose HMAC-SHA256 signature over the exact raw body matches `RAZORPAY_WEBHOOK_SECRET`, or (b) a status the server fetched from Razorpay's API ("Refresh status"). The workspace is found by the Razorpay subscription id WE stored at checkout, never from the message body. Each event id is processed once, and a late older event cannot undo a newer state.
+- **Pro now** = active, or pending (a failed payment being retried), or cancelled/paused but already paid up to a future date. Halted, expired, completed, or never-paid = Free. Cancel stops renewal at the end of the paid period.
+- **Not done:** GST invoices for our own subscription fees, proration or yearly plans, Razorpay refunds from inside the app, an admin view of subscribers (use the Razorpay dashboard). Check Razorpay's timestamps and the cancel-at-period-end response in test mode before going live: the docs do not state them explicitly.
+
 ## Open facts to verify
 - Competitor prices on their own sites (current figures came from aggregators)
 - Vercel function memory limits and Hobby commercial-use terms

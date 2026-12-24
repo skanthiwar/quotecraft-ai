@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const r = await createSchedule(getDb(), session.workspaceId, { sourceDocumentId: sourceId, frequency, startDate, endDate, dueDays });
   if (!r.ok) {
     if (r.reason === "exists") return Response.json({ error: "This invoice already repeats. Stop the current schedule first." }, { status: 409 });
-    if (r.reason === "limit") return Response.json({ error: `You can have up to ${MAX_SCHEDULES_PER_WORKSPACE} repeating invoices.` }, { status: 403 });
+    if (r.reason === "limit") return Response.json({ error: `Your plan allows ${MAX_SCHEDULES_PER_WORKSPACE} repeating invoices at most, and fewer on the Free plan. Upgrade in Settings → Plan & billing to add more.` }, { status: 403 });
     return Response.json({ error: "Invoice not found" }, { status: 404 });
   }
   await audit(session, "recurring.create", `Started a ${frequency} repeating invoice`, sourceId);

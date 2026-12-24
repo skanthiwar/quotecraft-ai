@@ -28,6 +28,9 @@ export async function POST(request: Request) {
   if (!result.ok && result.reason === "client") {
     return Response.json({ error: "That client was not found." }, { status: 422 });
   }
+  if (!result.ok && result.reason === "plan") {
+    return Response.json({ error: "You have used this month's new documents on the Free plan. Upgrade to Pro in Settings → Plan & billing, or wait until the 1st.", upgrade: true }, { status: 402 });
+  }
   if (!result.ok && (result.reason === "credit_invoice" || result.reason === "credit_limit")) {
     return Response.json({ error: creditMessage(result.reason) }, { status: 422 });
   }

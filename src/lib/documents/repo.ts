@@ -2,6 +2,7 @@ import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { todayIst } from "@/lib/dates";
 import { schema, type AppDb } from "@/db";
 import { documentTypes, type DocumentType, type StoredStatus } from "@/db/schema/documents";
+import { documentsThisMonth, planOf } from "@/lib/billing/repo";
 import { reconcileInvoice } from "@/lib/payments/settle";
 import { nextNumber } from "./numbers";
 import { isStatusFor } from "./status";
@@ -84,11 +85,16 @@ export async function createDocument(
   workspaceId: string,
   userId: string,
   doc: PreparedDocument,
-): Promise<{ ok: true; id: string; number: string | null } | { ok: false; reason: "limit" | "client" | CreditProblem }> {
+): Promise<{ ok: true; id: string; number: string | null } | { ok: false; reason: "limit" | "plan" | "client" | CreditProblem }> {
   // A client id from the browser is only accepted if that client is in THIS workspace.
   if (doc.clientId && !(await clientExists(db, workspaceId, doc.clientId))) return { ok: false, reason: "client" };
   const [{ n }] = await db.select({ n: count() }).from(t).where(eq(t.workspaceId, workspaceId));
   if (n >= MAX_DOCUMENTS_PER_WORKSPACE) return { ok: false, reason: "limit" };
+  // The plan's monthly allowance of new documents (Free). Checked on the server, so it cannot be skipped from the browser.
+  const plan = await planOf(db, workspaceId);
+  if (plan.limits.documentsPerMonth !== null && (await documentsThisMonth(db, workspaceId, todayIst())) >= plan.limits.documentsPerMonth) {
+    return { ok: false, reason: "plan" };
+  }
   // One transaction: the number is only consumed if the document is really saved.
   return db.transaction(async (tx) => {
     const problem = await creditProblem(tx, workspaceId, doc);

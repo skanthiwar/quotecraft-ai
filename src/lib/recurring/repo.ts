@@ -6,6 +6,7 @@ import { recordAudit } from "@/lib/audit";
 import { invoiceContentSchema } from "@/lib/documents/schemas";
 import { prepareDocument } from "@/lib/documents/prepare";
 import { createDocument } from "@/lib/documents/repo";
+import { planOf } from "@/lib/billing/repo";
 import { logEvent } from "@/lib/log";
 import { firstOnOrAfter } from "./schedule";
 
@@ -54,7 +55,8 @@ export async function createSchedule(
       .limit(1);
     if (!src) return { ok: false as const, reason: "not_found" as const };
     const [{ n }] = await tx.select({ n: count() }).from(r).where(eq(r.workspaceId, workspaceId));
-    if (n >= MAX_SCHEDULES_PER_WORKSPACE) return { ok: false as const, reason: "limit" as const };
+    const plan = await planOf(tx as unknown as AppDb, workspaceId);
+    if (n >= Math.min(MAX_SCHEDULES_PER_WORKSPACE, plan.limits.recurringSchedules)) return { ok: false as const, reason: "limit" as const };
     const [row] = await tx
       .insert(r)
       .values({ workspaceId, ...input, nextRunDate: input.startDate })
@@ -140,6 +142,7 @@ export async function runDueSchedules(db: AppDb, today = todayIst()): Promise<Ru
         // Keep the client link only if that client still exists in this workspace (createDocument checks).
         const created = await createDocument(tx as unknown as AppDb, row.workspaceId, owner?.userId ?? "", prepared.doc);
         if (!created.ok) {
+          if (created.reason === "plan") return fail("This month's new-document allowance on your plan is used up, so no draft was made. It will try again tomorrow, or upgrade your plan.", false);
           if (created.reason === "limit") return fail("Your account is full, so no draft was made. Delete some documents; it will try again tomorrow.", false);
           // The client was deleted: make the draft without the link rather than skip a billing cycle.
           const retry = await createDocument(tx as unknown as AppDb, row.workspaceId, owner?.userId ?? "", { ...prepared.doc, clientId: null });
