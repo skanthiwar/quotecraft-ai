@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { ProposalEditor } from "@/components/proposal/proposal-editor";
 import { getDb } from "@/db";
 import { requireSession } from "@/lib/auth/session";
+import { listClientOptions } from "@/lib/clients/repo";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { proposalContentSchema } from "@/lib/documents/schemas";
 import { getDocument } from "@/lib/documents/repo";
@@ -15,9 +16,10 @@ export default async function Page({ params }: PageProps<"/proposals/[id]">) {
   if (!z.uuid().safeParse(id).success) notFound();
   const session = await requireSession();
   const db = getDb();
-  const [doc, profile] = await Promise.all([
+  const [doc, profile, clients] = await Promise.all([
     getDocument(db, session.workspaceId, id, "proposal"),
     getBusinessProfile(db, session.workspaceId),
+    listClientOptions(db, session.workspaceId),
   ]);
   const content = doc ? proposalContentSchema.safeParse(doc.content) : null;
   if (!doc || !content?.success) notFound();
@@ -25,7 +27,12 @@ export default async function Page({ params }: PageProps<"/proposals/[id]">) {
   return (
     <>
       <PageHeader title={doc.title || "Untitled proposal"} description="Edit your proposal. Changes are saved when you press Save." />
-      <ProposalEditor profileName={profile.businessName} documentId={doc.id} saved={content.data} />
+      <ProposalEditor
+        profileName={profile.businessName}
+        documentId={doc.id}
+        saved={{ ...content.data, clientId: doc.clientId }}
+        clients={clients}
+      />
     </>
   );
 }

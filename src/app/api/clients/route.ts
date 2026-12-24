@@ -1,0 +1,31 @@
+import { getDb } from "@/db";
+import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { createClient, MAX_CLIENTS_PER_WORKSPACE } from "@/lib/clients/repo";
+import { clientSchema } from "@/lib/clients/validation";
+import { fieldErrors } from "@/lib/validation/field-errors";
+
+// The workspace always comes from the session, never from the request.
+export async function POST(request: Request) {
+  const session = await getSessionFromRequest(request);
+  if (!session) return unauthorized();
+
+  let json: unknown;
+  try {
+    json = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  const parsed = clientSchema.safeParse(json);
+  if (!parsed.success) {
+    return Response.json({ error: "Please fix the highlighted fields", fields: fieldErrors(parsed.error) }, { status: 422 });
+  }
+
+  const result = await createClient(getDb(), session.workspaceId, parsed.data);
+  if (!result.ok) {
+    return Response.json(
+      { error: `You have reached the limit of ${MAX_CLIENTS_PER_WORKSPACE} clients.` },
+      { status: 403 },
+    );
+  }
+  return Response.json({ id: result.id }, { status: 201 });
+}

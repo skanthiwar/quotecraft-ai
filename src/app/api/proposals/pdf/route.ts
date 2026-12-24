@@ -1,15 +1,18 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { z } from "zod";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { getDb } from "@/db";
+import { getClient } from "@/lib/clients/repo";
 import { proposalSectionsSchema } from "@/lib/documents/schemas";
 import { registerPdfFonts } from "@/lib/pdf/fonts";
-import { loadSeller } from "@/lib/pdf/seller-data";
+import { loadSeller, sellerDetails } from "@/lib/pdf/seller-data";
 import { ProposalPdf } from "@/lib/pdf/proposal-pdf";
 import { printableSections } from "@/lib/proposal/sections";
 
 const bodySchema = z.object({
   // Optional: the saved business profile wins. This is only a fallback for users who have none yet.
   businessName: z.string().max(120).trim().optional(),
+  clientId: z.uuid().nullable().optional(),
   clientName: z.string().max(120).trim().min(1, "Client name is required"),
   title: z.string().max(160),
   sections: proposalSectionsSchema,
@@ -36,7 +39,7 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return Response.json({ error: "Invalid request", details: parsed.error.flatten() }, { status: 400 });
   }
-  const { businessName, clientName, title, sections } = parsed.data;
+  const { businessName, clientId, clientName, title, sections } = parsed.data;
 
   const printable = printableSections(sections);
   if (printable.length === 0) {
@@ -48,6 +51,10 @@ export async function POST(request: Request) {
     return Response.json({ error: "Add your business name in Settings (or in the form) first." }, { status: 422 });
   }
 
+  // Saved-client details come from the database, and only for a client in THIS workspace.
+  const saved = clientId ? await getClient(getDb(), session.workspaceId, clientId) : null;
+  const clientDetails = saved ? sellerDetails({ ...saved, website: null }) : [];
+
   try {
     registerPdfFonts();
     const issueDate = new Date().toLocaleDateString("en-IN", {
@@ -57,7 +64,7 @@ export async function POST(request: Request) {
       timeZone: "Asia/Kolkata",
     });
     const buffer = await renderToBuffer(
-      ProposalPdf({ data: { seller, clientName, title, issueDate, sections: printable } }),
+      ProposalPdf({ data: { seller, clientName, clientDetails, title, issueDate, sections: printable } }),
     );
     return new Response(new Uint8Array(buffer), {
       headers: {

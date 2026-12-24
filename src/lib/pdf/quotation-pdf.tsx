@@ -5,6 +5,8 @@ import { SellerBlock, type SellerInfo } from "./seller";
 export interface QuotationPdfData {
   seller: SellerInfo;
   clientName: string;
+  /** Address, GSTIN and contact lines of a saved client (empty when the client is not saved). */
+  clientDetails?: string[];
   title: string;
   notes: string;
   currency: string;
@@ -31,6 +33,7 @@ const s = StyleSheet.create({
   parties: { marginTop: 22, marginBottom: 6 },
   small: { fontSize: 8, color: C.ink3, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 4, fontWeight: 600 },
   clientName: { fontSize: 12, fontWeight: 600 },
+  clientDetail: { fontSize: 9, color: C.ink2, lineHeight: 1.5, marginTop: 1 },
   title: { fontSize: 13, fontWeight: 700, marginTop: 18, marginBottom: 8 },
   thead: { flexDirection: "row", backgroundColor: C.canvas, paddingVertical: 7, paddingHorizontal: 8, fontSize: 8, color: C.ink3, fontWeight: 600 },
   row: { flexDirection: "row", paddingVertical: 8, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: C.border },
@@ -76,6 +79,9 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
         <View style={s.parties}>
           <Text style={s.small}>Prepared for</Text>
           <Text style={s.clientName}>{data.clientName}</Text>
+          {(data.clientDetails ?? []).map((line, i) => (
+            <Text key={i} style={s.clientDetail}>{line}</Text>
+          ))}
         </View>
 
         {data.title ? <Text style={s.title}>{data.title}</Text> : null}

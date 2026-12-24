@@ -1,4 +1,4 @@
-import { ArrowRight, FileText, Folder, ReceiptIndianRupee, Wallet } from "lucide-react";
+import { ArrowRight, FileText, ReceiptIndianRupee, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import { DocumentList } from "@/components/documents/document-list";
@@ -45,7 +45,7 @@ export default async function DashboardPage() {
     },
     { label: "Quotations", value: String(stats.quotations), note: "Saved to your account", icon: ReceiptIndianRupee },
     { label: "Proposals", value: String(stats.proposals), note: "Saved to your account", icon: FileText },
-    { label: "Documents", value: String(stats.quotations + stats.proposals), note: "In total", icon: Folder },
+    { label: "Clients", value: String(stats.clients), note: "Saved to your account", icon: Users },
   ];
 
   return (

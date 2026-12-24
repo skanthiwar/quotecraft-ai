@@ -5,6 +5,8 @@ import { parseBody, type ProposalSection } from "@/lib/proposal/sections";
 export interface ProposalPdfData {
   seller: SellerInfo;
   clientName: string;
+  /** Address, GSTIN and contact lines of a saved client (empty when the client is not saved). */
+  clientDetails?: string[];
   title: string;
   issueDate: string;
   sections: ProposalSection[]; // already filtered to printable sections
@@ -19,6 +21,7 @@ const s = StyleSheet.create({
   meta: { fontSize: 9, color: C.ink2, textAlign: "right", marginTop: 4 },
   small: { fontSize: 8, color: C.ink3, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 4, fontWeight: 600 },
   clientName: { fontSize: 12, fontWeight: 600 },
+  clientDetail: { fontSize: 9, color: C.ink2, lineHeight: 1.5, marginTop: 1 },
   title: { fontSize: 20, fontWeight: 700, marginTop: 20 },
   section: { marginTop: 20 },
   heading: { fontSize: 13, fontWeight: 700, marginBottom: 6 },
@@ -44,6 +47,9 @@ export function ProposalPdf({ data }: { data: ProposalPdfData }) {
         <View style={{ marginTop: 22 }}>
           <Text style={s.small}>Prepared for</Text>
           <Text style={s.clientName}>{data.clientName}</Text>
+          {(data.clientDetails ?? []).map((line, i) => (
+            <Text key={i} style={s.clientDetail}>{line}</Text>
+          ))}
         </View>
         {data.title ? <Text style={s.title}>{data.title}</Text> : null}
 

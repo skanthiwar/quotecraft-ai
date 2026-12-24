@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronUp, Download, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { ClientPicker, type ClientOption } from "@/components/documents/client-picker";
 import { SaveControls } from "@/components/documents/save-controls";
 import { useSaveDocument } from "@/components/documents/use-save-document";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ const initialSections: EditorSection[] = DEFAULT_SECTIONS.map((s, i) => ({
 }));
 
 export interface SavedProposal {
+  clientId?: string | null;
   clientName: string;
   title: string;
   sections: { id: string; heading: string; body: string }[];
@@ -36,13 +38,18 @@ export function ProposalEditor({
   profileName = "",
   documentId,
   saved,
+  clients = [],
+  initialClient,
 }: {
   profileName?: string;
   documentId?: string;
   saved?: SavedProposal;
+  clients?: ClientOption[];
+  initialClient?: ClientOption;
 }) {
   const [businessName, setBusinessName] = useState(profileName);
-  const [clientName, setClientName] = useState(saved?.clientName ?? "");
+  const [clientId, setClientId] = useState<string | null>(saved?.clientId ?? initialClient?.id ?? null);
+  const [clientName, setClientName] = useState(saved?.clientName ?? initialClient?.name ?? "");
   const [title, setTitle] = useState(saved?.title ?? "");
   const [sections, setSections] = useState<EditorSection[]>(
     saved ? saved.sections.map((s) => ({ ...s, hint: hintFor(s.heading) })) : initialSections,
@@ -51,7 +58,7 @@ export function ProposalEditor({
     type: "proposal",
     basePath: "/proposals",
     initialId: documentId,
-    payload: { clientName, title, sections: sections.map(({ id, heading, body }) => ({ id, heading, body })) },
+    payload: { clientId, clientName, title, sections: sections.map(({ id, heading, body }) => ({ id, heading, body })) },
   });
   const [tab, setTab] = useState<"edit" | "preview">("edit");
   const [downloading, setDownloading] = useState(false);
@@ -88,6 +95,7 @@ export function ProposalEditor({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           businessName,
+          clientId,
           clientName,
           title,
           sections: sections.map(({ id, heading, body }) => ({ id, heading, body })),
@@ -164,10 +172,16 @@ export function ProposalEditor({
             <input className={`${inputClass} font-normal`} value={businessName} onChange={(e) => setBusinessName(e.target.value)} maxLength={120} placeholder="e.g. Arista Digital" />
           </label>
             )}
-          <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
-            Client name
-            <input className={`${inputClass} font-normal`} value={clientName} onChange={(e) => setClientName(e.target.value)} maxLength={120} placeholder="e.g. Northwind Retail" />
-          </label>
+          <ClientPicker
+            clients={clients}
+            clientId={clientId}
+            clientName={clientName}
+            placeholder="e.g. Northwind Retail"
+            onChange={(c) => {
+              setClientId(c.clientId);
+              setClientName(c.clientName);
+            }}
+          />
           <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
             Proposal title
             <input className={`${inputClass} font-normal`} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder="e.g. E-commerce redesign" />

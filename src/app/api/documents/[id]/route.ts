@@ -23,8 +23,9 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   if (!prepared.ok) return Response.json({ error: prepared.error, details: prepared.details }, { status: 422 });
 
   // Matches on id AND workspace AND type, so other people's documents (or the wrong kind) are simply "not found".
-  const updated = await updateDocument(getDb(), session.workspaceId, id.data, prepared.doc);
-  return updated ? Response.json({ ok: true }) : notFound();
+  const result = await updateDocument(getDb(), session.workspaceId, id.data, prepared.doc);
+  if (result === "client") return Response.json({ error: "That client was not found." }, { status: 422 });
+  return result === "ok" ? Response.json({ ok: true }) : notFound();
 }
 
 export async function DELETE(request: Request, ctx: { params: Promise<{ id: string }> }) {

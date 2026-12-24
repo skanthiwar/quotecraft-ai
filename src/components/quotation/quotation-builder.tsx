@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronUp, Download, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { ClientPicker, type ClientOption } from "@/components/documents/client-picker";
 import { SaveControls } from "@/components/documents/save-controls";
 import { useSaveDocument } from "@/components/documents/use-save-document";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ const initial: QuoteForm = {
 };
 
 export interface SavedQuotation {
+  clientId?: string | null;
   clientName: string;
   title: string;
   notes: string;
@@ -38,12 +40,17 @@ export function QuotationBuilder({
   profileName = "",
   documentId,
   saved,
+  clients = [],
+  initialClient,
 }: {
   profileName?: string;
   documentId?: string;
   saved?: SavedQuotation;
+  clients?: ClientOption[];
+  initialClient?: ClientOption;
 }) {
-  const [clientName, setClientName] = useState(saved?.clientName ?? "");
+  const [clientId, setClientId] = useState<string | null>(saved?.clientId ?? initialClient?.id ?? null);
+  const [clientName, setClientName] = useState(saved?.clientName ?? initialClient?.name ?? "");
   const [title, setTitle] = useState(saved?.title ?? "");
   const [form, setForm] = useState<QuoteForm>(saved?.form ?? initial);
   const [businessName, setBusinessName] = useState(profileName);
@@ -52,7 +59,7 @@ export function QuotationBuilder({
     type: "quotation",
     basePath: "/quotations",
     initialId: documentId,
-    payload: { clientName, title, notes, form },
+    payload: { clientId, clientName, title, notes, form },
   });
   const [downloading, setDownloading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -64,7 +71,7 @@ export function QuotationBuilder({
       const res = await fetch("/api/quotations/pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ businessName, clientName, title, notes, form }),
+        body: JSON.stringify({ businessName, clientId, clientName, title, notes, form }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
@@ -133,15 +140,16 @@ export function QuotationBuilder({
               </label>
               )}
             </div>
-            <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
-              Client name
-              <input
-                className={`${inputClass} border-border font-normal`}
-                value={clientName}
-                onChange={(e) => setClientName(e.target.value)}
-                placeholder="e.g. Northwind Retail Pvt. Ltd."
-              />
-            </label>
+            <ClientPicker
+              clients={clients}
+              clientId={clientId}
+              clientName={clientName}
+              placeholder="e.g. Northwind Retail Pvt. Ltd."
+              onChange={(c) => {
+                setClientId(c.clientId);
+                setClientName(c.clientName);
+              }}
+            />
             <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
               Project title
               <input

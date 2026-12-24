@@ -102,7 +102,7 @@ describe("document storage (real migrations, in-memory Postgres)", () => {
 
     const changed = quotation({ clientName: "Northwind Ltd" });
     changed.form.lines.pop();
-    expect(await updateDocument(db, ws[0], created.id, ok(changed))).toBe(true);
+    expect(await updateDocument(db, ws[0], created.id, ok(changed))).toBe("ok");
     const after = await getDocument(db, ws[0], created.id, "quotation");
     expect(after).toMatchObject({ clientName: "Northwind Ltd", totalMinor: 5_310_000n });
   });
@@ -111,7 +111,7 @@ describe("document storage (real migrations, in-memory Postgres)", () => {
     const created = await createDocument(db, ws[0], users[0], ok(proposal));
     if (!created.ok) throw new Error("limit");
     expect(await getDocument(db, ws[1], created.id, "proposal")).toBeNull();
-    expect(await updateDocument(db, ws[1], created.id, ok(proposal))).toBe(false);
+    expect(await updateDocument(db, ws[1], created.id, ok(proposal))).toBe("not_found");
     expect(await deleteDocument(db, ws[1], created.id)).toBe(false);
     expect((await listDocuments(db, ws[1], null)).length).toBe(0);
     expect(await getDocument(db, ws[0], created.id, "proposal")).not.toBeNull();
@@ -121,7 +121,7 @@ describe("document storage (real migrations, in-memory Postgres)", () => {
     const created = await createDocument(db, ws[0], users[0], ok(proposal));
     if (!created.ok) throw new Error("limit");
     expect(await getDocument(db, ws[0], created.id, "quotation")).toBeNull();
-    expect(await updateDocument(db, ws[0], created.id, ok(quotation()))).toBe(false);
+    expect(await updateDocument(db, ws[0], created.id, ok(quotation()))).toBe("not_found");
   });
 
   it("lists newest first and reports honest dashboard stats", async () => {
@@ -129,6 +129,7 @@ describe("document storage (real migrations, in-memory Postgres)", () => {
     expect(list.every((d) => d.type === "quotation")).toBe(true);
     const stats = await getDashboardStats(db, ws[0]);
     expect(stats.quotations).toBe(1);
+    expect(stats.clients).toBe(0);
     expect(stats.proposals).toBe(2);
     expect(stats.quotedInrMinor).toBe(5_310_000n);
     expect(stats.hasNonInr).toBe(false);

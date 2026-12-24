@@ -1,5 +1,6 @@
 import { bigint, index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
+import { clients } from "./clients";
 import { workspaces } from "./workspace";
 
 export const documentTypes = ["quotation", "proposal"] as const;
@@ -23,7 +24,10 @@ export const documents = pgTable(
       .references(() => workspaces.id, { onDelete: "cascade" }),
     type: text("type", { enum: documentTypes }).notNull(),
     title: text("title").notNull().default(""),
+    // The name as it was when the document was written (never changes if the client is renamed later).
     clientName: text("client_name").notNull().default(""),
+    // Optional link to a saved client. Deleting the client keeps the document.
+    clientId: uuid("client_id").references(() => clients.id, { onDelete: "set null" }),
     currency: text("currency"), // quotations only
     totalMinor: bigint("total_minor", { mode: "bigint" }), // quotations only, in paise/cents
     content: jsonb("content").notNull(),
@@ -31,5 +35,8 @@ export const documents = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index("documents_workspace_type_updated_idx").on(t.workspaceId, t.type, t.updatedAt)],
+  (t) => [
+    index("documents_workspace_type_updated_idx").on(t.workspaceId, t.type, t.updatedAt),
+    index("documents_client_idx").on(t.clientId),
+  ],
 );

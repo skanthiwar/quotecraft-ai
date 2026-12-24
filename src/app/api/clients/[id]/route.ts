@@ -1,0 +1,39 @@
+import { z } from "zod";
+import { getDb } from "@/db";
+import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { deleteClient, updateClient } from "@/lib/clients/repo";
+import { clientSchema } from "@/lib/clients/validation";
+import { fieldErrors } from "@/lib/validation/field-errors";
+
+const idSchema = z.uuid();
+const notFound = () => Response.json({ error: "Client not found" }, { status: 404 });
+
+export async function PUT(request: Request, ctx: { params: Promise<{ id: string }> }) {
+  const session = await getSessionFromRequest(request);
+  if (!session) return unauthorized();
+  const id = idSchema.safeParse((await ctx.params).id);
+  if (!id.success) return notFound();
+
+  let json: unknown;
+  try {
+    json = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  const parsed = clientSchema.safeParse(json);
+  if (!parsed.success) {
+    return Response.json({ error: "Please fix the highlighted fields", fields: fieldErrors(parsed.error) }, { status: 422 });
+  }
+  // Matches on id AND workspace, so another account's client is simply "not found".
+  const updated = await updateClient(getDb(), session.workspaceId, id.data, parsed.data);
+  return updated ? Response.json({ ok: true }) : notFound();
+}
+
+export async function DELETE(request: Request, ctx: { params: Promise<{ id: string }> }) {
+  const session = await getSessionFromRequest(request);
+  if (!session) return unauthorized();
+  const id = idSchema.safeParse((await ctx.params).id);
+  if (!id.success) return notFound();
+  const deleted = await deleteClient(getDb(), session.workspaceId, id.data);
+  return deleted ? Response.json({ ok: true }) : notFound();
+}

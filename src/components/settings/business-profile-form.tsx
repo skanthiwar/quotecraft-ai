@@ -4,6 +4,7 @@ import { ImageUp, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/text-field";
 
 export interface ProfileValues {
   businessName: string;
@@ -18,54 +19,6 @@ export interface ProfileValues {
 }
 
 const MAX_BYTES = 256 * 1024;
-const inputClass =
-  "h-10 w-full rounded-sm border bg-surface px-3 text-sm placeholder:text-ink-3 hover:border-[#c9cee0]";
-
-function Field({
-  label,
-  name,
-  value,
-  onChange,
-  error,
-  hint,
-  placeholder,
-  className = "",
-  inputMode,
-  maxLength,
-}: {
-  label: string;
-  name: keyof ProfileValues;
-  value: string;
-  onChange: (v: string) => void;
-  error?: string;
-  hint?: string;
-  placeholder?: string;
-  className?: string;
-  inputMode?: "numeric" | "tel" | "email" | "url";
-  maxLength?: number;
-}) {
-  return (
-    <label className={`grid gap-1.5 text-xs font-semibold text-ink-2 ${className}`}>
-      {label}
-      <input
-        name={name}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        inputMode={inputMode}
-        maxLength={maxLength}
-        aria-invalid={error ? true : undefined}
-        className={`${inputClass} font-normal ${error ? "border-danger" : "border-border"}`}
-      />
-      {error ? (
-        <span className="font-medium text-danger">{error}</span>
-      ) : hint ? (
-        <span className="font-normal text-ink-3">{hint}</span>
-      ) : null}
-    </label>
-  );
-}
-
 export function BusinessProfileForm({
   initial,
   hasLogo,

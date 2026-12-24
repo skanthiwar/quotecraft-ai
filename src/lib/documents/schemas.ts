@@ -22,6 +22,7 @@ export const proposalSectionsSchema = z
 
 // Saving is lenient about blanks (a draft may be unfinished) but strict about sizes and shapes.
 export const quotationContentSchema = z.object({
+  clientId: z.uuid().nullable().optional(),
   clientName: text(120).trim(),
   title: text(160),
   notes: text(2000),
@@ -29,6 +30,7 @@ export const quotationContentSchema = z.object({
 });
 
 export const proposalContentSchema = z.object({
+  clientId: z.uuid().nullable().optional(),
   clientName: text(120).trim(),
   title: text(160),
   sections: proposalSectionsSchema,

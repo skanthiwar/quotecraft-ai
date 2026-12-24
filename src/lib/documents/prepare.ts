@@ -6,6 +6,7 @@ export interface PreparedDocument {
   type: DocumentType;
   title: string;
   clientName: string;
+  clientId: string | null;
   currency: string | null;
   totalMinor: bigint | null;
   content: unknown;
@@ -38,6 +39,7 @@ export function prepareDocument(input: unknown): PrepareResult {
         type: "quotation",
         title: data.title.trim(),
         clientName: data.clientName,
+        clientId: data.clientId ?? null,
         currency: data.form.currency,
         totalMinor: outcome.result.total,
         content,
@@ -48,6 +50,14 @@ export function prepareDocument(input: unknown): PrepareResult {
   const content = { clientName: data.clientName, title: data.title, sections: data.sections };
   return {
     ok: true,
-    doc: { type: "proposal", title: data.title.trim(), clientName: data.clientName, currency: null, totalMinor: null, content },
+    doc: {
+      type: "proposal",
+      title: data.title.trim(),
+      clientName: data.clientName,
+      clientId: data.clientId ?? null,
+      currency: null,
+      totalMinor: null,
+      content,
+    },
   };
 }

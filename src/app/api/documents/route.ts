@@ -19,6 +19,9 @@ export async function POST(request: Request) {
   if (!prepared.ok) return Response.json({ error: prepared.error, details: prepared.details }, { status: 422 });
 
   const result = await createDocument(getDb(), session.workspaceId, session.user.id, prepared.doc);
+  if (!result.ok && result.reason === "client") {
+    return Response.json({ error: "That client was not found." }, { status: 422 });
+  }
   if (!result.ok) {
     return Response.json(
       { error: `You have reached the limit of ${MAX_DOCUMENTS_PER_WORKSPACE} saved documents. Delete some to save more.` },

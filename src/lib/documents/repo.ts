@@ -1,6 +1,7 @@
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { schema, type AppDb } from "@/db";
 import type { DocumentType } from "@/db/schema/documents";
+import { clientExists } from "@/lib/clients/repo";
 import type { PreparedDocument } from "./prepare";
 
 const { documents: t } = schema;
@@ -19,6 +20,7 @@ export interface DocumentSummary {
 }
 
 export interface StoredDocument extends DocumentSummary {
+  clientId: string | null;
   content: unknown;
 }
 
@@ -29,7 +31,9 @@ export async function createDocument(
   workspaceId: string,
   userId: string,
   doc: PreparedDocument,
-): Promise<{ ok: true; id: string } | { ok: false; reason: "limit" }> {
+): Promise<{ ok: true; id: string } | { ok: false; reason: "limit" | "client" }> {
+  // A client id from the browser is only accepted if that client is in THIS workspace.
+  if (doc.clientId && !(await clientExists(db, workspaceId, doc.clientId))) return { ok: false, reason: "client" };
   const [{ n }] = await db.select({ n: count() }).from(t).where(eq(t.workspaceId, workspaceId));
   if (n >= MAX_DOCUMENTS_PER_WORKSPACE) return { ok: false, reason: "limit" };
   const [row] = await db
@@ -39,13 +43,20 @@ export async function createDocument(
   return { ok: true, id: row.id };
 }
 
-/** Returns false when the document does not exist in this workspace (or has another type). */
-export async function updateDocument(db: AppDb, workspaceId: string, id: string, doc: PreparedDocument): Promise<boolean> {
+/** "not_found": no such document in this workspace (or another type). "client": the client is not in this workspace. */
+export async function updateDocument(
+  db: AppDb,
+  workspaceId: string,
+  id: string,
+  doc: PreparedDocument,
+): Promise<"ok" | "not_found" | "client"> {
+  if (doc.clientId && !(await clientExists(db, workspaceId, doc.clientId))) return "client";
   const rows = await db
     .update(t)
     .set({
       title: doc.title,
       clientName: doc.clientName,
+      clientId: doc.clientId,
       currency: doc.currency,
       totalMinor: doc.totalMinor,
       content: doc.content,
@@ -53,7 +64,7 @@ export async function updateDocument(db: AppDb, workspaceId: string, id: string,
     })
     .where(and(eq(t.id, id), eq(t.workspaceId, workspaceId), eq(t.type, doc.type)))
     .returning({ id: t.id });
-  return rows.length > 0;
+  return rows.length > 0 ? "ok" : "not_found";
 }
 
 export async function getDocument(
@@ -94,6 +105,16 @@ export async function listDocuments(
     .limit(limit);
 }
 
+/** The documents written for one client, newest first. */
+export async function listDocumentsForClient(db: AppDb, workspaceId: string, clientId: string): Promise<DocumentSummary[]> {
+  return db
+    .select(summaryColumns)
+    .from(t)
+    .where(and(eq(t.workspaceId, workspaceId), eq(t.clientId, clientId)))
+    .orderBy(desc(t.updatedAt))
+    .limit(100);
+}
+
 export async function deleteDocument(db: AppDb, workspaceId: string, id: string): Promise<boolean> {
   const rows = await db
     .delete(t)
@@ -105,6 +126,7 @@ export async function deleteDocument(db: AppDb, workspaceId: string, id: string)
 export interface DashboardStats {
   quotations: number;
   proposals: number;
+  clients: number;
   /** Sum of INR quotations only: other currencies cannot be added to rupees. */
   quotedInrMinor: bigint;
   hasNonInr: boolean;
@@ -120,7 +142,12 @@ export async function getDashboardStats(db: AppDb, workspaceId: string): Promise
     })
     .from(t)
     .where(eq(t.workspaceId, workspaceId));
+  const [c] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(schema.clients)
+    .where(eq(schema.clients.workspaceId, workspaceId));
   return {
+    clients: c.n,
     quotations: row.quotations,
     proposals: row.proposals,
     quotedInrMinor: BigInt(row.inr ?? "0"),

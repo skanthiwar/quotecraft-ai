@@ -23,7 +23,7 @@ describe("seller block in PDFs", () => {
       QuotationPdf({
         data: {
           seller: { name: "Arista Digital", logo: logo ? { data: logo, format: "png" } : undefined, details: sellerDetails({ address: "1 MG Road", city: "Pune", state: "Maharashtra", pincode: "411001", gstin: "27AAPFU0939F1ZV", email: "hi@arista.example", phone: "+91 98765 43210", website: null }) },
-          clientName: "Northwind Retail Pvt. Ltd.", title: "Website redesign", notes: "", currency: "INR", issueDate: "1 Jan 2026", validUntil: "31 Jan 2026",
+          clientName: "Northwind Retail Pvt. Ltd.", clientDetails: sellerDetails({ address: "88 Baner Road", city: "Pune", state: "Maharashtra", pincode: "411045", gstin: "27AAPFU0939F1ZV", email: "ap@northwind.example", phone: null, website: null }), title: "Website redesign", notes: "", currency: "INR", issueDate: "1 Jan 2026", validUntil: "31 Jan 2026",
           lines: [{ description: "UI/UX design", quantity: "1", unitPrice: 4_500_000n, amount: 4_500_000n }], result,
         },
       }),
