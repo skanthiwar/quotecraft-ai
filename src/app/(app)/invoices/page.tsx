@@ -23,7 +23,12 @@ export default async function Page({ searchParams }: PageProps<"/invoices">) {
       <PageHeader
         title="Invoices"
         description="Bill your clients with GST-ready tax invoices. Start from an accepted quotation to carry over every line."
-        actions={<ButtonLink href="/invoices/new">+ New invoice</ButtonLink>}
+        actions={
+          <>
+            <ButtonLink href="/reports/gst" variant="secondary">GST sales register</ButtonLink>
+            <ButtonLink href="/invoices/new">+ New invoice</ButtonLink>
+          </>
+        }
       />
       {(docs.length > 0 || status) && <StatusFilter base="/invoices" type="invoice" active={status} />}
       {docs.length ? (
