@@ -96,3 +96,12 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - Stripe availability and fees for Indian businesses
 - Best-maintained auth library at the time of M3
 - Whether GST registration is needed before the first paid subscription (ask an accountant)
+
+## Share links (quotations, invoices, credit notes)
+
+- **What:** the owner makes a private link for an issued document. Anyone holding it can read that ONE document and download its PDF, with no account. Nothing else in the account is reachable from it.
+- **Token:** 32 random bytes (43 URL-safe characters), stored as-is in `share_links.token`. It is not hashed: the document it opens sits in the same database, so a database leak would expose it anyway, and the owner needs to copy the link again later. One link per document; "make a new link" replaces the token (the old address dies at once) and resets the counts; "turn off" keeps the row.
+- **Only issued documents:** not drafts, not cancelled ones. If a document later goes back to draft or is cancelled, its link stops working. Deleting the document deletes the link.
+- **"Opened" is real, but it is not a document status:** the shown page makes one POST from the visitor's browser. Link-preview robots fetch HTML but run no scripts, so they are not counted; the owner's own signed-in visit is not counted; visits less than 30 minutes apart count once. It is shown in the share panel ("Opened 3 times, last ..."), never as a `viewed` status, because it proves a page was opened by someone holding the link, not that the client read or accepted it.
+- **Public routes:** `/share/[token]` (page), `/api/share/[token]/pdf` (limited to 20 a minute per link, because it has no sign-in and rendering a PDF is costly), `/api/share/[token]/view` (always answers 204, so it reveals nothing). The page is `noindex` and sends no referrer.
+- **Not built yet:** proposals, statements, the client accepting a quotation online, email sending (needs a verified Resend domain).

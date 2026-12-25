@@ -1,3 +1,6 @@
+import { ShareLinkPanel } from "@/components/share/share-link-panel";
+import { getShare } from "@/lib/share/repo";
+import { toShareView } from "@/lib/share/view";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
@@ -53,6 +56,7 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
           You set this yourself. Recording payments below keeps it up to date: it becomes Paid when the balance reaches zero. QuoteCraft does not send invoices or check your bank.
         </p>
       </div>
+      {doc.status !== "void" && <ShareLinkPanel documentId={doc.id} issued={doc.status !== "draft"} share={toShareView(await getShare(db, session.workspaceId, doc.id))} />}
       {doc.totalMinor !== null && doc.currency && (
         <PaymentsPanel
           invoiceId={doc.id}

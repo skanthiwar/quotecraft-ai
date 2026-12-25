@@ -1,0 +1,97 @@
+import { getDb } from "@/db";
+import { getClient } from "@/lib/clients/repo";
+import { addDays, formatIsoDate, todayIst } from "@/lib/dates";
+import { creditNoteContentSchema, invoiceContentSchema, quotationContentSchema } from "@/lib/documents/schemas";
+import { displayStatus, invoiceDisplayStatus, type DisplayStatus } from "@/lib/documents/status";
+import { stateCodeOf, stateName } from "@/lib/gst/states";
+import { rupeesInWords } from "@/lib/money";
+import { listPayments } from "@/lib/payments/repo";
+import { creditedOn } from "@/lib/payments/settle";
+import { loadSeller, sellerDetails } from "@/lib/pdf/seller-data";
+import type { QuotationPdfData } from "@/lib/pdf/quotation-pdf";
+import { computeQuoteForm } from "@/lib/quotation/compute-form";
+import type { SharedDocument } from "./repo";
+
+export interface PublicDocument {
+  /** Everything the PDF needs; the web page shows the same figures from the same object. */
+  pdf: QuotationPdfData;
+  kind: "quotation" | "invoice" | "credit_note";
+  status: DisplayStatus;
+  /** Invoices: what is still owed, in minor units. */
+  balanceMinor: bigint | null;
+  /** "Valid until" (quotation) or "Due date" (invoice); null when none. */
+  secondDate: { label: string; value: string } | null;
+}
+
+/**
+ * Builds a shared document from what is SAVED. Nothing comes from the browser and nothing is recalculated by hand:
+ * the lines and totals are produced by the same money engine as the owner's own PDF.
+ * Null when the saved content cannot be read or calculated (the page then says the document is unavailable).
+ */
+export async function loadPublicDocument(shared: SharedDocument): Promise<PublicDocument | null> {
+  const db = getDb();
+  const { document: doc, workspaceId } = shared;
+  const schemaFor = doc.type === "invoice" ? invoiceContentSchema : doc.type === "credit_note" ? creditNoteContentSchema : quotationContentSchema;
+  const parsed = schemaFor.safeParse(doc.content);
+  if (!parsed.success) return null;
+  const c = parsed.data as Record<string, unknown> & { form: ReturnType<typeof quotationContentSchema.parse>["form"]; title: string; notes: string; clientName: string };
+  const outcome = computeQuoteForm(c.form);
+  if (!outcome.ok || !doc.currency) return null;
+
+  const seller = await loadSeller(workspaceId, undefined);
+  if (!seller) return null;
+  const saved = doc.clientId ? await getClient(db, workspaceId, doc.clientId) : null;
+  const isInvoice = doc.type === "invoice";
+  const isCredit = doc.type === "credit_note";
+
+  const created = todayIst(doc.createdAt);
+  const issueIso = (c.issueDate as string | undefined) ?? created;
+  const second = isInvoice ? (c.dueDate as string | null | undefined) : isCredit ? null : (c.validUntil as string | null | undefined);
+  const secondIso = second === undefined ? addDays(issueIso, isInvoice ? 15 : 30) : second;
+
+  const payments = isInvoice ? await listPayments(db, workspaceId, doc.id) : [];
+  const paid = payments.reduce((sum, r) => sum + r.amountMinor, 0n);
+  const credited = isInvoice ? await creditedOn(db, workspaceId, doc.id) : 0n;
+  const total = outcome.result.total;
+  const today = todayIst();
+  const status = isInvoice
+    ? invoiceDisplayStatus(doc.status, secondIso, today, { paid, credited, total })
+    : displayStatus(doc.status, secondIso, today);
+
+  const amounts = new Map(outcome.result.lines.map((l) => [l.id, l.amount]));
+  const pdf: QuotationPdfData = {
+    seller,
+    clientName: c.clientName,
+    clientDetails: saved ? sellerDetails({ ...saved, website: null }) : [],
+    title: c.title,
+    notes: c.notes,
+    currency: c.form.currency,
+    number: doc.number ?? undefined,
+    issueDate: formatIsoDate(issueIso),
+    validUntil: secondIso ? formatIsoDate(secondIso) : undefined,
+    kind: doc.type,
+    docLabel: isCredit ? "Credit note" : isInvoice ? (seller.gstin && c.form.taxKind !== "none" ? "Tax invoice" : "Invoice") : "Quotation",
+    reference: isInvoice || isCredit ? ((c.reference as string | undefined)?.trim() || undefined) : undefined,
+    placeOfSupply: (isInvoice || isCredit) && saved?.gstin && stateCodeOf(saved.gstin) ? `${stateName(stateCodeOf(saved.gstin)!)} (${stateCodeOf(saved.gstin)})` : undefined,
+    lines: outcome.input.lines.map((l, i) => ({
+      description: c.form.lines[i].description,
+      hsn: (c.form.lines[i].hsn ?? "").trim() || undefined,
+      rateBps: l.rateBps ?? (outcome.input.tax.kind === "gst_intra" || outcome.input.tax.kind === "gst_inter" ? outcome.input.tax.rateBps : undefined),
+      quantity: l.quantity,
+      unitPrice: l.unitPrice,
+      amount: amounts.get(l.id) ?? 0n,
+    })),
+    amountInWords: (isInvoice || isCredit) && c.form.currency === "INR" ? rupeesInWords(total) : undefined,
+    creditedMinor: credited,
+    paidMinor: paid,
+    perLineRates: outcome.input.lines.some((l) => l.rateBps !== undefined),
+    result: outcome.result,
+  };
+  return {
+    pdf,
+    kind: doc.type,
+    status,
+    balanceMinor: isInvoice ? total - paid - credited : null,
+    secondDate: secondIso ? { label: isInvoice ? "Due date" : "Valid until", value: formatIsoDate(secondIso) } : null,
+  };
+}
