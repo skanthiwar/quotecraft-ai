@@ -29,6 +29,7 @@ export default async function Page({ params }: PageProps<"/clients/[id]">) {
         description="Edit their details, or write something new for them."
         actions={
           <>
+            <ButtonLink href={`/clients/${client.id}/statement`} variant="secondary">Statement</ButtonLink>
             <ButtonLink href={`/quotations/new?client=${client.id}`} variant="secondary">New quotation</ButtonLink>
             <ButtonLink href={`/proposals/new?client=${client.id}`}>New proposal</ButtonLink>
           </>
