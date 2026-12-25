@@ -1,9 +1,50 @@
 # QuoteCraft AI
 
-AI-assisted proposals and GST-ready quotations for Indian freelancers and agencies.
-Next.js (App Router) + TypeScript + Tailwind CSS, deployed on Vercel.
+AI-assisted proposals and GST-ready quotations and invoices for Indian freelancers and small agencies.
+Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Deployed on Vercel.
 
-> Status: early development (milestone M2, foundation). See [docs/decision-log.md](docs/decision-log.md).
+**Live:** https://quotecraft-ai-ten.vercel.app
+
+> Status: working product in beta. Payments for QuoteCraft's own plans are built but switched off until
+> Razorpay keys are added, and sending documents by email waits for a verified sender domain.
+> See [What is built](#what-is-built) and [What is not built yet](#what-is-not-built-yet).
+
+## What is built
+
+**Documents**
+- **Proposals:** structured sections, with optional AI drafting from a short brief.
+- **Quotations:** line items, discount, GST (CGST + SGST or IGST), a GST rate and HSN/SAC code per line, branded PDF.
+- **Tax invoices:** created from a quotation or from scratch, their own number series, statuses, PDF with the amount in words.
+- **Payments:** record money received with numbered receipts (PDF), part payments, balance due.
+- **Credit notes:** issued against an invoice, can never exceed it; balance and status follow automatically.
+- **Repeating invoices:** a daily job makes draft copies on a schedule (weekly to yearly). Nothing is ever sent automatically.
+- **Templates and clients:** reusable templates, a client list with GSTIN and address.
+
+**Reports and sharing**
+- **GST sales register:** issued invoices and credit notes for a period with taxable value, CGST, SGST and IGST, by rate and by month, plus a CSV download for your accountant (Invoices → GST sales register).
+- **Client statements:** what a client was billed, credited and paid, with a running balance, unpaid invoices and ageing, as a PDF (client page → Statement).
+- **Share links:** a private link to an issued quotation, invoice or credit note. The client sees a read-only page and can download the PDF, with no account. The panel shows real "opened" counts. See [docs/decision-log.md](docs/decision-log.md#share-links-quotations-invoices-credit-notes).
+
+**Account and platform**
+- Sign-up with email verification, sign-in, password reset, one personal workspace per user, a full data export and account deletion.
+- Plans and billing: Free and Pro, with limits enforced on the server, and Razorpay subscriptions confirmed by signed webhooks. Until all four Razorpay variables are set, everyone is on an unlimited "beta" plan.
+- Search, dashboard, recent-activity log, rate limits, a strict Content-Security-Policy, a health check and structured logs ([docs/monitoring.md](docs/monitoring.md)).
+
+## What is not built yet
+
+- Emailing documents to clients. The code for sending exists for sign-up emails, but a sender domain you own must be verified in Resend before client emails can be delivered.
+- Sharing proposals and statements with a link, and letting a client accept a quotation online.
+- E-invoicing (IRN / QR). It needs an approved API provider.
+- Error tracking (Sentry), an uptime monitor and CAPTCHA keys. They need accounts the app cannot create.
+- Invoice numbers follow the calendar year, not the Indian financial year.
+
+## The rules this project never breaks
+
+- **All money is calculated on the server** in integer minor units (paise), with half-up rounding. The browser may preview, but its totals are never trusted or stored. **AI never sets a price, a tax or a total.**
+- **No fake analytics.** There is no "Viewed" document status. The only view information is the share-link open count, which is real and labelled as such.
+- **Every database query is scoped to the signed-in workspace.** A document, client or link id alone is never enough.
+- **Plan and usage limits are enforced on the backend.**
+- **No secrets in Git.** Never paste keys into chat, issues or logs.
 
 ## Requirements
 
@@ -19,7 +60,7 @@ cp .env.example .env.local   # Windows PowerShell: Copy-Item .env.example .env.l
 pnpm dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. If that port is busy, use `pnpm dev -p 3100`.
 
 ## Database and login
 
@@ -30,9 +71,16 @@ Open http://localhost:3000.
 4. `pnpm dev`, then open `/sign-up`. Without a Resend key, the verification link is
    printed in the terminal running `pnpm dev`.
 
-Changing the schema: edit `src/db/schema/*`, run `pnpm db:generate` (creates a SQL file in
-`drizzle/`, commit it), then `pnpm db:migrate`. Tests (`pnpm test`) run the real migrations
-against an in-memory Postgres, so no database is needed to run them.
+**Changing the schema:** edit `src/db/schema/*`, run `pnpm db:generate` (creates a SQL file in
+`drizzle/`, commit it), then `pnpm db:migrate`.
+
+> **Local and production currently share ONE database.** Anything you save locally is real data on the live site,
+> so do not create test invoices or fake users there. Tests do not need it: `pnpm test` runs the real migrations
+> against an in-memory Postgres.
+>
+> **Migrate before you deploy.** Code that reads a new table breaks the pages that use it until the table exists.
+> Run `pnpm db:migrate` first, confirm it printed "migrations applied successfully!", then merge and push.
+> Migrations are additive (new tables and columns), so an older deployment keeps working during the gap.
 
 ## Scripts
 
@@ -43,37 +91,79 @@ against an in-memory Postgres, so no database is needed to run them.
 | `pnpm start` | Run the production build locally |
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | TypeScript check without building |
-| `pnpm test` | Unit and database tests (Vitest) |
+| `pnpm test` | Unit and database tests (Vitest, about 350 tests) |
 | `pnpm db:generate` | Create a migration file from schema changes |
 | `pnpm db:migrate` | Apply migrations to the database in `.env.local` |
 | `pnpm db:studio` | Browse the database in your browser |
+| `pnpm email:preview` | Render the sign-up and reset emails to look at them |
+
+If `pnpm test` fails with "could not allocate memory" on a small machine, run fewer tests at once:
+`pnpm exec vitest run --maxWorkers=4`.
 
 ## Project layout
 
 ```
-src/app/              Routes. (app)/ is the signed-in area.
-src/components/ui/    Reusable UI primitives (Button, StatusBadge)
-src/components/app/   App shell (sidebar, top bar, mobile nav)
-src/components/brand/ Logo and brand pieces
-design/mockups/       Static HTML design mockups (reference only)
-docs/                 Decision log and research notes
+src/app/                 Routes. (app)/ is the signed-in area, (auth)/ sign-in and sign-up,
+                         (public)/ pages anyone with a link can open (shared documents).
+src/app/api/             API routes (documents, payments, billing, reports, share, cron, ...)
+src/components/          UI: ui/ primitives, app/ shell, plus one folder per feature
+src/db/schema/           Database tables (Drizzle). Migrations are in drizzle/
+src/lib/money/           The money engine: the ONLY place totals and tax are computed
+src/lib/documents/       Saving documents, numbering, statuses, credit-note rules
+src/lib/payments/        Payments, receipts, invoice balance and status
+src/lib/reports/         GST sales register
+src/lib/statements/      Client statements
+src/lib/share/           Share links and the public document
+src/lib/billing/         Plans, limits, Razorpay
+src/lib/pdf/             PDF layouts (@react-pdf/renderer)
+design/mockups/          Static HTML design mockups (reference only)
+docs/                    Decision log, monitoring guide, research notes
 ```
 
-Design tokens live in `src/app/globals.css`. Change colours and fonts there,
-not in individual components.
+Design tokens live in `src/app/globals.css`. Change colours and fonts there, not in individual components.
+The pages are built to work from 320px wide phones up to large desktops.
 
 ## Environment variables
 
-Documented in [.env.example](.env.example). Real values go in `.env.local`
-(never committed). On Vercel, set them in Project Settings > Environment Variables.
+Every variable is documented in [.env.example](.env.example). Real values go in `.env.local`
+(never committed). On Vercel, set them in Project Settings → Environment Variables, then redeploy.
+
+| Group | Variables | Notes |
+|---|---|---|
+| Required | `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `AUTH_SECRET`, `NEXT_PUBLIC_APP_URL` | `BLOB_READ_WRITE_TOKEN` appears in `.env.example` but nothing uses it yet (logos are stored in the database). |
+| Email | `RESEND_API_KEY`, `EMAIL_FROM` | A `resend.dev` sender can only deliver to your own Resend account address. Verify a domain to email anyone else. |
+| AI drafting | `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | Leave empty to switch AI off. Works with any OpenAI-compatible API (Gemini free tier is used today). |
+| Billing | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_PLAN_ID_PRO`, `RAZORPAY_WEBHOOK_SECRET` | Billing switches on only when **all four** are set. The webhook secret must be identical in Vercel and in Razorpay. |
+| Scheduled job | `CRON_SECRET` | 16+ characters. Protects the daily repeating-invoice job. Use a different value locally. |
+| Optional | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Sign-up CAPTCHA (Cloudflare Turnstile). Set both, then redeploy. Leave empty to switch it off. |
 
 ## Deployment
 
 1. Push to GitHub.
 2. Import the repository in Vercel. The Next.js preset needs no configuration.
 3. Every branch gets a preview deployment; `main` deploys to production.
+4. `vercel.json` schedules the daily repeating-invoice job (06:00 India time).
 
-## Project rules
+Pushing to `main` redeploys production. Before you push: lint, typecheck, tests and `pnpm build` must all pass,
+and any new migration must already be applied (see [Database and login](#database-and-login)).
 
-- All money is calculated on the server in integer minor units (paise). AI never sets prices or totals.
-- No secrets in Git. Subscription limits are enforced on the backend.
+**Billing go-live checklist** (Razorpay Subscriptions): create a Razorpay account and try everything in Test Mode first,
+generate test keys, create a monthly ₹499 plan, add the webhook `https://<your-domain>/api/billing/webhook` with the subscription
+events ticked, put all four variables in `.env.local` and Vercel, redeploy, then test a payment with Razorpay's test card.
+Switch to live keys only after that works.
+
+## Before real customers
+
+- Verify a sender domain in Resend, and set `EMAIL_FROM` on Vercel to an address on it.
+- Move AI from the free tier to a paid plan.
+- Use a separate production database, so local work cannot touch live data.
+- Vercel's Hobby plan is for non-commercial use: move to Pro when you take payments.
+- Have an accountant check the GST slabs, the invoice and credit-note layouts and the register.
+- Switch on an uptime monitor on `/api/health` ([docs/monitoring.md](docs/monitoring.md)).
+
+## Working on this code
+
+- This project uses a recent Next.js (16) with changes from older versions. Read the relevant guide in
+  `node_modules/next/dist/docs/` before relying on an API from memory (see [AGENTS.md](AGENTS.md)).
+- Work on a branch, run the checks, and merge to `main` only when you mean to deploy.
+- Decisions and the reasons behind them are recorded in [docs/decision-log.md](docs/decision-log.md). Add to it when you decide something non-obvious.
