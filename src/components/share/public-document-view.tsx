@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { Download, Smartphone } from "lucide-react";
 import { StatusBadge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { formatMoney, percentLabel } from "@/lib/money";
@@ -59,6 +59,24 @@ export function PublicDocumentView({ doc, token, beacon = true }: { doc: PublicD
           <Download aria-hidden className="size-4" /> Download PDF
         </a>
       </section>
+
+      {doc.upi && (
+        <section aria-label="Pay by UPI" className="mb-6 rounded-lg border border-border bg-surface p-5 shadow-sm">
+          <h2 className="text-lg font-bold">Pay by UPI</h2>
+          <div className="mt-3 flex flex-wrap items-center gap-5">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a small inline SVG data URI, nothing to optimise */}
+            <img src={doc.upi.qr} alt={`UPI QR code to pay ${money(doc.balanceMinor ?? 0n)}`} width={160} height={160} className="size-40 shrink-0 rounded-md border border-border bg-white p-1" />
+            <div className="min-w-0 flex-1 basis-56">
+              <p className="text-sm text-ink-2">Scan with any UPI app, or on your phone tap the button. The amount is filled in: <strong className="text-ink">{money(doc.balanceMinor ?? 0n)}</strong>.</p>
+              <a href={doc.upi.link} className={`${buttonClasses("primary", "lg")} mt-3`}>
+                <Smartphone aria-hidden className="size-4" /> Pay with a UPI app
+              </a>
+              <p className="mt-3 break-all text-sm">UPI ID: <strong>{doc.upi.id}</strong></p>
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-ink-3">Check the name and amount in your UPI app before you pay. {p.seller.name} marks this invoice paid once the money arrives, so it can take a little while to show here.</p>
+        </section>
+      )}
 
       {doc.respond && (
         <QuoteResponse token={token} sellerName={p.seller.name} clientName={p.clientName} total={money(r.total)} validUntil={doc.secondDate?.value ?? null} respond={doc.respond} />

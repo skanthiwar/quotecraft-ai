@@ -29,6 +29,8 @@ export const businessProfiles = pgTable("business_profiles", {
   website: text("website"),
   // Printed on every quotation PDF (e.g. bank / UPI details, standard terms).
   paymentDetails: text("payment_details"),
+  // UPI address for the "Pay by UPI" button and QR on shared invoices. Null = none.
+  upiId: text("upi_id"),
   defaultTerms: text("default_terms"),
   logoData: bytea("logo_data"),
   logoMime: text("logo_mime"),

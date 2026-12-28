@@ -17,6 +17,7 @@ export interface ProfileValues {
   phone: string;
   website: string;
   paymentDetails: string;
+  upiId: string;
   defaultTerms: string;
 }
 
@@ -206,6 +207,7 @@ export function BusinessProfileForm({
           <Field label="Phone" name="phone" value={v.phone} onChange={set("phone")} error={errors.phone} inputMode="tel" maxLength={20} />
           <Field label="Business email" name="email" value={v.email} onChange={set("email")} error={errors.email} inputMode="email" maxLength={160} />
           <Field label="Website" name="website" value={v.website} onChange={set("website")} error={errors.website} inputMode="url" placeholder="yourdomain.com" maxLength={120} />
+          <Field label="UPI ID" name="upiId" value={v.upiId} onChange={set("upiId")} error={errors.upiId} placeholder="name@bank" hint="Optional. Shows a Pay by UPI button and QR on your shared invoices, filled with the balance due. You record the payment yourself once it arrives." className="@lg:col-span-2" maxLength={100} />
           <TextArea
             label="Payment details"
             value={v.paymentDetails}

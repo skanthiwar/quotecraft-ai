@@ -5,6 +5,8 @@ import { creditNoteContentSchema, invoiceContentSchema, quotationContentSchema }
 import { displayStatus, invoiceDisplayStatus, type DisplayStatus } from "@/lib/documents/status";
 import { stateCodeOf, stateName } from "@/lib/gst/states";
 import { rupeesInWords } from "@/lib/money";
+import { getBusinessProfile } from "@/lib/business/profile";
+import { upiPayLink, upiQrDataUri } from "@/lib/payments/upi";
 import { listPayments } from "@/lib/payments/repo";
 import { creditedOn } from "@/lib/payments/settle";
 import { acceptedBlock } from "./accepted-block";
@@ -24,6 +26,8 @@ export interface PublicDocument {
   /** "Valid until" (quotation) or "Due date" (invoice); null when none. */
   secondDate: { label: string; value: string } | null;
   /** Quotations only: whether the client can accept or decline it here, and any answer already given. */
+  /** Unpaid INR invoices whose owner saved a UPI ID: the address, the upi:// link for phones and the same link as a QR image. */
+  upi?: { id: string; link: string; qr: string };
   respond?: {
     /** Sent, and not past its valid-until date. */
     open: boolean;
@@ -109,11 +113,23 @@ export async function loadPublicDocument(shared: SharedDocument): Promise<Public
       answer: last ? { action: last.action, name: last.responderName, at: formatIsoDate(todayIst(last.createdAt)) } : null,
     };
   }
+  // "Pay by UPI": only an unpaid INR invoice whose owner saved a UPI ID. The amount is the saved balance, from the same
+  // figures as the page. QuoteCraft cannot see a UPI payment: the owner records it themselves.
+  let upi: PublicDocument["upi"];
+  const balance = total - paid - credited;
+  if (isInvoice && doc.status === "sent" && balance > 0n && c.form.currency === "INR") {
+    const upiId = (await getBusinessProfile(db, workspaceId)).upiId;
+    if (upiId) {
+      const link = upiPayLink({ upiId, payeeName: seller.name, amountMinor: balance, note: doc.number ? `Invoice ${doc.number}` : "Invoice" });
+      upi = { id: upiId, link, qr: await upiQrDataUri(link) };
+    }
+  }
   return {
     pdf,
     kind: doc.type,
     status,
     respond,
+    upi,
     balanceMinor: isInvoice ? total - paid - credited : null,
     secondDate: secondIso ? { label: isInvoice ? "Due date" : "Valid until", value: formatIsoDate(secondIso) } : null,
   };

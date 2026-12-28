@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidUpiId } from "@/lib/payments/upi";
 import { isValidGstin } from "./gstin";
 
 /** Blank input becomes null, so "not provided" is stored one consistent way. */
@@ -40,6 +41,13 @@ export const profileSchema = z.object({
     .refine((v) => v === null || /^[0-9+()\-\s]{6,20}$/.test(v), "Enter a valid phone number."),
   website: optional(120),
   paymentDetails: optional(600),
+  upiId: z
+    .string()
+    .trim()
+    .max(100)
+    .default("")
+    .transform((v) => (v === "" ? null : v))
+    .refine((v) => v === null || isValidUpiId(v), "Enter a UPI ID like name@bank."),
   defaultTerms: optional(1500),
 });
 

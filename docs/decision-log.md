@@ -185,3 +185,12 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **Only while Accepted.** A quotation that is Sent, declined, or reopened by the owner prints exactly as before. No database change.
 - **Edits after acceptance are stated.** If the quotation was edited after it was accepted, the block says the figures above are the current ones and still shows the accepted total.
 - **The name is called what it is:** "as typed by the client", not a verified signature.
+
+## Pay by UPI on shared invoices
+
+- **A shortcut, not a gateway.** The shared invoice shows a QR code and a "Pay with a UPI app" button (a standard `upi://pay` link). Money goes straight from the client to the owner’s UPI. QuoteCraft never touches it, so there are no fees, no Razorpay account and no compliance burden. Real online payment through a gateway was deliberately left for later.
+- **Not confirmed automatically.** QuoteCraft cannot see a UPI payment, so an invoice stays unpaid until the owner records the payment. The page says so in plain words. Nothing claims "paid" without a recorded payment.
+- **Amount from the backend.** The amount is the invoice balance (total − payments − credit notes), calculated on the server from saved records and written with integer arithmetic. The browser supplies nothing. The balance shown follows each recorded payment. The payer’s UPI app may still let them change the amount.
+- **When it shows:** a Sent invoice, in INR, with a balance above zero, whose owner saved a UPI ID. Not for quotations, credit notes, paid, void or draft invoices, or other currencies.
+- **UPI ID is validated** (name@bank, letters, digits, dot, dash, underscore) so it cannot inject extra parts into the link. Migration 0020 adds `business_profiles.upi_id` (nullable). The QR is generated on our server with the `qrcode` package and shown as an inline SVG image, so nothing is sent to an outside service.
+- **Not in the PDF yet.** The PDF still shows only the free-text payment details.

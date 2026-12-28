@@ -34,6 +34,7 @@ export default async function Page() {
           phone: p.phone ?? "",
           website: p.website ?? "",
           paymentDetails: p.paymentDetails ?? "",
+          upiId: p.upiId ?? "",
           defaultTerms: p.defaultTerms ?? "",
         }}
         hasLogo={p.hasLogo}
