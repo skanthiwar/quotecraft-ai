@@ -19,6 +19,10 @@ import { invoiceDisplayStatus } from "@/lib/documents/status";
 import { listPayments, sumPayments } from "@/lib/payments/repo";
 import { getScheduleFor } from "@/lib/recurring/repo";
 import { listCreditNotes } from "@/lib/payments/settle";
+import { getClient } from "@/lib/clients/repo";
+import { DAILY_EMAIL_CAP, emailsSentToday } from "@/lib/email/document-mail-service";
+import { listSentReceipts } from "@/lib/email/receipt-service";
+import { emailConfigured, isSandboxSender } from "@/lib/email/send-document";
 
 export const metadata = { title: "Invoice · QuoteCraft AI" };
 
@@ -39,6 +43,7 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
   const defaultDates = { issueDate: created, validUntil: addDays(created, 15) };
   const [payments, creditNotes] = await Promise.all([listPayments(db, session.workspaceId, doc.id), listCreditNotes(db, session.workspaceId, doc.id)]);
   const schedule = await getScheduleFor(db, session.workspaceId, doc.id);
+  const [receiptClient, receiptProfile, receiptsSent, sentToday] = await Promise.all([doc.clientId ? getClient(db, session.workspaceId, doc.clientId) : null, getBusinessProfile(db, session.workspaceId), listSentReceipts(db, session.workspaceId, doc.id), emailsSentToday(db, session.workspaceId)]);
   const credited = creditNotes.filter((c) => c.status === "sent").reduce((a, c) => a + (c.totalMinor ?? 0n), 0n);
   const shown = invoiceDisplayStatus(doc.status, content.data.dueDate ?? null, todayIst(), { paid: sumPayments(payments), credited, total: doc.totalMinor });
 
@@ -75,7 +80,8 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
           cancelled={doc.status === "void"}
           today={todayIst()}
           creditNotes={creditNotes.map((c) => ({ id: c.id, number: c.number, totalMinor: (c.totalMinor ?? 0n).toString(), status: c.status }))}
-          payments={payments.map((p) => ({ id: p.id, receiptNumber: p.receiptNumber, amountMinor: p.amountMinor.toString(), paidOn: p.paidOn, method: p.method, note: p.note }))}
+          receiptMail={{ configured: emailConfigured(), sandbox: isSandboxSender(process.env.EMAIL_FROM), defaultTo: receiptClient?.email ?? "", defaultReplyTo: receiptProfile.email ?? "", left: Math.max(0, DAILY_EMAIL_CAP - sentToday) }}
+          payments={payments.map((p) => ({ id: p.id, receiptNumber: p.receiptNumber, amountMinor: p.amountMinor.toString(), paidOn: p.paidOn, method: p.method, note: p.note, emailed: receiptsSent.has(p.id) ? { to: receiptsSent.get(p.id)!.toEmail, at: receiptsSent.get(p.id)!.createdAt.toISOString() } : undefined }))}
         />
       )}
       <RecurringPanel

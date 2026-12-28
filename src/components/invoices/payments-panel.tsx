@@ -1,15 +1,17 @@
 "use client";
 
-import { Download, Plus, Trash2 } from "lucide-react";
+import { Download, Mail, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatMoney, toPlainDecimal } from "@/lib/money";
 import { paymentMethodLabels } from "@/lib/payments/schemas";
+import { ReceiptEmailForm, type ReceiptMailConfig } from "./receipt-email-form";
 
 const methods = Object.entries(paymentMethodLabels) as [keyof typeof paymentMethodLabels, string][];
 const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const emailedFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 const inputClass = "h-10 w-full rounded-sm border border-border bg-surface px-3 text-sm font-normal";
 
 export interface PaymentView {
@@ -20,6 +22,8 @@ export interface PaymentView {
   paidOn: string;
   method: keyof typeof paymentMethodLabels;
   note: string;
+  /** The latest receipt email that was accepted for this payment, if any. */
+  emailed?: { to: string; at: string };
 }
 
 export interface CreditNoteView {
@@ -39,6 +43,7 @@ export function PaymentsPanel({
   cancelled,
   today,
   creditNotes = [],
+  receiptMail,
 }: {
   invoiceId: string;
   currency: string;
@@ -47,6 +52,8 @@ export function PaymentsPanel({
   cancelled: boolean;
   today: string;
   creditNotes?: CreditNoteView[];
+  /** When given, each payment gets an "Email receipt" button. */
+  receiptMail?: ReceiptMailConfig;
 }) {
   const router = useRouter();
   const id = useId();
@@ -62,6 +69,7 @@ export function PaymentsPanel({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [emailing, setEmailing] = useState<string | null>(null);
 
   function start() {
     setAmount(toPlainDecimal(balance, currency));
@@ -187,6 +195,18 @@ export function PaymentsPanel({
                 >
                   <Download className="size-4" aria-hidden />
                 </a>
+                {receiptMail && !cancelled && (
+                  <button
+                    type="button"
+                    onClick={() => setEmailing(emailing === p.id ? null : p.id)}
+                    aria-label={`Email receipt ${p.receiptNumber}`}
+                    aria-expanded={emailing === p.id}
+                    title="Email receipt"
+                    className="grid size-8 place-items-center rounded-sm text-ink-2 hover:bg-lavender-soft hover:text-ink"
+                  >
+                    <Mail className="size-4" aria-hidden />
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={busy}
@@ -198,6 +218,8 @@ export function PaymentsPanel({
                   <Trash2 className="size-4" aria-hidden />
                 </button>
               </span>
+              {p.emailed && <span className="min-w-0 basis-full text-xs text-ink-3 [overflow-wrap:anywhere]">Receipt emailed to {p.emailed.to} on {emailedFmt.format(new Date(p.emailed.at))}</span>}
+              {receiptMail && emailing === p.id && <ReceiptEmailForm invoiceId={invoiceId} paymentId={p.id} receiptNumber={p.receiptNumber} config={receiptMail} onClose={() => setEmailing(null)} />}
             </li>
           ))}
         </ul>

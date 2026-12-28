@@ -194,3 +194,11 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **When it shows:** a Sent invoice, in INR, with a balance above zero, whose owner saved a UPI ID. Not for quotations, credit notes, paid, void or draft invoices, or other currencies.
 - **UPI ID is validated** (name@bank, letters, digits, dot, dash, underscore) so it cannot inject extra parts into the link. Migration 0020 adds `business_profiles.upi_id` (nullable). The QR is generated on our server with the `qrcode` package and shown as an inline SVG image, so nothing is sent to an outside service.
 - **Not in the PDF yet.** The PDF still shows only the free-text payment details.
+
+## Emailing a payment receipt
+
+- **Owner-initiated, per payment.** Each payment on an invoice has an Email receipt button. Nothing is sent automatically when a payment is recorded: a client is only emailed when the owner presses Send. Sending again is allowed (a client may lose it); the page shows the latest send.
+- **Same figures as the receipt download.** Both use `loadReceiptData`, which reads the saved payment, invoice and business profile. The balance is as it stood right after that payment, so an older receipt never shows a later balance. The email says "paid in full" when nothing is left.
+- **Receipt PDF attached, no private link.** The email does not need a share link, so it works even if the owner turned the link off.
+- **Same limits as every other email.** It is logged in `document_emails` with kind `receipt` and the payment it was for (migration 0021, additive `payment_id`, set to null if the payment is deleted so the daily count stays honest). It counts toward the 10-an-hour and 25-a-day limits. It does not appear under document emails or reminders.
+- **Honest wording.** "Emailed" means the email service accepted it, not that it was delivered or read. A failed send is logged in plain words and shown as a failure, never as sent. A cancelled invoice cannot have receipts emailed.

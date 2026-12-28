@@ -1,5 +1,6 @@
 import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { documents } from "./documents";
+import { payments } from "./payments";
 import { workspaces } from "./workspace";
 
 /**
@@ -18,8 +19,10 @@ export const documentEmails = pgTable(
     documentId: uuid("document_id")
       .notNull()
       .references(() => documents.id, { onDelete: "cascade" }),
-    /** "document": the document itself was sent. "reminder": a payment reminder for an unpaid invoice. */
-    kind: text("kind", { enum: ["document", "reminder"] }).notNull().default("document"),
+    /** "document": the document itself was sent. "reminder": a payment reminder for an unpaid invoice. "receipt": the receipt for one payment. */
+    kind: text("kind", { enum: ["document", "reminder", "receipt"] }).notNull().default("document"),
+    /** Receipts only: which payment the email was for. Null if that payment was later deleted. */
+    paymentId: uuid("payment_id").references(() => payments.id, { onDelete: "set null" }),
     toEmail: text("to_email").notNull(),
     status: text("status", { enum: ["sent", "failed"] }).notNull(),
     /** Plain-words reason when it failed (never a key or a raw provider body). */
