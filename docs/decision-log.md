@@ -150,3 +150,12 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **The client sees the last saved version.** If the owner edits a shared proposal and saves, the link shows the new text. The proposal page says to press Save first. The date shown is the day it was created, because a proposal has no date of its own.
 - **Email:** "Proposal from <business>", the link and the PDF attached, no money figures. The same limits apply (10 an hour, 25 a day).
 - **No prices on purpose.** Money stays in quotations and invoices, where the backend calculates it. The proposal tells the client where to find the quotation.
+
+## Sharing a client statement
+
+- **A statement is not a document, so it has its own link table** (`statement_shares`, migration 0017). A link points at one client, one currency and one fixed period, chosen when the link is made. The owner decides exactly what the client sees, and a period cannot drift to cover more than was intended.
+- **Live figures, fixed period.** The page and PDF are built with the same statement code as the owner's own page, from saved invoices, credit notes and payments. Nothing is stored in the link, so a payment recorded after the link was sent shows up on it.
+- **What a client sees:** their own invoices, credit notes and payments with a running balance, the unpaid invoices and ageing, and the business details. No links into the owner's pages. The page is `noindex`, sends no referrer, and shows "no longer available" once the link is off.
+- **Same rules as document links:** 43-character random token; one link per client + currency + period (making it again replaces the token, the old address dies at once and the counts reset); "turn off" keeps the row; real open counts only (browser beacon, not the owner, not within 30 minutes); the public PDF is limited to 20 a minute per link; at most 100 statement links per workspace. Deleting the client deletes its links.
+- **Routes:** owner `POST` and `DELETE /api/clients/[id]/statement/share` (body: currency, from, to); public `/share/statement/[token]`, `/api/share/statement/[token]/pdf`, `/api/share/statement/[token]/view` (always 204).
+- **Not built yet:** emailing a statement (Part 2, needs its own send log because a statement has no document row).

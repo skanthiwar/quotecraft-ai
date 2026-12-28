@@ -13,3 +13,4 @@ export * from "./billing";
 export * from "./share";
 export * from "./emails";
 export * from "./reminders";
+export * from "./statement-shares";

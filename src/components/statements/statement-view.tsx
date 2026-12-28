@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { buttonClasses } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import type { Statement } from "@/lib/statements/statement";
 
 const KIND = { invoice: "Invoice", credit_note: "Credit note", payment: "Payment" } as const;
 
-export function StatementView({ clientId, clientName, statement: st, currencies, today }: { clientId: string; clientName: string; statement: Statement; currencies: string[]; today: string }) {
+export function StatementView({ clientId, clientName, statement: st, currencies, today, shareSlot }: { clientId: string; clientName: string; statement: Statement; currencies: string[]; today: string; /** The share panel, shown under the period chooser. */ shareSlot?: ReactNode }) {
   const money = (v: bigint) => formatMoney(v, st.currency);
   const base = `/clients/${clientId}/statement`;
   const q = (from: string, to: string, currency = st.currency) => `from=${from}&to=${to}&currency=${currency}`;
@@ -81,6 +82,8 @@ export function StatementView({ clientId, clientName, statement: st, currencies,
         )}
         <p className="mt-3 text-xs text-ink-2">Showing {formatIsoDate(st.from)} to {formatIsoDate(st.to)} in {st.currency}. Drafts and cancelled invoices are left out.</p>
       </section>
+
+      {shareSlot}
 
       <section aria-label="Summary" className="mb-6 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
         {cards.map(([label, v, strong]) => (

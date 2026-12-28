@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
+import { StatementShare } from "@/components/share/statement-share";
 import { StatementView } from "@/components/statements/statement-view";
 import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/db";
@@ -37,5 +38,14 @@ export default async function Page({ params, searchParams }: PageProps<"/clients
   const asked = typeof q.currency === "string" ? q.currency : null;
   const currency = asked && currencies.includes(asked) ? asked : currencies.includes("INR") ? "INR" : currencies[0];
   const statement = await clientStatement(db, session.workspaceId, client.id, currency, from, to);
-  return <StatementView clientId={client.id} clientName={client.name} statement={statement} currencies={currencies} today={today} />;
+  return (
+    <StatementView
+      clientId={client.id}
+      clientName={client.name}
+      statement={statement}
+      currencies={currencies}
+      today={today}
+      shareSlot={<StatementShare workspaceId={session.workspaceId} clientId={client.id} currency={currency} from={from} to={to} />}
+    />
+  );
 }
