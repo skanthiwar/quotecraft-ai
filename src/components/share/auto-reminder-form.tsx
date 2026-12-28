@@ -15,7 +15,11 @@ export interface AutoView {
   max: number;
   to: string;
   note: string | null;
+  /** Date the last automatic reminder went out, already formatted, or null if none yet. */
+  lastSentLabel?: string | null;
 }
+
+const WORDING = ["the friendly reminder", "the second reminder", "the final reminder"];
 
 /**
  * Automatic payment reminders for one invoice. Off unless the owner switches it on here. The plan is stated in words
@@ -93,7 +97,7 @@ export function AutoReminderForm({
       {configured && hasDueDate && auto?.active && (
         <div className="mt-2 break-words text-sm text-ink-2">
           <p>
-            <strong className="text-ink">On.</strong> Next reminder to <strong>{auto.to}</strong> on {auto.nextLabel}. {auto.sentCount} of {auto.max} sent.
+            <strong className="text-ink">On.</strong> Next ({WORDING[Math.min(auto.sentCount, 2)]}) to <strong>{auto.to}</strong> on {auto.nextLabel}. {auto.sentCount} of {auto.max} sent{auto.lastSentLabel ? `, the last on ${auto.lastSentLabel}` : ""}.
           </p>
           {auto.note && <p className="mt-1 text-xs text-warning-ink">Last problem: {auto.note}</p>}
           <p className="mt-1 text-xs text-ink-3">If you send a reminder yourself, the next automatic one waits for the gap, so your client is never chased twice in a few days.</p>

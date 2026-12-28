@@ -5,7 +5,7 @@ import { DAILY_EMAIL_CAP, emailsSentToday } from "@/lib/email/document-mail-serv
 import { AUTO_EVERY_DAYS, AUTO_FIRST_AFTER_DAYS, AUTO_MAX, getReminderSchedule } from "@/lib/email/auto-reminders";
 import { listReminders, nextReminderAllowedAt } from "@/lib/email/reminder-service";
 import { emailConfigured, isSandboxSender } from "@/lib/email/send-document";
-import { formatIsoDate } from "@/lib/dates";
+import { formatIsoDate, todayIst } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { AutoReminderForm } from "./auto-reminder-form";
 import { ReminderForm } from "./reminder-form";
@@ -53,7 +53,7 @@ export async function ReminderPanel({ workspaceId, documentId, clientId, currenc
       firstAfterDays={AUTO_FIRST_AFTER_DAYS}
       everyDays={AUTO_EVERY_DAYS}
       max={AUTO_MAX}
-      auto={auto ? { active: auto.active, nextLabel: formatIsoDate(auto.nextRunDate), sentCount: auto.sentCount, max: AUTO_MAX, to: auto.toEmail, note: auto.note } : null}
+      auto={auto ? { active: auto.active, nextLabel: formatIsoDate(auto.nextRunDate), sentCount: auto.sentCount, max: AUTO_MAX, to: auto.toEmail, note: auto.note, lastSentLabel: auto.lastSentAt ? formatIsoDate(todayIst(auto.lastSentAt)) : null } : null}
     />
     </>
   );

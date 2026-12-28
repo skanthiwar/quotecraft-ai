@@ -236,3 +236,7 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **Fixed wording, never generated.** The text is written in code, not by AI. It never threatens, mentions legal action, interest or fees, because the app does not know the owner's terms and a wrong claim could harm the owner.
 - **Stage comes from the saved count.** The job derives the stage from how many automatic reminders were already sent, so a manual reminder in between does not skip a stage. The amounts and days late still come from saved records.
 - **Before the due date** the wording stays friendly whatever the stage. Every message still says "if you have already paid, please ignore this".
+
+## Automatic reminder panel: which wording is next
+
+- The invoice's automatic-reminder box now says which reminder is next (friendly, second or final), when it goes out, and the date the last automatic one was sent. Display only: it reads the saved count and dates, changes nothing about when or what is sent. No migration.
