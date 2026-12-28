@@ -27,6 +27,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 - **Email to a client:** from the same panel, email the link and the PDF from your business name, with replies going to your business address. Limited to 10 an hour and 25 a day. It only reaches clients once a sender domain is verified in Resend. See [docs/decision-log.md](docs/decision-log.md#emailing-documents-to-clients).
 - **Payment reminders:** on an invoice that is Sent and still has a balance, send one polite reminder by email (amount owed, due date, the invoice link). It is never sent automatically; one per invoice every 3 days; it counts toward the same email limits. See [docs/decision-log.md](docs/decision-log.md#payment-reminders).
 - **Unpaid invoices:** one page listing every Sent invoice that still has a balance, most overdue first, with the days overdue, the balance after payments and credit notes, and when the last reminder went. Totals are kept per currency. Reached from the Invoices page.
+- **Automatic payment reminders:** off unless you switch it on per invoice. A daily job (see `vercel.json`) emails your client a polite reminder 1 day after the due date, then every 7 days, up to 3 in all, and stops by itself when the invoice is paid, cancelled or you turn it off. Needs `CRON_SECRET` and a verified sender domain. See [docs/decision-log.md](docs/decision-log.md#scheduled-payment-reminders).
 
 **Account and platform**
 - Sign-up with email verification, sign-in, password reset, one personal workspace per user, a full data export and account deletion.
@@ -35,7 +36,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 
 ## What is not built yet
 
-- Emailing or sharing proposals and statements, and reminders that send themselves on a schedule (reminders are manual for now).
+- Emailing or sharing proposals and statements.
 - Letting a client accept a quotation online. (Emailing quotations, invoices and credit notes works, but only reaches clients once a sender domain is verified in Resend.)
 - E-invoicing (IRN / QR). It needs an approved API provider.
 - Error tracking (Sentry), an uptime monitor and CAPTCHA keys. They need accounts the app cannot create.
@@ -137,7 +138,7 @@ Every variable is documented in [.env.example](.env.example). Real values go in 
 | Email | `RESEND_API_KEY`, `EMAIL_FROM` | A `resend.dev` sender can only deliver to your own Resend account address. Verify a domain to email anyone else. |
 | AI drafting | `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | Leave empty to switch AI off. Works with any OpenAI-compatible API (Gemini free tier is used today). |
 | Billing | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_PLAN_ID_PRO`, `RAZORPAY_WEBHOOK_SECRET` | Billing switches on only when **all four** are set. The webhook secret must be identical in Vercel and in Razorpay. |
-| Scheduled job | `CRON_SECRET` | 16+ characters. Protects the daily repeating-invoice job. Use a different value locally. |
+| Scheduled jobs | `CRON_SECRET` | 16+ characters. Protects the two daily jobs (repeating invoices and automatic payment reminders). Use a different value locally. |
 | Optional | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Sign-up CAPTCHA (Cloudflare Turnstile). Set both, then redeploy. Leave empty to switch it off. |
 
 ## Deployment

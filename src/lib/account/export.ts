@@ -29,6 +29,7 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     .from(schema.documentEmails)
     .where(eq(schema.documentEmails.workspaceId, workspaceId))
     .orderBy(asc(schema.documentEmails.createdAt));
+  const reminderRows = await db.select().from(schema.reminderSchedules).where(eq(schema.reminderSchedules.workspaceId, workspaceId)).orderBy(asc(schema.reminderSchedules.createdAt));
   const activity = await db
     .select({ action: schema.auditLog.action, summary: schema.auditLog.summary, at: schema.auditLog.createdAt })
     .from(schema.auditLog)
@@ -51,6 +52,7 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     documents: documents.map(({ workspaceId: _d, createdByUserId: _u, totalMinor, ...d }) => (void _d, void _u, { ...d, totalMinor: totalMinor === null ? null : totalMinor.toString() })),
     payments: paymentRows.map((r) => ({ ...r, amountMinor: r.amountMinor.toString() })),
     documentEmails: emailRows,
+    reminderSchedules: reminderRows.map(({ workspaceId: _s, ...x }) => (void _s, x)),
     recurringInvoices: schedules.map(({ workspaceId: _r, ...s }) => (void _r, s)),
     templates: templates.map(({ workspaceId: _t, createdByUserId: _u, ...t }) => (void _t, void _u, t)),
     activity,

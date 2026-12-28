@@ -130,3 +130,14 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **Overdue means after the due date.** Due today is not overdue. An invoice with no due date is listed as "No due date" and is never counted as overdue. Order: most overdue first, then soonest due, then no due date.
 - **Currencies are never added together.** Each currency has its own totals.
 - **Read-only, no database change.** It reads existing data; "last reminder" is the latest reminder the email service accepted (a failed send does not count). Reminders are still sent one at a time from the invoice page; this page does not send anything.
+
+## Scheduled payment reminders
+
+- **Opt-in, per invoice, never a default.** Automatic emails reach a client without the owner reading each one, so they are off until the owner switches them on for an invoice, confirming the client's address. The screen states the plan in words first. Switching on never sends anything at once.
+- **The plan is fixed and gentle:** the first reminder the day after the due date, then one every 7 days, 3 in all, then it stops. It also stops when the invoice is paid, cancelled, the share link is turned off, or the owner turns it off. An invoice needs a due date to use it.
+- **Same checks as a manual reminder.** The job calls the same code, so it needs a Sent invoice with money owed, the active share link, the 3-day gap since any earlier reminder (a manual one counts) and the shared daily email cap. A manual reminder sent meanwhile simply postpones the next automatic one.
+- **Sent once, never twice.** Each due schedule is claimed in one atomic database update before anything is emailed, so two overlapping runs cannot both send. If a run dies after claiming, that reminder is skipped, never doubled.
+- **Failures are visible, not silent.** If the email service refuses, it tries again the next day and stops after 3 refusals in a row, with the reason shown on the invoice. Plan limits, the daily cap and the 3-day gap defer instead of failing.
+- **The invoice link uses the address the owner was on when switching it on**, because the job has no browser. That avoids relying on a setting that could be stale.
+- **When it runs:** `vercel.json` has a second daily job at 03:30 UTC (about 09:00 in India). On Vercel's free Hobby plan the exact minute can drift by up to an hour. Both jobs use `CRON_SECRET`; without it nothing runs.
+- **Honest wording:** "sent" means the email service accepted it, not that it was delivered or read. Each automatic send is recorded in the activity log.

@@ -2,10 +2,12 @@ import { getDb } from "@/db";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { getClient } from "@/lib/clients/repo";
 import { DAILY_EMAIL_CAP, emailsSentToday } from "@/lib/email/document-mail-service";
+import { AUTO_EVERY_DAYS, AUTO_FIRST_AFTER_DAYS, AUTO_MAX, getReminderSchedule } from "@/lib/email/auto-reminders";
 import { listReminders, nextReminderAllowedAt } from "@/lib/email/reminder-service";
 import { emailConfigured, isSandboxSender } from "@/lib/email/send-document";
 import { formatIsoDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
+import { AutoReminderForm } from "./auto-reminder-form";
 import { ReminderForm } from "./reminder-form";
 
 const daysBetween = (a: string, b: string) => Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 86_400_000);
@@ -17,17 +19,19 @@ const daysBetween = (a: string, b: string) => Math.round((Date.UTC(+b.slice(0, 4
  */
 export async function ReminderPanel({ workspaceId, documentId, clientId, currency, balanceMinor, dueDate, today }: { workspaceId: string; documentId: string; clientId: string | null; currency: string; balanceMinor: string; dueDate: string | null; today: string }) {
   const db = getDb();
-  const [client, profile, recent, nextAt, sentToday] = await Promise.all([
+  const [client, profile, recent, nextAt, sentToday, auto] = await Promise.all([
     clientId ? getClient(db, workspaceId, clientId) : null,
     getBusinessProfile(db, workspaceId),
     listReminders(db, workspaceId, documentId),
     nextReminderAllowedAt(db, workspaceId, documentId),
     emailsSentToday(db, workspaceId),
+    getReminderSchedule(db, workspaceId, documentId),
   ]);
   const daysOverdue = dueDate ? Math.max(0, daysBetween(dueDate, today)) : 0;
   const owed = formatMoney(BigInt(balanceMinor), currency);
   const headline = daysOverdue > 0 ? `${owed} is ${daysOverdue} day${daysOverdue === 1 ? "" : "s"} overdue` : dueDate ? `${owed} is due on ${formatIsoDate(dueDate)}` : `${owed} is still owed`;
   return (
+    <>
     <ReminderForm
       documentId={documentId}
       headline={headline}
@@ -40,5 +44,17 @@ export async function ReminderPanel({ workspaceId, documentId, clientId, currenc
       nextAllowedAt={nextAt ? nextAt.toISOString() : null}
       recent={recent.map((r) => ({ to: r.toEmail, status: r.status, at: r.createdAt.toISOString() }))}
     />
+    <AutoReminderForm
+      documentId={documentId}
+      configured={emailConfigured()}
+      hasDueDate={dueDate !== null}
+      defaultTo={auto?.toEmail ?? client?.email ?? ""}
+      defaultReplyTo={auto?.replyTo ?? profile.email ?? ""}
+      firstAfterDays={AUTO_FIRST_AFTER_DAYS}
+      everyDays={AUTO_EVERY_DAYS}
+      max={AUTO_MAX}
+      auto={auto ? { active: auto.active, nextLabel: formatIsoDate(auto.nextRunDate), sentCount: auto.sentCount, max: AUTO_MAX, to: auto.toEmail, note: auto.note } : null}
+    />
+    </>
   );
 }

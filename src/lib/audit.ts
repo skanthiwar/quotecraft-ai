@@ -37,7 +37,10 @@ export type AuditAction =
   | "share.create"
   | "share.revoke"
   | "email.send"
-  | "email.reminder";
+  | "email.reminder"
+  | "reminder.auto_on"
+  | "reminder.auto_off"
+  | "reminder.auto_run";
 
 export interface AuditEntry {
   workspaceId: string;
