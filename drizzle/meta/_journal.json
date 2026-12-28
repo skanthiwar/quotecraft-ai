@@ -169,6 +169,13 @@
       "when": 1798453287144,
       "tag": "0023_lively_timeslip",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798455005645,
+      "tag": "0024_daffy_changeling",
+      "breakpoints": true
     }
   ]
 }

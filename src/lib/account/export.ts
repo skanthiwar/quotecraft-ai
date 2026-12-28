@@ -36,6 +36,7 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     .where(eq(schema.statementEmails.workspaceId, workspaceId))
     .orderBy(asc(schema.statementEmails.createdAt));
   const sendScheduleRows = await db.select().from(schema.sendSchedules).where(eq(schema.sendSchedules.workspaceId, workspaceId)).orderBy(asc(schema.sendSchedules.createdAt));
+  const [digestRow] = await db.select().from(schema.ownerDigests).where(eq(schema.ownerDigests.workspaceId, workspaceId)).limit(1);
   const reminderRows = await db.select().from(schema.reminderSchedules).where(eq(schema.reminderSchedules.workspaceId, workspaceId)).orderBy(asc(schema.reminderSchedules.createdAt));
   const activity = await db
     .select({ action: schema.auditLog.action, summary: schema.auditLog.summary, at: schema.auditLog.createdAt })
@@ -61,6 +62,7 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     documentEmails: emailRows,
     statementEmails: statementEmailRows,
     sendSchedules: sendScheduleRows.map(({ workspaceId: _x, ...x }) => (void _x, x)),
+    ownerDigest: digestRow ? { enabled: digestRow.enabled, lastSentOn: digestRow.lastSentOn } : null,
     reminderSchedules: reminderRows.map(({ workspaceId: _s, ...x }) => (void _s, x)),
     recurringInvoices: schedules.map(({ workspaceId: _r, ...s }) => (void _r, s)),
     templates: templates.map(({ workspaceId: _t, createdByUserId: _u, ...t }) => (void _t, void _u, t)),

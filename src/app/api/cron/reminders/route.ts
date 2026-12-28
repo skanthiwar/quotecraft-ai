@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { getDb } from "@/db";
 import { runDueReminders } from "@/lib/email/auto-reminders";
+import { runDueDigests } from "@/lib/email/owner-digest";
 import { runDueSends } from "@/lib/email/scheduled-send";
 import { logEvent } from "@/lib/log";
 
@@ -29,5 +30,14 @@ export async function GET(request: Request) {
     logEvent("warn", "scheduled_send.run_failed", { message: err instanceof Error ? err.message.slice(0, 200) : "unknown" });
     scheduledSends = { error: true };
   }
-  return Response.json({ ...summary, scheduledSends }, { headers: { "Cache-Control": "no-store" } });
+  // The owner's morning summary also rides on this job. Same rule: a failure must not hide the other counts.
+  let digests: Awaited<ReturnType<typeof runDueDigests>> | { error: true };
+  try {
+    digests = await runDueDigests(getDb());
+    logEvent("info", "digest.run", { ...digests });
+  } catch (err) {
+    logEvent("warn", "digest.run_failed", { message: err instanceof Error ? err.message.slice(0, 200) : "unknown" });
+    digests = { error: true };
+  }
+  return Response.json({ ...summary, scheduledSends, digests }, { headers: { "Cache-Control": "no-store" } });
 }

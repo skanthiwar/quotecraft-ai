@@ -240,3 +240,12 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 ## Automatic reminder panel: which wording is next
 
 - The invoice's automatic-reminder box now says which reminder is next (friendly, second or final), when it goes out, and the date the last automatic one was sent. Display only: it reads the saved count and dates, changes nothing about when or what is sent. No migration.
+
+## Owner morning digest
+
+- **Off until the owner switches it on** (Settings → Daily summary email). Table `owner_digests`, one row per workspace (migration 0024, additive). Switching it on sends nothing at once, and needs email to be set up.
+- **Only to the owner.** It goes to the owner's own verified sign-in address, never to a client, and an unverified address gets nothing. Because it is not a client email it is not written to `document_emails` and does not use the 25-a-day client-email cap.
+- **Rides the existing daily job** (about 9 am India time), because Vercel Hobby limits the number of crons. The India day is claimed in one atomic update before anything is built or sent, so overlapping runs cannot send it twice. A refused send is logged and not retried that day.
+- **Only saved facts, added up by the server.** Overdue (count, total, the 5 most overdue), what became overdue yesterday, what is due in the next 3 days, payments recorded for yesterday, quotations a client answered yesterday, emails that went out or failed yesterday, and scheduled sends that failed. Currencies are never added together. "Sent" still means the email service accepted it, not that it was delivered.
+- **Quiet days send nothing.** If there is nothing at all to report, no email is sent. Names typed by people are escaped and kept to one line.
+- **Limit:** with the sandbox sender (`resend.dev`) it only reaches the Resend account owner's address; a verified domain is needed for it to reach any other owner.

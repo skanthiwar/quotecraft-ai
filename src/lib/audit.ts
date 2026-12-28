@@ -45,7 +45,9 @@ export type AuditAction =
   | "reminder.auto_run"
   | "invoice.send_scheduled"
   | "invoice.send_cancelled"
-  | "invoice.send_run";
+  | "invoice.send_run"
+  | "digest.on"
+  | "digest.off";
 
 export interface AuditEntry {
   workspaceId: string;

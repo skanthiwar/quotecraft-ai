@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
+import { OwnerDigestForm } from "@/components/settings/owner-digest-form";
 import { BusinessProfileForm } from "@/components/settings/business-profile-form";
 import { getDb } from "@/db";
 import { ActivityLog } from "@/components/settings/activity-log";
@@ -7,14 +8,18 @@ import { YourData } from "@/components/settings/your-data";
 import { listAudit } from "@/lib/audit";
 import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
+import { formatIsoDate } from "@/lib/dates";
+import { getDigestSetting } from "@/lib/email/owner-digest";
+import { emailConfigured } from "@/lib/email/send-document";
 
 export const metadata = { title: "Settings · QuoteCraft AI" };
 
 export default async function Page() {
   const session = await requireSession();
-  const [p, activity] = await Promise.all([
+  const [p, activity, digest] = await Promise.all([
     getBusinessProfile(getDb(), session.workspaceId),
     listAudit(getDb(), session.workspaceId, 30),
+    getDigestSetting(getDb(), session.workspaceId),
   ]);
   return (
     <>
@@ -40,6 +45,7 @@ export default async function Page() {
         hasLogo={p.hasLogo}
         logoVersion={p.logoUpdatedAt?.getTime() ?? 0}
       />
+      <OwnerDigestForm enabled={digest.enabled} configured={emailConfigured()} email={session.user.email} lastSentLabel={digest.lastSentOn ? formatIsoDate(digest.lastSentOn) : null} />
       <ActivityLog rows={activity} />
       <YourData />
     </>
