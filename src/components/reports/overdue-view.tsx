@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { PageHeader } from "@/components/app/page-header";
 import { formatIsoDate, todayIst } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -15,7 +16,7 @@ function dueCell(r: UnpaidInvoice) {
 }
 
 /** Everything clients still owe, most overdue first. Each row opens the invoice, where the payment reminder lives. */
-export function OverdueView({ report, onlyOverdue }: { report: UnpaidReport; onlyOverdue: boolean }) {
+export function OverdueView({ report, onlyOverdue, bulk }: { report: UnpaidReport; onlyOverdue: boolean; bulk?: ReactNode }) {
   const filters = [
     { label: "All unpaid", href: "/reports/overdue", active: !onlyOverdue },
     { label: "Overdue only", href: "/reports/overdue?show=overdue", active: onlyOverdue },
@@ -40,6 +41,8 @@ export function OverdueView({ report, onlyOverdue }: { report: UnpaidReport; onl
           </Link>
         ))}
       </div>
+
+      {bulk}
 
       {report.totalCount === 0 ? (
         <p className="rounded-lg border border-dashed border-border bg-surface p-8 text-center text-sm text-ink-2">

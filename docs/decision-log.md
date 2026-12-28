@@ -202,3 +202,13 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **Receipt PDF attached, no private link.** The email does not need a share link, so it works even if the owner turned the link off.
 - **Same limits as every other email.** It is logged in `document_emails` with kind `receipt` and the payment it was for (migration 0021, additive `payment_id`, set to null if the payment is deleted so the daily count stays honest). It counts toward the 10-an-hour and 25-a-day limits. It does not appear under document emails or reminders.
 - **Honest wording.** "Emailed" means the email service accepted it, not that it was delivered or read. A failed send is logged in plain words and shown as a failure, never as sent. A cancelled invoice cannot have receipts emailed.
+
+## Reminding several unpaid invoices at once
+
+- **A convenience on top of the single reminder, not a new way to email.** Every invoice in a batch goes through the same `sendInvoiceReminder` as a single reminder: it must be Sent and still owe money, the balance and dates are read from saved records, it is never repeated within 3 days, and it counts toward the 25-a-day cap. No migration.
+- **Choose, review, then send.** The owner picks the invoices, sees the exact list (invoice, client, address, balance) and confirms. The request must carry an explicit confirm flag. Nothing is ever sent automatically by this feature.
+- **The browser can only send invoice ids.** Each reminder goes to the client’s SAVED email. A typed address in the request is ignored, so the feature cannot be used to email arbitrary people. An invoice from another workspace is reported as not found. Clients with no saved email, a turned-off share link or a recent reminder are shown with the reason and cannot be selected.
+- **Small batches.** At most 10 per batch, the same as the hourly email limit; each real send uses one of the user’s 10 emails an hour.
+- **It stops instead of skipping ahead.** When the daily or hourly limit is reached, the rest are marked "not sent" and the screen says why. A sender-setup problem (not configured, sandbox, unverified domain) also stops the batch. A single refused email is shown as failed and the rest continue.
+- **One email per invoice.** A client with several unpaid invoices gets one reminder per invoice, not one combined email. A combined statement-style reminder is a possible later step.
+- **Honest results.** The result list says Sent, Not sent (with the reason) or Failed per invoice. "Sent" means the email service accepted it, not that it was delivered or read.
