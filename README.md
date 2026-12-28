@@ -33,8 +33,8 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 
 ## What is not built yet
 
-- Emailing documents to clients. The code for sending exists for sign-up emails, but a sender domain you own must be verified in Resend before client emails can be delivered.
-- Sharing proposals and statements with a link, and letting a client accept a quotation online.
+- Emailing or sharing proposals and statements, and payment reminders for overdue invoices.
+- Letting a client accept a quotation online. (Emailing quotations, invoices and credit notes works, but only reaches clients once a sender domain is verified in Resend.)
 - E-invoicing (IRN / QR). It needs an approved API provider.
 - Error tracking (Sentry), an uptime monitor and CAPTCHA keys. They need accounts the app cannot create.
 - Invoice numbers follow the calendar year, not the Indian financial year.
