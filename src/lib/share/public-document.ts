@@ -7,6 +7,7 @@ import { stateCodeOf, stateName } from "@/lib/gst/states";
 import { rupeesInWords } from "@/lib/money";
 import { listPayments } from "@/lib/payments/repo";
 import { creditedOn } from "@/lib/payments/settle";
+import { listResponses } from "./respond";
 import { loadSeller, sellerDetails } from "@/lib/pdf/seller-data";
 import type { QuotationPdfData } from "@/lib/pdf/quotation-pdf";
 import { computeQuoteForm } from "@/lib/quotation/compute-form";
@@ -21,6 +22,13 @@ export interface PublicDocument {
   balanceMinor: bigint | null;
   /** "Valid until" (quotation) or "Due date" (invoice); null when none. */
   secondDate: { label: string; value: string } | null;
+  /** Quotations only: whether the client can accept or decline it here, and any answer already given. */
+  respond?: {
+    /** Sent, and not past its valid-until date. */
+    open: boolean;
+    expired: boolean;
+    answer: { action: "accepted" | "declined"; name: string; at: string } | null;
+  };
 }
 
 /**
@@ -88,10 +96,21 @@ export async function loadPublicDocument(shared: SharedDocument): Promise<Public
     perLineRates: outcome.input.lines.some((l) => l.rateBps !== undefined),
     result: outcome.result,
   };
+  let respond: PublicDocument["respond"];
+  if (doc.type === "quotation") {
+    const expired = secondIso !== null && secondIso < today;
+    const last = doc.status === "accepted" || doc.status === "rejected" ? (await listResponses(db, workspaceId, doc.id, 1))[0] : undefined;
+    respond = {
+      open: doc.status === "sent" && !expired,
+      expired: doc.status === "sent" && expired,
+      answer: last ? { action: last.action, name: last.responderName, at: formatIsoDate(todayIst(last.createdAt)) } : null,
+    };
+  }
   return {
     pdf,
     kind: doc.type,
     status,
+    respond,
     balanceMinor: isInvoice ? total - paid - credited : null,
     secondDate: secondIso ? { label: isInvoice ? "Due date" : "Valid until", value: formatIsoDate(secondIso) } : null,
   };

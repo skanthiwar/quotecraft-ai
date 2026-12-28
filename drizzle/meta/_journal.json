@@ -134,6 +134,13 @@
       "when": 1798443930689,
       "tag": "0018_regular_tana_nile",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798444762562,
+      "tag": "0019_late_thor",
+      "breakpoints": true
     }
   ]
 }

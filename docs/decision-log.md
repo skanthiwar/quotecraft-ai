@@ -167,3 +167,13 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **One daily cap for everything.** The 25-a-day workspace cap and the 10-an-hour per-user limit now count documents, payment reminders and statements together (`emailsSentToday` adds the two logs). A refused send is not counted.
 - **The link rules carry over.** The link is made if there is none for that period, but a link the owner turned off is never switched back on by sending. A client with no invoices in the chosen currency, or a bad period, is refused before anything is sent.
 - **One recipient and a short note (600 characters)**, as with documents. The account export now includes the statement emails.
+
+## Clients accept a quotation online
+
+- **The link is the key.** Same trust as viewing: whoever holds the private link can answer. The client types their full name, ticks a box that names the total and the client, and presses Accept or Decline. Nothing is sent before that. The wording does not claim a legal signature: it records the client’s confirmation. A typed name is not a guaranteed legal e-signature; have a lawyer review this before relying on it for large contracts.
+- **Only when it makes sense.** The quotation must be Sent (not draft, void or already answered) and not past its valid-until date (issue date + 30 days when none was set; no date at all means no expiry). The quotation row is locked while answering, so two answers at once cannot both win.
+- **Final for the client, reopenable by the owner.** An answered quotation refuses further answers. The owner can set the status back to Sent to let the client answer again; earlier answers stay in the record.
+- **The owner’s own visit never counts.** A signed-in owner opening the link gets a refusal, so previewing cannot answer for a client.
+- **Evidence kept for the owner only** (`document_responses`, migration 0019): name, note, total and currency at that moment, the quotation’s content date, and the client’s IP address and browser. The IP and browser are never shown to the client. This is a decision that can be reversed if it is not wanted.
+- **Edited-after warning.** Changing status does not touch `updated_at` (the content date). If the quotation is edited after an answer, the owner’s panel warns that the client accepted an earlier version.
+- **Limits and notice.** 10 answers an hour per link and 30 per address. The owner gets an email and an audit entry; if either fails the answer is still saved.

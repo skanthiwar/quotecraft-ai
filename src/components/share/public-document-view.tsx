@@ -3,6 +3,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { formatMoney, percentLabel } from "@/lib/money";
 import type { PublicDocument } from "@/lib/share/public-document";
+import { QuoteResponse } from "./quote-response";
 import { ViewBeacon } from "./view-beacon";
 
 /** What a client sees when they open a shared link: the document, its totals, and a PDF download. Read-only. */
@@ -58,6 +59,10 @@ export function PublicDocumentView({ doc, token, beacon = true }: { doc: PublicD
           <Download aria-hidden className="size-4" /> Download PDF
         </a>
       </section>
+
+      {doc.respond && (
+        <QuoteResponse token={token} sellerName={p.seller.name} clientName={p.clientName} total={money(r.total)} validUntil={doc.secondDate?.value ?? null} respond={doc.respond} />
+      )}
 
       <section aria-label="Items" className="mb-6 overflow-x-auto rounded-lg border border-border bg-surface shadow-sm">
         <table className="w-full text-sm">

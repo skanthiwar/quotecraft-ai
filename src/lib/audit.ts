@@ -38,6 +38,7 @@ export type AuditAction =
   | "share.revoke"
   | "email.send"
   | "email.reminder"
+  | "quotation.client_response"
   | "reminder.auto_on"
   | "reminder.auto_off"
   | "reminder.auto_run";

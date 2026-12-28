@@ -1,3 +1,4 @@
+import { ClientResponsePanel } from "@/components/share/client-response-panel";
 import { SharePanel } from "@/components/share/share-panel";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -54,6 +55,7 @@ export default async function Page({ params }: PageProps<"/quotations/[id]">) {
         <StatusControl id={doc.id} type="quotation" status={doc.status} shown={shown} />
         <p className="mt-1.5 text-xs text-ink-3">You set this yourself. To send the quotation, use the share panel below: it can email your client the link and the PDF.</p>
       </div>
+      <ClientResponsePanel workspaceId={session.workspaceId} documentId={doc.id} updatedAt={doc.updatedAt} />
       {doc.status !== "void" && <SharePanel workspaceId={session.workspaceId} documentId={doc.id} status={doc.status} clientId={doc.clientId} />}
       <QuotationBuilder
         ai={await getAiStatus(db, session.workspaceId, todayIst())}
