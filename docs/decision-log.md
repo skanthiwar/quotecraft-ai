@@ -123,3 +123,10 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **Limits.** One successful reminder per invoice every 3 days (a failed send does not start the wait), the same 10 an hour per user and 25 a day per workspace as document emails. The cooldown is kept in the database, so it survives restarts.
 - **Same machinery.** Reminders reuse the email sender, the private share link (never switched back on if the owner turned it off) and the `document_emails` log, with a new `kind` column ("document" or "reminder", migration 0015). No PDF is attached; the link opens the invoice.
 - **Honest wording.** "Reminder sent" means the email service accepted it. It is not proof of delivery or that the client read it.
+
+## Unpaid invoices list
+
+- **One list, worked out on the server.** `/reports/overdue` lists every invoice marked Sent whose balance (total less recorded payments and issued credit notes) is above zero. Drafts, cancelled, Paid and fully credited invoices are not listed, so it never chases money that is not owed.
+- **Overdue means after the due date.** Due today is not overdue. An invoice with no due date is listed as "No due date" and is never counted as overdue. Order: most overdue first, then soonest due, then no due date.
+- **Currencies are never added together.** Each currency has its own totals.
+- **Read-only, no database change.** It reads existing data; "last reminder" is the latest reminder the email service accepted (a failed send does not count). Reminders are still sent one at a time from the invoice page; this page does not send anything.
