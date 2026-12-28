@@ -9,7 +9,7 @@ import { rateLimited } from "@/lib/rate-limit";
 
 const idSchema = z.uuid();
 const bodySchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("record"), method: z.enum(paymentMethods).default("upi") }),
+  z.object({ action: z.literal("record"), method: z.enum(paymentMethods).default("upi"), amount: z.string().max(20).optional() }),
   z.object({ action: z.literal("dismiss") }),
 ]);
 
@@ -35,7 +35,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
 
   const db = getDb();
   if (body.data.action === "record") {
-    const res = await recordClaim(db, session.workspaceId, session.user.id, invoiceId.data, claimId.data, body.data.method);
+    const res = await recordClaim(db, session.workspaceId, session.user.id, invoiceId.data, claimId.data, body.data.method, body.data.amount);
     if (!res.ok) return Response.json({ error: res.message, reason: res.reason }, { status: res.reason === "not_found" ? 404 : 409 });
     await audit(session, "payment.claim_recorded", "Recorded a payment from a client's notice", invoiceId.data);
     return Response.json({ ok: true });

@@ -14,6 +14,8 @@ export interface ClaimView {
   payerName: string;
   /** Already formatted, e.g. "₹23,600.00". */
   amount: string;
+  /** The same amount as plain digits for the box, e.g. "23600.00". */
+  amountInput: string;
   /** Already formatted dates. */
   paidOn: string;
   sentOn: string;
@@ -30,12 +32,14 @@ export function PaymentClaimsForm({ invoiceId, claims }: { invoiceId: string; cl
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [method, setMethod] = useState<keyof typeof paymentMethodLabels>("upi");
+  // The amount the owner will record, per notice. Empty = what the client said.
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
 
   async function act(claimId: string, action: "record" | "dismiss") {
     setBusy(claimId + action);
     setError(null);
     try {
-      const res = await fetch(`/api/invoices/${invoiceId}/payment-claims/${claimId}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(action === "record" ? { action, method } : { action }) });
+      const res = await fetch(`/api/invoices/${invoiceId}/payment-claims/${claimId}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(action === "record" ? { action, method, amount: amounts[claimId] } : { action }) });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error ?? "We could not save that. Please try again.");
       router.refresh();
@@ -77,8 +81,12 @@ export function PaymentClaimsForm({ invoiceId, claims }: { invoiceId: string; cl
                       ))}
                     </select>
                   </label>
+                  <label htmlFor={`${id}-a-${c.id}`} className="grid gap-1 text-xs font-semibold text-ink-2">
+                    Amount received
+                    <input id={`${id}-a-${c.id}`} inputMode="decimal" autoComplete="off" className="h-9 w-32 rounded-sm border border-border bg-surface px-2 text-sm font-normal" value={amounts[c.id] ?? c.amountInput} onChange={(e) => setAmounts((a) => ({ ...a, [c.id]: e.target.value }))} />
+                  </label>
                   <Button size="sm" disabled={busy !== null} onClick={() => act(c.id, "record")}>
-                    {busy === c.id + "record" ? "Recording…" : `Record ${c.amount}`}
+                    {busy === c.id + "record" ? "Recording…" : "Record payment"}
                   </Button>
                   <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => act(c.id, "dismiss")}>
                     {busy === c.id + "dismiss" ? "Dismissing…" : "It did not arrive"}

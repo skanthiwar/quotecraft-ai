@@ -8,7 +8,7 @@ import { rupeesInWords, toPlainDecimal } from "@/lib/money";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { hasRecentPendingClaim } from "@/lib/payments/claims";
 import { gatewayAcceptsPayments } from "@/lib/payments/gateway";
-import { upiPayLink, upiQrDataUri } from "@/lib/payments/upi";
+import { upiPayLink, upiQrDataUri, upiQrPng } from "@/lib/payments/upi";
 import { listPayments } from "@/lib/payments/repo";
 import { creditedOn } from "@/lib/payments/settle";
 import { acceptedBlock } from "./accepted-block";
@@ -128,6 +128,8 @@ export async function loadPublicDocument(shared: SharedDocument): Promise<Public
     if (upiId) {
       const link = upiPayLink({ upiId, payeeName: seller.name, amountMinor: balance, note: doc.number ? `Invoice ${doc.number}` : "Invoice" });
       upi = { id: upiId, link, qr: await upiQrDataUri(link) };
+      // The printed/attached PDF carries the same code, with the amount it was made for.
+      pdf.upiPay = { png: await upiQrPng(link), upiId, amountMinor: balance, asOf: formatIsoDate(today) };
     }
   }
   const payNow = isInvoice && doc.status === "sent" && balance > 0n && c.form.currency === "INR" && (await gatewayAcceptsPayments(db, workspaceId)) ? true : undefined;

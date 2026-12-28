@@ -28,6 +28,9 @@ export interface CombinedReminderInput {
   replyTo: string;
 }
 
+/** From this many days late, the oldest invoice makes the whole reminder firmer (still polite). */
+export const FIRM_AFTER_DAYS = 30;
+
 const timing = (i: CombinedReminderItem) => (i.daysOverdue > 0 && i.dueLabel ? `due ${i.dueLabel} (${i.daysOverdue} day${i.daysOverdue === 1 ? "" : "s"} ago)` : i.dueLabel ? `due ${i.dueLabel}` : "still open");
 
 export function combinedReminderSubject(i: Pick<CombinedReminderInput, "businessName" | "items">): string {
@@ -39,7 +42,15 @@ export function combinedReminderMessage(i: CombinedReminderInput): { subject: st
   const subject = combinedReminderSubject(i);
   const business = oneLine(i.businessName);
   const greeting = `Hi ${oneLine(i.clientName, 80) || "there"},`;
-  const intro = `This is a friendly reminder from ${business} about ${i.items.length} invoices that are still unpaid. The total still to be paid is ${i.total}.`;
+  // Tone follows how late things are. Fixed wording written here, never generated, and never a threat: no fees, no legal claims.
+  const lateItems = i.items.filter((x) => x.daysOverdue > 0 && !!x.dueLabel);
+  const oldest = lateItems.reduce((n, x) => Math.max(n, x.daysOverdue), 0);
+  const intro =
+    oldest >= FIRM_AFTER_DAYS
+      ? `We have not yet received payment for ${i.items.length} invoices from ${business}. ${lateItems.length} of them ${lateItems.length === 1 ? "is" : "are"} past the due date, the oldest by ${oldest} days, and ${i.total} is still unpaid in all. Could you please arrange payment at your earliest convenience, or reply to let us know if something is holding it up?`
+      : lateItems.length > 0
+        ? `This is a payment reminder from ${business} about ${i.items.length} invoices that are still unpaid. ${lateItems.length} of them ${lateItems.length === 1 ? "is" : "are"} past the due date. The total still to be paid is ${i.total}.`
+        : `This is a friendly reminder from ${business} about ${i.items.length} invoices that are still unpaid. The total still to be paid is ${i.total}.`;
   const ignore = "If you have already paid any of these, thank you, and please ignore those lines.";
   const replyLine = `Questions? Just reply to this email and it will reach ${business} at ${i.replyTo}.`;
   const small = `Sent with QuoteCraft AI on behalf of ${business}. Anyone with a link can open that invoice, so please do not forward this email.`;

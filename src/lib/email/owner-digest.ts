@@ -7,7 +7,7 @@ import { unpaidInvoices } from "@/lib/reports/overdue";
 import { digestIsEmpty, digestMessage, type DigestCurrency, type DigestData, type DigestLine } from "./owner-digest-email";
 import { emailConfigured, FAILURE_MESSAGES, sendDocumentMail } from "./send-document";
 
-const { ownerDigests: o, documents: d, payments: p, documentEmails: e, documentResponses: r, sendSchedules: s } = schema;
+const { paymentClaims: pc, gatewayPayments: gp, ownerDigests: o, documents: d, payments: p, documentEmails: e, documentResponses: r, sendSchedules: s } = schema;
 
 /** How many of the most overdue invoices the summary names; the rest are counted in the total. */
 const TOP = 5;
@@ -112,11 +112,15 @@ export async function buildDigest(db: AppDb, workspaceId: string, today: string,
     .orderBy(desc(r.createdAt))
     .limit(10);
 
+  const [notices] = await db.select({ n: sql<number>`count(*)::int` }).from(pc).where(and(eq(pc.workspaceId, workspaceId), eq(pc.status, "pending")));
+  const [review] = await db.select({ n: sql<number>`count(*)::int` }).from(gp).where(and(eq(gp.workspaceId, workspaceId), eq(gp.status, "needs_review")));
+
   return {
     dayLabel: formatIsoDate(today),
     currencies: [...byCurrency.values()].sort((a, b) => (a.currency === "INR" ? -1 : b.currency === "INR" ? 1 : a.currency.localeCompare(b.currency))),
     emailsSent,
     emailsFailed,
+    waiting: { paidNotices: notices?.n ?? 0, onlineReview: review?.n ?? 0 },
     scheduledProblems: problems.map((x) => ({ number: x.number ?? "No number", note: x.note ?? "" })),
     answers: answers.map((x) => ({ number: x.number ?? "No number", client: x.client, action: x.action, amount: x.total !== null && x.currency ? formatMoney(x.total, x.currency) : "" })),
     url: `${baseUrl.replace(/\/+$/, "")}/dashboard`,

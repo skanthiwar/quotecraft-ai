@@ -1,4 +1,4 @@
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatMoney, percentLabel, type QuoteResult } from "@/lib/money";
 import { SellerBlock, type SellerInfo } from "./seller";
 
@@ -31,6 +31,8 @@ export interface QuotationPdfData {
   /** Invoices: value of issued credit notes against it. */
   creditedMinor?: bigint;
   perLineRates?: boolean;
+  /** Unpaid rupee invoices whose owner saved a UPI ID: a scannable pay QR. The amount in it is the balance WHEN THIS PDF WAS MADE, and the page says so. */
+  upiPay?: { png: Buffer; upiId: string; amountMinor: bigint; asOf: string };
   /** Quotations the client accepted online: who, when, and the total they accepted. Printed after the totals. */
   accepted?: { name: string; date: string; total?: string; editedAfter?: boolean };
   result: QuoteResult;
@@ -67,6 +69,8 @@ const s = StyleSheet.create({
   tRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 3, color: C.ink2 },
   grand: { flexDirection: "row", justifyContent: "space-between", borderTopWidth: 2, borderTopColor: C.ink, marginTop: 6, paddingTop: 8, fontSize: 13, fontWeight: 700, color: C.ink },
   notesBox: { marginTop: 26 },
+  upiBox: { marginTop: 22, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: C.border, borderRadius: 6, padding: 10 },
+  upiQr: { width: 86, height: 86, marginRight: 14 },
   notes: { fontSize: 9, color: C.ink2, lineHeight: 1.5 },
   footer: { position: "absolute", bottom: 28, left: 48, right: 48, flexDirection: "row", justifyContent: "space-between", fontSize: 8, color: C.ink3, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 8 },
 });
@@ -200,6 +204,22 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
           <View style={s.notesBox} wrap={false}>
             <Text style={s.small}>Payment details</Text>
             <Text style={s.notes}>{data.seller.paymentDetails}</Text>
+          </View>
+        ) : null}
+
+        {data.upiPay ? (
+          <View style={s.upiBox} wrap={false}>
+            {/* react-pdf's Image: a PDF drawing has no alt text */}
+            {/* eslint-disable-next-line jsx-a11y/alt-text */}
+            <Image src={{ data: data.upiPay.png, format: "png" }} style={s.upiQr} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.small}>Pay by UPI</Text>
+              <Text style={s.notes}>Scan with any UPI app. UPI ID: {data.upiPay.upiId}</Text>
+              <Text style={[s.notes, { marginTop: 3 }]}>
+                Amount in the code: <Money value={data.upiPay.amountMinor} currency="INR" bold /> (balance on {data.upiPay.asOf}). If you have paid part of it since, change the amount in your app.
+              </Text>
+              <Text style={[s.notes, { marginTop: 3, color: C.ink3 }]}>Check the name and amount in your UPI app before you pay.</Text>
+            </View>
           </View>
         ) : null}
 

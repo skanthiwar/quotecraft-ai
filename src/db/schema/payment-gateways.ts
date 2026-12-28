@@ -29,13 +29,14 @@ export const paymentGateways = pgTable("payment_gateways", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const gatewayPaymentStatuses = ["created", "paid", "needs_review", "cancelled", "expired"] as const;
+export const gatewayPaymentStatuses = ["created", "paid", "needs_review", "resolved", "cancelled", "expired"] as const;
 export type GatewayPaymentStatus = (typeof gatewayPaymentStatuses)[number];
 
 /**
  * One online payment attempt: a Razorpay payment link made for an invoice's balance. `paid` means Razorpay's signed message said so
  * AND the amount matched, and a real payment row was recorded (`payment_id`). `needs_review` means money may have arrived but could not
- * be recorded safely (the invoice was settled meanwhile, or the amount differed): the owner decides. Workspace-scoped.
+ * be recorded safely (the invoice was settled meanwhile, or the amount differed): the owner decides, and `resolved` means they did
+ * (refunded it, or recorded it by hand). Workspace-scoped.
  */
 export const gatewayPayments = pgTable(
   "gateway_payments",

@@ -322,7 +322,7 @@ describe("client 'I have paid' notices (real migrations, in-memory Postgres, stu
       await recordPayment(db, w, sessionUser, { documentId: inv.id, amountMinor: 1000000n, paidOn: yesterday, method: "cash", note: "" }); // owner already recorded 10,000
       const res = await ownerCall(inv.id, c.id, { action: "record" });
       expect(res.status).toBe(409);
-      expect((await res.json()).error).toMatch(/Dismiss the notice/);
+      expect((await res.json()).error).toMatch(/smaller amount, or dismiss the notice/);
       expect((await claims(inv.id))[0].status).toBe("pending");
       expect(await payments(inv.id)).toHaveLength(1);
     });
@@ -383,9 +383,9 @@ describe("client 'I have paid' notices (real migrations, in-memory Postgres, stu
     });
 
     it("the owner's panel says it is only their word, and lists recorded and dismissed ones quietly", () => {
-      const claim = (over: object) => ({ id: "c1", status: "pending" as const, payerName: "Ravi", amount: "₹23,600.00", paidOn: "27 Dec 2026", sentOn: "28 Dec 2026", reference: "UTR1", ...over });
+      const claim = (over: object) => ({ id: "c1", status: "pending" as const, payerName: "Ravi", amount: "₹23,600.00", amountInput: "23600.00", paidOn: "27 Dec 2026", sentOn: "28 Dec 2026", reference: "UTR1", ...over });
       const html = renderToStaticMarkup(createElement(PaymentClaimsForm, { invoiceId: "i", claims: [claim({}), claim({ id: "c2", status: "recorded" }), claim({ id: "c3", status: "dismissed" })] })).replace(/<!-- -->/g, "");
-      for (const part of ["Your client says they paid", "only their word", "nothing is marked paid yet", "Record ₹23,600.00", "It did not arrive", "Reference: <span class=\"[overflow-wrap:anywhere]\">UTR1</span>", "Recorded: Ravi", "Dismissed: Ravi", "paused for a few days"]) expect(html).toContain(part);
+      for (const part of ["Your client says they paid", "only their word", "nothing is marked paid yet", "Record payment", "Amount received", "value=\"23600.00\"", "It did not arrive", "Reference: <span class=\"[overflow-wrap:anywhere]\">UTR1</span>", "Recorded: Ravi", "Dismissed: Ravi", "paused for a few days"]) expect(html).toContain(part);
     });
 
     it("the owner email names the amount and says it is only their word", () => {

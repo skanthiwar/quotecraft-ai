@@ -23,7 +23,7 @@ const everyEmail = () => ({
   response: responseEmailMessage({ action: "accepted", responderName: "Ravi", note: "ok", clientName: "Northwind", number: "QT-1", title: "Site", total: "₹1.00", url }),
   paid: paidNoticeEmailMessage({ payerName: "Ravi", clientName: "Northwind", number: "INV-1", amount: "₹1.00", paidOn: "28 Dec 2026", reference: "ref", url }),
   trial: trialEndingMessage({ daysLeft: 2, endsOnLabel: "30 Dec 2026", priceInr: 499, url }),
-  digest: digestMessage({ dayLabel: "29 Dec 2026", currencies: [], emailsSent: 1, emailsFailed: 0, scheduledProblems: [], answers: [], url }),
+  digest: digestMessage({ dayLabel: "29 Dec 2026", currencies: [], emailsSent: 1, emailsFailed: 0, scheduledProblems: [], waiting: { paidNotices: 0, onlineReview: 0 }, answers: [], url }),
 });
 
 describe("every email shares one premium brand frame", () => {

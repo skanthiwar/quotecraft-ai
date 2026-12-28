@@ -24,6 +24,11 @@ export function upiPayLink(i: { upiId: string; payeeName: string; amountMinor: b
   return `upi://pay?${q.toString().replace(/\+/g, "%20")}`;
 }
 
+/** The same QR as a PNG (for a PDF, which cannot draw an SVG data address). Built on our server. */
+export function upiQrPng(link: string): Promise<Buffer> {
+  return QRCode.toBuffer(link, { type: "png", margin: 1, width: 320, errorCorrectionLevel: "M" });
+}
+
 /** The link as a QR image (an SVG data URI that can go straight into an <img>). Built on our server, nothing is sent out. */
 export async function upiQrDataUri(link: string): Promise<string> {
   const svg = await QRCode.toString(link, { type: "svg", margin: 1, errorCorrectionLevel: "M" });

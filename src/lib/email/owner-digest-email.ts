@@ -38,6 +38,8 @@ export interface DigestData {
   emailsFailed: number;
   /** Scheduled invoice sends that did not go out, with the reason in plain words. */
   scheduledProblems: { number: string; note: string }[];
+  /** Things waiting for the owner right now (not just yesterday), until they deal with them. */
+  waiting: { paidNotices: number; onlineReview: number };
   /** Quotations a client answered. */
   answers: { number: string; client: string; action: "accepted" | "declined"; amount: string }[];
   url: string;
@@ -48,7 +50,7 @@ const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica
 
 /** True when there is nothing at all to tell the owner: then no email is sent. */
 export function digestIsEmpty(d: DigestData): boolean {
-  return d.currencies.length === 0 && d.emailsSent === 0 && d.emailsFailed === 0 && d.scheduledProblems.length === 0 && d.answers.length === 0;
+  return d.currencies.length === 0 && d.emailsSent === 0 && d.emailsFailed === 0 && d.scheduledProblems.length === 0 && d.answers.length === 0 && d.waiting.paidNotices === 0 && d.waiting.onlineReview === 0;
 }
 
 export function digestMessage(d: DigestData): { subject: string; text: string; html: string } {
@@ -84,6 +86,10 @@ export function digestMessage(d: DigestData): { subject: string; text: string; h
     const line = `${d.emailsSent} email${d.emailsSent === 1 ? "" : "s"} went to clients${d.emailsFailed ? `, ${d.emailsFailed} did not go out` : ""}`;
     section("Emails yesterday", [line + ". Sent means the email service accepted it, not that it was delivered or read."], row(line, ""));
   }
+  const waits: string[] = [];
+  if (d.waiting.paidNotices) waits.push(`${d.waiting.paidNotices} client payment notice${d.waiting.paidNotices === 1 ? " is" : "s are"} waiting for you to confirm or dismiss. It is only the client's word until you check your account.`);
+  if (d.waiting.onlineReview) waits.push(`${d.waiting.onlineReview} online payment${d.waiting.onlineReview === 1 ? " needs" : "s need"} your review (see the invoice). Check your Razorpay dashboard.`);
+  if (waits.length) section("Waiting for you", waits.map((w) => `- ${w}`), waits.map((w) => row(w, "", C.danger)).join(""));
   if (d.scheduledProblems.length) {
     section("Needs your attention", d.scheduledProblems.map((p) => `- ${p.number}: scheduled send did not go out. ${p.note}`), d.scheduledProblems.map((p) => row(`${p.number}: scheduled send did not go out. ${oneLine(p.note, 160)}`, "", C.danger)).join(""));
   }

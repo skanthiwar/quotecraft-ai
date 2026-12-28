@@ -6,6 +6,7 @@ import { formatMoney } from "@/lib/money";
 import { TOKEN_FORMAT } from "@/lib/share/repo";
 import { unpaidInvoices } from "@/lib/reports/overdue";
 import { recordPayment } from "./repo";
+import { parsePaymentAmount } from "./schemas";
 
 const { paymentClaims: c, shareLinks: s, documents: d } = schema;
 
@@ -96,7 +97,7 @@ const MESSAGES: Record<ResolveFailure, string> = {
  * The notice is claimed first in one atomic update, so a double click cannot record two payments; if recording fails the notice goes
  * back to waiting. RULE: workspace-scoped.
  */
-export async function recordClaim(db: AppDb, workspaceId: string, userId: string, documentId: string, claimId: string, method: PaymentMethod = "upi"): Promise<ResolveResult & { message?: string }> {
+export async function recordClaim(db: AppDb, workspaceId: string, userId: string, documentId: string, claimId: string, method: PaymentMethod = "upi", amountInput?: string): Promise<ResolveResult & { message?: string }> {
   const [claimed] = await db
     .update(c)
     .set({ status: "recorded", resolvedAt: new Date() })
@@ -106,11 +107,23 @@ export async function recordClaim(db: AppDb, workspaceId: string, userId: string
     const [exists] = await db.select({ id: c.id }).from(c).where(and(eq(c.id, claimId), eq(c.workspaceId, workspaceId), eq(c.documentId, documentId))).limit(1);
     return exists ? { ok: false, reason: "already_done", message: MESSAGES.already_done } : { ok: false, reason: "not_found", message: MESSAGES.not_found };
   }
-  const note = `Client's payment notice${claimed.reference ? `, reference ${claimed.reference}` : ""}`.slice(0, 200);
-  const paid = await recordPayment(db, workspaceId, userId, { documentId: claimed.documentId, amountMinor: claimed.amountMinor, paidOn: claimed.paidOn, method, note });
+  // The owner may correct the amount to what really reached their account. It is parsed by the money engine and must be above zero;
+  // recordPayment then refuses anything above the balance.
+  let amountMinor = claimed.amountMinor;
+  if (amountInput !== undefined && amountInput.trim() !== "") {
+    const parsed = parsePaymentAmount(amountInput, claimed.currency);
+    if (!parsed.ok) {
+      await db.update(c).set({ status: "pending", resolvedAt: null }).where(eq(c.id, claimed.id));
+      return { ok: false, reason: "not_recorded", message: parsed.error };
+    }
+    amountMinor = parsed.minor;
+  }
+  const differs = amountMinor !== claimed.amountMinor;
+  const note = `Client's payment notice${claimed.reference ? `, reference ${claimed.reference}` : ""}${differs ? ` (client said ${formatMoney(claimed.amountMinor, claimed.currency)}; recorded as received)` : ""}`.slice(0, 200);
+  const paid = await recordPayment(db, workspaceId, userId, { documentId: claimed.documentId, amountMinor, paidOn: claimed.paidOn, method, note });
   if (!paid.ok) {
     await db.update(c).set({ status: "pending", resolvedAt: null }).where(eq(c.id, claimed.id));
-    const why = paid.reason === "too_much" ? `The invoice now owes less than ${formatMoney(claimed.amountMinor, claimed.currency)}, so this cannot be recorded as given. Dismiss the notice and record the real amount yourself.` : MESSAGES.not_recorded;
+    const why = paid.reason === "too_much" ? `The invoice now owes less than ${formatMoney(amountMinor, claimed.currency)}, so this amount is too much. Enter a smaller amount, or dismiss the notice.` : MESSAGES.not_recorded;
     return { ok: false, reason: "not_recorded", message: why };
   }
   await db.update(c).set({ paymentId: paid.id }).where(eq(c.id, claimed.id));

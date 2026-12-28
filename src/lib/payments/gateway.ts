@@ -248,6 +248,21 @@ export async function handleGatewayWebhook(db: AppDb, hookToken: string, rawBody
   }
 }
 
+/**
+ * The owner says they dealt with a flagged online payment (refunded it in Razorpay, or recorded it by hand). Only a "needs review" one can
+ * be resolved, and only once. It never records money by itself. RULE: workspace-scoped.
+ */
+export async function resolveGatewayPayment(db: AppDb, workspaceId: string, documentId: string, id: string): Promise<"ok" | "not_found" | "not_flagged"> {
+  const done = await db
+    .update(gp)
+    .set({ status: "resolved", note: "Dealt with by you." })
+    .where(and(eq(gp.id, id), eq(gp.workspaceId, workspaceId), eq(gp.documentId, documentId), eq(gp.status, "needs_review")))
+    .returning({ id: gp.id });
+  if (done.length) return "ok";
+  const [exists] = await db.select({ id: gp.id }).from(gp).where(and(eq(gp.id, id), eq(gp.workspaceId, workspaceId), eq(gp.documentId, documentId))).limit(1);
+  return exists ? "not_flagged" : "not_found";
+}
+
 export type GatewayPaymentRow = typeof gp.$inferSelect;
 
 /** Online payment attempts on one invoice, newest first, for the owner. RULE: workspace-scoped. */
