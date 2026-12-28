@@ -160,7 +160,9 @@ export async function clientStatement(db: AppDb, workspaceId: string, clientId: 
     entries.push({ date: r.date, kind: r.kind, ref: r.ref, detail: r.detail, debit: r.debit, credit: r.credit, balance: running });
   }
 
-  // Invoice by invoice, as of the end of the period.
+  // Invoice by invoice, as of the end of the period. How late an invoice is, though, is measured to today at the latest:
+  // a period that ends in the future (e.g. the whole financial year) must not make an invoice look overdue before its due date.
+  const ageAsOf = to < todayIst() ? to : todayIst();
   const outstanding: OutstandingInvoice[] = [];
   const aging: Aging = { notDue: 0n, d1to30: 0n, d31to60: 0n, d61to90: 0n, over90: 0n };
   for (const i of invoices) {
@@ -171,7 +173,7 @@ export async function clientStatement(db: AppDb, workspaceId: string, clientId: 
     if (balance === 0n) continue;
     const due = content(i.content).dueDate;
     const dueDate = typeof due === "string" && isValidIsoDate(due) ? due : null;
-    const daysOverdue = dueDate ? Math.max(0, daysBetween(dueDate, to)) : 0;
+    const daysOverdue = dueDate ? Math.max(0, daysBetween(dueDate, ageAsOf)) : 0;
     outstanding.push({ id: i.id, number: i.number ?? "", issueDate, dueDate, balance, daysOverdue });
     if (balance > 0n) {
       if (daysOverdue === 0) aging.notDue += balance;

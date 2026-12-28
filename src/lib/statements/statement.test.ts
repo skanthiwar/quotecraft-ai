@@ -135,6 +135,23 @@ describe("client statements (real migrations, in-memory Postgres)", () => {
     expect(quiet.closing).toBe(0n);
   });
 
+  it("measures how late an invoice is to today, not to a period end that is still in the future", async () => {
+    const mk = async (input: unknown) => {
+      const p = prepareDocument(input);
+      if (!p.ok) throw new Error(p.error);
+      const r = await createDocument(db, ws[1], users[1], p.doc);
+      if (!r.ok) throw new Error("create failed");
+      await setDocumentStatus(db, ws[1], r.id, "sent");
+    };
+    await mk(invoice(client[1], "2026-01-10", "2099-01-20", "1000")); // due far in the future
+    await mk(invoice(client[1], "2026-01-11", "2026-02-01", "1000")); // long overdue
+    const st = await clientStatement(db, ws[1], client[1], "INR", "2026-01-01", "2099-12-31");
+    const byDue = Object.fromEntries(st.outstanding.map((o) => [o.dueDate, o.daysOverdue]));
+    expect(byDue["2099-01-20"]).toBe(0); // not due yet, even though the period ends in 2099
+    expect(byDue["2026-02-01"]).toBeGreaterThan(0);
+    expect(st.aging.notDue).toBe(118_000n); // 1,000 + 18% GST
+  });
+
   it("a period that ends before an invoice is dated does not count it", async () => {
     const st = await clientStatement(db, ws[0], client[0], "INR", "2026-04-01", "2026-04-09");
     expect(st.entries).toHaveLength(0);
