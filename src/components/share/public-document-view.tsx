@@ -4,6 +4,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { formatMoney, percentLabel } from "@/lib/money";
 import type { PublicDocument } from "@/lib/share/public-document";
 import { PaidNotice } from "./paid-notice";
+import { PayNow } from "./pay-now";
 import { QuoteResponse } from "./quote-response";
 import { ViewBeacon } from "./view-beacon";
 
@@ -61,9 +62,11 @@ export function PublicDocumentView({ doc, token, beacon = true }: { doc: PublicD
         </a>
       </section>
 
+      {doc.payNow && <PayNow token={token} sellerName={p.seller.name} balance={money(doc.balanceMinor ?? 0n)} />}
+
       {doc.upi && (
         <section aria-label="Pay by UPI" className="mb-6 rounded-lg border border-border bg-surface p-5 shadow-sm">
-          <h2 className="text-lg font-bold">Pay by UPI</h2>
+          <h2 className="text-lg font-bold">{doc.payNow ? "Or pay by UPI" : "Pay by UPI"}</h2>
           <div className="mt-3 flex flex-wrap items-center gap-5">
             {/* eslint-disable-next-line @next/next/no-img-element -- a small inline SVG data URI, nothing to optimise */}
             <img src={doc.upi.qr} alt={`UPI QR code to pay ${money(doc.balanceMinor ?? 0n)}`} width={160} height={160} className="size-40 shrink-0 rounded-md border border-border bg-white p-1" />

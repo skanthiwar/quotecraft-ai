@@ -7,6 +7,7 @@ import { stateCodeOf, stateName } from "@/lib/gst/states";
 import { rupeesInWords, toPlainDecimal } from "@/lib/money";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { hasRecentPendingClaim } from "@/lib/payments/claims";
+import { gatewayAcceptsPayments } from "@/lib/payments/gateway";
 import { upiPayLink, upiQrDataUri } from "@/lib/payments/upi";
 import { listPayments } from "@/lib/payments/repo";
 import { creditedOn } from "@/lib/payments/settle";
@@ -30,6 +31,8 @@ export interface PublicDocument {
   /** Unpaid INR invoices whose owner saved a UPI ID: the address, the upi:// link for phones and the same link as a QR image. */
   upi?: { id: string; link: string; qr: string };
   /** Sent invoices with money owed: lets the client say they paid. `waiting` is true while an earlier notice has not been dealt with. */
+  /** The owner connected their own Razorpay and this is an unpaid INR invoice: show "Pay now". The amount is worked out on the server when pressed. */
+  payNow?: boolean;
   paidNotice?: { balanceInput: string; today: string; waiting: boolean };
   respond?: {
     /** Sent, and not past its valid-until date. */
@@ -127,6 +130,7 @@ export async function loadPublicDocument(shared: SharedDocument): Promise<Public
       upi = { id: upiId, link, qr: await upiQrDataUri(link) };
     }
   }
+  const payNow = isInvoice && doc.status === "sent" && balance > 0n && c.form.currency === "INR" && (await gatewayAcceptsPayments(db, workspaceId)) ? true : undefined;
   let paidNotice: PublicDocument["paidNotice"];
   if (isInvoice && doc.status === "sent" && balance > 0n) {
     paidNotice = { balanceInput: toPlainDecimal(balance, c.form.currency), today, waiting: await hasRecentPendingClaim(db, workspaceId, doc.id) };
@@ -137,6 +141,7 @@ export async function loadPublicDocument(shared: SharedDocument): Promise<Public
     status,
     respond,
     upi,
+    payNow,
     paidNotice,
     balanceMinor: isInvoice ? total - paid - credited : null,
     secondDate: secondIso ? { label: isInvoice ? "Due date" : "Valid until", value: formatIsoDate(secondIso) } : null,

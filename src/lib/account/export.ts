@@ -40,6 +40,8 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
   const clientRuleRows = await db.select().from(schema.clientReminderRules).where(eq(schema.clientReminderRules.workspaceId, workspaceId));
   const [digestRow] = await db.select().from(schema.ownerDigests).where(eq(schema.ownerDigests.workspaceId, workspaceId)).limit(1);
   const [trialNoticeRow] = await db.select().from(schema.trialNotices).where(eq(schema.trialNotices.workspaceId, workspaceId)).limit(1);
+  const [gatewayRow] = await db.select({ mode: schema.paymentGateways.mode, enabled: schema.paymentGateways.enabled, keyId: schema.paymentGateways.keyId }).from(schema.paymentGateways).where(eq(schema.paymentGateways.workspaceId, workspaceId)).limit(1);
+  const gatewayPaymentRows = await db.select().from(schema.gatewayPayments).where(eq(schema.gatewayPayments.workspaceId, workspaceId)).orderBy(asc(schema.gatewayPayments.createdAt));
   const reminderRows = await db.select().from(schema.reminderSchedules).where(eq(schema.reminderSchedules.workspaceId, workspaceId)).orderBy(asc(schema.reminderSchedules.createdAt));
   const activity = await db
     .select({ action: schema.auditLog.action, summary: schema.auditLog.summary, at: schema.auditLog.createdAt })
@@ -69,6 +71,9 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     clientReminderRules: clientRuleRows.map(({ workspaceId: _x, ...x }) => (void _x, x)),
     ownerDigest: digestRow ? { enabled: digestRow.enabled, lastSentOn: digestRow.lastSentOn } : null,
     trialNotice: trialNoticeRow ? { sentOn: trialNoticeRow.sentOn, trialEndsOn: trialNoticeRow.trialEndsOn } : null,
+    // The Razorpay keys and webhook secret are never part of an export.
+    onlinePayments: gatewayRow ? { provider: "razorpay", mode: gatewayRow.mode, enabled: gatewayRow.enabled, keyId: gatewayRow.keyId } : null,
+    gatewayPayments: gatewayPaymentRows.map(({ workspaceId: _g, shortUrl: _u, ...x }) => (void _g, void _u, { ...x, amountMinor: x.amountMinor.toString() })),
     reminderSchedules: reminderRows.map(({ workspaceId: _s, ...x }) => (void _s, x)),
     recurringInvoices: schedules.map(({ workspaceId: _r, ...s }) => (void _r, s)),
     templates: templates.map(({ workspaceId: _t, createdByUserId: _u, ...t }) => (void _t, void _u, t)),

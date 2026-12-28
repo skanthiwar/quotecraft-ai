@@ -1,3 +1,4 @@
+import { OnlinePaymentsPanel } from "@/components/invoices/online-payments-panel";
 import { PaymentClaimsPanel } from "@/components/invoices/payment-claims-panel";
 import { ReminderPanel } from "@/components/share/reminder-panel";
 import { SendSchedulePanel } from "@/components/share/send-schedule-panel";
@@ -64,6 +65,7 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
       </div>
       {doc.status !== "void" && <SharePanel workspaceId={session.workspaceId} documentId={doc.id} status={doc.status} clientId={doc.clientId} />}
       {(doc.status === "draft" || doc.status === "sent") && doc.totalMinor !== null && <SendSchedulePanel workspaceId={session.workspaceId} documentId={doc.id} clientId={doc.clientId} isDraft={doc.status === "draft"} />}
+      {doc.status !== "void" && <OnlinePaymentsPanel workspaceId={session.workspaceId} invoiceId={doc.id} />}
       {doc.status !== "void" && <PaymentClaimsPanel workspaceId={session.workspaceId} invoiceId={doc.id} />}
       {doc.status === "sent" && doc.totalMinor !== null && doc.currency && doc.totalMinor - sumPayments(payments) - credited > 0n && (
         <ReminderPanel

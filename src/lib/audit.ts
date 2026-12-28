@@ -52,7 +52,12 @@ export type AuditAction =
   | "reminder.client_off"
   | "payment.claim_received"
   | "payment.claim_recorded"
-  | "payment.claim_dismissed";
+  | "payment.claim_dismissed"
+  | "gateway.connect"
+  | "gateway.enable"
+  | "gateway.disable"
+  | "gateway.disconnect"
+  | "gateway.payment_recorded";
 
 export interface AuditEntry {
   workspaceId: string;

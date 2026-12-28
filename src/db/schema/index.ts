@@ -18,6 +18,7 @@ export * from "./statement-shares";
 export * from "./statement-emails";
 export * from "./responses";
 export * from "./owner-digests";
+export * from "./payment-gateways";
 export * from "./trial-notices";
 export * from "./client-reminder-rules";
 export * from "./payment-claims";

@@ -26,6 +26,7 @@ export default function Page() {
             <><strong>What you put into the product:</strong> your business details (name, GSTIN, address, phone, email, website, logo, payment details and UPI ID), your clients (names, emails, phone numbers, GSTIN, addresses, notes), and your proposals, quotations, invoices, credit notes, templates and the payments you record.</>,
             <><strong>Activity records:</strong> a log of important actions in your account (which you can see in Settings), a log of emails you sent through the product (who they went to and whether the email service accepted them), and a count of how many times each private share link was opened. The count does not say who opened it.</>,
             <><strong>Your clients’ answers:</strong> when a client accepts or declines a quotation from its private link, we keep the name they typed, their optional note, the time, and their IP address and browser details. Only you can see this, and it is kept as evidence that the answer came from a real visit. If a client tells you they have paid an invoice, we keep the name they typed, the amount, the date and any bank or UPI reference they gave, until you record or dismiss it.</>,
+            <><strong>Online payments (optional):</strong> if you connect Razorpay, your encrypted Razorpay keys and, for each online payment started on an invoice, its amount, status and Razorpay payment id. Your keys are not included in your data export.</>,
             <><strong>Technical data:</strong> a sign-in cookie, and IP addresses used briefly to limit abuse (for example too many sign-in attempts).</>,
           ]}
         />
@@ -57,7 +58,7 @@ export default function Page() {
             <><strong>Neon:</strong> stores the database that holds your account and documents.</>,
             <><strong>Resend:</strong> delivers the emails you send to your clients, and our own emails to you.</>,
             <><strong>An AI provider</strong> (see above): only when you use AI drafting.</>,
-            <><strong>Razorpay:</strong> only if and when paid plans are switched on and you choose to subscribe.</>,
+            <><strong>Razorpay:</strong> only if and when paid plans are switched on and you choose to subscribe. Separately, if you connect your own Razorpay account for online invoice payments, your clients pay on Razorpay’s page and the money goes to your account; we keep your Razorpay keys encrypted, never see a client’s card or bank details, and keep only the amount, status and Razorpay payment id.</>,
           ]}
         />
         <p>These providers may process data on servers outside India. When you email a document, the recipient sees your business name and can reply to your business email address.</p>
