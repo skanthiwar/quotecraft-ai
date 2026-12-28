@@ -45,19 +45,22 @@ describe("share links (real migrations, in-memory Postgres)", () => {
     return r.id;
   }
 
-  it("makes a long random link only for an issued quotation, invoice or credit note", async () => {
+  it("makes a long random link only for an issued quotation, proposal, invoice or credit note", async () => {
     const id = await make(quote("1000"), "sent");
     const r = await createOrRotateShare(db, ws[0], id);
     if (!r.ok) throw new Error("expected a link");
     expect(r.share.token).toMatch(TOKEN_FORMAT);
     expect(r.share.token).toHaveLength(43);
-    expect(isShareable("proposal")).toBe(false);
+    expect(isShareable("proposal")).toBe(true);
+    expect(isShareable("receipt")).toBe(false);
     expect(await createOrRotateShare(db, ws[0], await make(quote("1000")))).toEqual({ ok: false, reason: "draft" });
     expect(await createOrRotateShare(db, ws[0], await make(invoice("1000"), "void"))).toEqual({ ok: false, reason: "void" });
     const proposal = await createDocument(db, ws[0], users[0], { type: "proposal", title: "P", clientName: "C", clientId: null, currency: null, totalMinor: null, content: { clientName: "C", title: "P", sections: [] } });
     if (!proposal.ok) throw new Error("proposal");
+    expect(await createOrRotateShare(db, ws[0], proposal.id)).toEqual({ ok: false, reason: "draft" }); // still a draft
     await setDocumentStatus(db, ws[0], proposal.id, "sent");
-    expect(await createOrRotateShare(db, ws[0], proposal.id)).toEqual({ ok: false, reason: "not_shareable" });
+    const made = await createOrRotateShare(db, ws[0], proposal.id);
+    expect(made.ok).toBe(true);
   });
 
   it("cannot make or read a link for another workspace's document", async () => {

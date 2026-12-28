@@ -104,7 +104,7 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **Only issued documents:** not drafts, not cancelled ones. If a document later goes back to draft or is cancelled, its link stops working. Deleting the document deletes the link.
 - **"Opened" is real, but it is not a document status:** the shown page makes one POST from the visitor's browser. Link-preview robots fetch HTML but run no scripts, so they are not counted; the owner's own signed-in visit is not counted; visits less than 30 minutes apart count once. It is shown in the share panel ("Opened 3 times, last ..."), never as a `viewed` status, because it proves a page was opened by someone holding the link, not that the client read or accepted it.
 - **Public routes:** `/share/[token]` (page), `/api/share/[token]/pdf` (limited to 20 a minute per link, because it has no sign-in and rendering a PDF is costly), `/api/share/[token]/view` (always answers 204, so it reveals nothing). The page is `noindex` and sends no referrer.
-- **Not built yet:** proposals, statements, the client accepting a quotation online, email sending (needs a verified Resend domain).
+- **Not built yet:** statements, the client accepting a quotation or proposal online. (Proposals are covered in "Proposal sharing and emailing" below. Email sending needs a verified Resend domain.)
 
 ## Emailing documents to clients
 
@@ -141,3 +141,12 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **The invoice link uses the address the owner was on when switching it on**, because the job has no browser. That avoids relying on a setting that could be stale.
 - **When it runs:** `vercel.json` has a second daily job at 03:30 UTC (about 09:00 in India). On Vercel's free Hobby plan the exact minute can drift by up to an hour. Both jobs use `CRON_SECRET`; without it nothing runs.
 - **Honest wording:** "sent" means the email service accepted it, not that it was delivered or read. Each automatic send is recorded in the activity log.
+
+## Proposal sharing and emailing
+
+- **Same link, same panel.** A proposal uses the existing share links and email sending. Only a Sent (or Accepted or Rejected) proposal can be shared, never a draft. No database change was needed.
+- **Its own loader and page.** A proposal has no lines, tax or totals, so it is built by `loadPublicProposal` and shown by `PublicProposalView`. The money loader refuses proposals, and the proposal loader refuses everything else, so neither can show the wrong thing.
+- **Only what is written.** Sections with an empty heading or body are left out, as in the owner's own PDF. A proposal with nothing to show gives the same "link is no longer available" page as a turned-off link.
+- **The client sees the last saved version.** If the owner edits a shared proposal and saves, the link shows the new text. The proposal page says to press Save first. The date shown is the day it was created, because a proposal has no date of its own.
+- **Email:** "Proposal from <business>", the link and the PDF attached, no money figures. The same limits apply (10 an hour, 25 a day).
+- **No prices on purpose.** Money stays in quotations and invoices, where the backend calculates it. The proposal tells the client where to find the quotation.

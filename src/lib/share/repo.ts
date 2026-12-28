@@ -5,8 +5,8 @@ import type { DocumentType, StoredStatus } from "@/db/schema/documents";
 
 const { shareLinks: s, documents: d } = schema;
 
-/** Documents a client can be sent a link to. Proposals follow later. */
-export const SHAREABLE_TYPES = ["quotation", "invoice", "credit_note"] as const satisfies readonly DocumentType[];
+/** Documents a client can be sent a link to. */
+export const SHAREABLE_TYPES = ["quotation", "invoice", "credit_note", "proposal"] as const satisfies readonly DocumentType[];
 export type ShareableType = (typeof SHAREABLE_TYPES)[number];
 export const isShareable = (t: string): t is ShareableType => (SHAREABLE_TYPES as readonly string[]).includes(t);
 

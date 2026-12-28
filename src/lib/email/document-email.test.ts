@@ -195,13 +195,13 @@ describe("POST /api/documents/[id]/email (real migrations, in-memory Postgres, s
     expect(link.active).toBe(true);
   });
 
-  it("will not email a draft, a cancelled invoice, or a proposal, and will not switch a turned-off link back on", async () => {
+  it("will not email a draft, a cancelled invoice, or a proposal with nothing written, and will not switch a turned-off link back on", async () => {
     expect(await (await POST(post(good), ctx(await make()))).json()).toMatchObject({ reason: "draft" });
     expect(await (await POST(post(good), ctx(await make("void")))).json()).toMatchObject({ reason: "void" });
     const prop = await createDocument(db, ws[0], "em0", { type: "proposal", title: "P", clientName: "C", clientId: null, currency: null, totalMinor: null, content: { clientName: "C", title: "P", sections: [] } });
     if (!prop.ok) throw new Error("proposal");
     await setDocumentStatus(db, ws[0], prop.id, "sent");
-    expect(await (await POST(post(good), ctx(prop.id))).json()).toMatchObject({ reason: "not_shareable" });
+    expect(await (await POST(post(good), ctx(prop.id))).json()).toMatchObject({ reason: "unavailable" }); // a proposal can be emailed, but this one has no content
     const off = await make("sent");
     expect((await POST(post(good), ctx(off))).status).toBe(200);
     await setShareActive(db, off, false);

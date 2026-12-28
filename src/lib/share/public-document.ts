@@ -31,6 +31,7 @@ export interface PublicDocument {
 export async function loadPublicDocument(shared: SharedDocument): Promise<PublicDocument | null> {
   const db = getDb();
   const { document: doc, workspaceId } = shared;
+  if (doc.type === "proposal") return null; // proposals have their own loader: loadPublicProposal
   const schemaFor = doc.type === "invoice" ? invoiceContentSchema : doc.type === "credit_note" ? creditNoteContentSchema : quotationContentSchema;
   const parsed = schemaFor.safeParse(doc.content);
   if (!parsed.success) return null;

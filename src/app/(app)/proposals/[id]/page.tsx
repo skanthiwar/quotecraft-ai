@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
+import { SharePanel } from "@/components/share/share-panel";
 import { ButtonLink } from "@/components/ui/button";
 import { ProposalEditor } from "@/components/proposal/proposal-editor";
 import { getDb } from "@/db";
@@ -41,8 +42,9 @@ export default async function Page({ params }: PageProps<"/proposals/[id]">) {
       />
       <div className="mb-5">
         <StatusControl id={doc.id} type="proposal" status={doc.status} shown={doc.status} />
-        <p className="mt-1.5 text-xs text-ink-3">You set this yourself. QuoteCraft does not send or track proposals yet.</p>
+        <p className="mt-1.5 text-xs text-ink-3">You set this yourself. Mark it Sent, then use the share panel below to send it. Your client sees the last version you saved, so press Save first if you changed anything.</p>
       </div>
+      <SharePanel workspaceId={session.workspaceId} documentId={doc.id} status={doc.status} clientId={doc.clientId} />
       <ProposalEditor
         ai={await getAiStatus(db, session.workspaceId, todayIst())}
         profileName={profile.businessName}

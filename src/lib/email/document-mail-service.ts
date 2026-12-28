@@ -4,8 +4,10 @@ import { schema, type AppDb } from "@/db";
 import { formatMoney } from "@/lib/money";
 import { logEvent } from "@/lib/log";
 import { registerPdfFonts } from "@/lib/pdf/fonts";
+import { ProposalPdf } from "@/lib/pdf/proposal-pdf";
 import { QuotationPdf } from "@/lib/pdf/quotation-pdf";
 import { loadPublicDocument } from "@/lib/share/public-document";
+import { loadPublicProposal } from "@/lib/share/public-proposal";
 import { createOrRotateShare, findByToken, getShare, isShareable } from "@/lib/share/repo";
 import { documentEmailMessage } from "./document-email";
 import { FAILURE_MESSAGES, sendDocumentMail, type SendFailure } from "./send-document";
@@ -45,7 +47,7 @@ export type EmailResult = { ok: true } | { ok: false; reason: EmailFailure; mess
 
 const MESSAGES: Record<Exclude<EmailFailure, SendFailure>, string> = {
   not_found: "Document not found",
-  not_shareable: "A quotation, invoice or credit note can be emailed. Proposals cannot yet.",
+  not_shareable: "Only a quotation, proposal, invoice or credit note can be emailed.",
   draft: "Mark it as Sent first. Only an issued document can be emailed.",
   void: "This one is cancelled, so it cannot be emailed.",
   link_off: "The share link is turned off. Turn it back on first: the email carries that link.",
@@ -55,7 +57,7 @@ const MESSAGES: Record<Exclude<EmailFailure, SendFailure>, string> = {
 const fail = (reason: Exclude<EmailFailure, SendFailure>) => ({ ok: false as const, reason, message: MESSAGES[reason] });
 
 /**
- * Emails an issued quotation, invoice or credit note to one client: the private share link plus the PDF.
+ * Emails an issued quotation, proposal, invoice or credit note to one client: the private share link plus the PDF.
  * The caller has already proven who the user is; everything here is scoped to that workspace. The link is made
  * if the document has none, but never switched back on behind the owner's back if they turned it off.
  */
@@ -82,34 +84,56 @@ export async function emailDocument(
   if ((await emailsSentToday(db, workspaceId)) >= DAILY_EMAIL_CAP) return fail("daily_limit");
 
   const shared = await findByToken(db, link.token);
-  const pub = shared ? await loadPublicDocument(shared) : null;
-  if (!pub) return fail("unavailable");
-  const p = pub.pdf;
-  const money = (v: bigint) => formatMoney(v, p.currency);
-
-  const facts: { label: string; value: string }[] = [];
-  if (pub.kind === "invoice") {
-    facts.push({ label: "Invoice total", value: money(p.result.total) });
-    if (pub.balanceMinor !== null && pub.balanceMinor !== p.result.total) facts.push({ label: "Balance due", value: money(pub.balanceMinor) });
-  } else {
-    facts.push({ label: pub.kind === "credit_note" ? "Credit amount" : "Total", value: money(p.result.total) });
-  }
-  if (pub.secondDate) facts.push({ label: pub.secondDate.label, value: pub.secondDate.value });
-
   const url = `${input.baseUrl.replace(/\/+$/, "")}/share/${link.token}`;
   registerPdfFonts();
-  const pdf = await renderToBuffer(QuotationPdf({ data: p }));
-  const mail = documentEmailMessage({ businessName: p.seller.name, docLabel: p.docLabel ?? "Document", number: p.number ?? null, clientName: p.clientName, facts, message: input.message, url, replyTo: input.replyTo, hasPdf: true });
-  const safeName = (p.number ?? p.clientName).replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "document";
+
+  // What differs by kind of document: who it is from, how it is described, the figures, and the PDF.
+  let sellerName: string;
+  let docLabel: string;
+  let number: string | null;
+  let clientName: string;
+  const facts: { label: string; value: string }[] = [];
+  let pdf: Uint8Array;
+  let filename: string;
+  const proposal = shared?.document.type === "proposal" ? await loadPublicProposal(shared) : null;
+  if (proposal) {
+    // A proposal has no prices: nothing to show as a figure. The words are in the PDF and on the page.
+    sellerName = proposal.pdf.seller.name;
+    docLabel = "Proposal";
+    number = null;
+    clientName = proposal.pdf.clientName;
+    pdf = await renderToBuffer(ProposalPdf({ data: proposal.pdf }));
+    filename = `proposal-${clientName.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "client"}.pdf`;
+  } else {
+    const pub = shared ? await loadPublicDocument(shared) : null;
+    if (!pub) return fail("unavailable");
+    const p = pub.pdf;
+    const money = (v: bigint) => formatMoney(v, p.currency);
+    if (pub.kind === "invoice") {
+      facts.push({ label: "Invoice total", value: money(p.result.total) });
+      if (pub.balanceMinor !== null && pub.balanceMinor !== p.result.total) facts.push({ label: "Balance due", value: money(pub.balanceMinor) });
+    } else {
+      facts.push({ label: pub.kind === "credit_note" ? "Credit amount" : "Total", value: money(p.result.total) });
+    }
+    if (pub.secondDate) facts.push({ label: pub.secondDate.label, value: pub.secondDate.value });
+    sellerName = p.seller.name;
+    docLabel = p.docLabel ?? "Document";
+    number = p.number ?? null;
+    clientName = p.clientName;
+    pdf = await renderToBuffer(QuotationPdf({ data: p }));
+    const safeName = (p.number ?? p.clientName).replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "document";
+    filename = `${pub.kind}-${safeName}.pdf`;
+  }
+  const mail = documentEmailMessage({ businessName: sellerName, docLabel, number, clientName, facts, message: input.message, url, replyTo: input.replyTo, hasPdf: true });
 
   const sent = await sendDocumentMail({
     to: input.to,
     replyTo: input.replyTo,
-    fromName: p.seller.name,
+    fromName: sellerName,
     subject: mail.subject,
     text: mail.text,
     html: mail.html,
-    attachment: { filename: `${pub.kind}-${safeName}.pdf`, content: Buffer.from(pdf) },
+    attachment: { filename, content: Buffer.from(pdf) },
   });
 
   if (sent.ok) {

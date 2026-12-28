@@ -13,6 +13,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 
 **Documents**
 - **Proposals:** structured sections, with optional AI drafting from a short brief.
+- **Sharing and emailing a proposal:** once a proposal is marked Sent, the same share panel gives your client a private read-only page with its written sections and a PDF download, and can email it with the PDF attached. Your client sees the last version you saved. There are no prices in a proposal: those belong in the quotation.
 - **Quotations:** line items, discount, GST (CGST + SGST or IGST), a GST rate and HSN/SAC code per line, branded PDF.
 - **Tax invoices:** created from a quotation or from scratch, their own number series, statuses, PDF with the amount in words.
 - **Payments:** record money received with numbered receipts (PDF), part payments, balance due.
@@ -36,7 +37,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 
 ## What is not built yet
 
-- Emailing or sharing proposals and statements.
+- Sharing or emailing client statements.
 - Letting a client accept a quotation online. (Emailing quotations, invoices and credit notes works, but only reaches clients once a sender domain is verified in Resend.)
 - E-invoicing (IRN / QR). It needs an approved API provider.
 - Error tracking (Sentry), an uptime monitor and CAPTCHA keys. They need accounts the app cannot create.
