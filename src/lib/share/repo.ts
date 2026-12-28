@@ -74,7 +74,7 @@ export async function revokeShare(db: AppDb, workspaceId: string, documentId: st
 export interface SharedDocument {
   linkId: string;
   workspaceId: string;
-  document: { id: string; type: ShareableType; number: string | null; status: StoredStatus; title: string; clientId: string | null; clientName: string; currency: string | null; totalMinor: bigint | null; content: unknown; createdAt: Date };
+  document: { id: string; type: ShareableType; number: string | null; status: StoredStatus; title: string; clientId: string | null; clientName: string; currency: string | null; totalMinor: bigint | null; content: unknown; createdAt: Date; updatedAt: Date };
 }
 
 /**
@@ -89,7 +89,7 @@ export async function findByToken(db: AppDb, token: string): Promise<SharedDocum
       linkId: s.id,
       workspaceId: s.workspaceId,
       id: d.id, type: d.type, number: d.number, status: d.status, title: d.title, clientId: d.clientId, clientName: d.clientName,
-      currency: d.currency, totalMinor: d.totalMinor, content: d.content, createdAt: d.createdAt,
+      currency: d.currency, totalMinor: d.totalMinor, content: d.content, createdAt: d.createdAt, updatedAt: d.updatedAt,
     })
     .from(s)
     .innerJoin(d, and(eq(d.id, s.documentId), eq(d.workspaceId, s.workspaceId)))

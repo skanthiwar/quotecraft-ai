@@ -14,6 +14,7 @@ import { registerPdfFonts } from "@/lib/pdf/fonts";
 import { loadSeller, sellerDetails } from "@/lib/pdf/seller-data";
 import { QuotationPdf } from "@/lib/pdf/quotation-pdf";
 import { computeQuoteForm } from "@/lib/quotation/compute-form";
+import { acceptedBlock } from "@/lib/share/accepted-block";
 import { rateLimited } from "@/lib/rate-limit";
 import { readJson } from "@/lib/http";
 
@@ -127,6 +128,7 @@ export async function handleQuotePdf(request: Request, kind: QuoteKind) {
           creditedMinor: credited,
           paidMinor: payments.reduce((sum, r) => sum + r.amountMinor, 0n),
           perLineRates: outcome.input.lines.some((l) => l.rateBps !== undefined),
+          accepted: savedDoc ? await acceptedBlock(getDb(), session.workspaceId, savedDoc) : undefined,
           result: outcome.result,
         },
       }),

@@ -177,3 +177,11 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **Evidence kept for the owner only** (`document_responses`, migration 0019): name, note, total and currency at that moment, the quotation’s content date, and the client’s IP address and browser. The IP and browser are never shown to the client. This is a decision that can be reversed if it is not wanted.
 - **Edited-after warning.** Changing status does not touch `updated_at` (the content date). If the quotation is edited after an answer, the owner’s panel warns that the client accepted an earlier version.
 - **Limits and notice.** 10 answers an hour per link and 30 per address. The owner gets an email and an audit entry; if either fails the answer is still saved.
+
+## Accepted copy of the quotation PDF
+
+- **A record both sides can hold.** After a client accepts online, the quotation PDF prints an "Accepted online by <name> on <date>" block with the total they accepted. It appears on the client’s download, the emailed PDF and the owner’s own PDF, because all of them use the same saved data.
+- **Only from the saved answer.** The block is built from the stored response, never from the browser. The total is the one saved at acceptance time, which the backend calculated.
+- **Only while Accepted.** A quotation that is Sent, declined, or reopened by the owner prints exactly as before. No database change.
+- **Edits after acceptance are stated.** If the quotation was edited after it was accepted, the block says the figures above are the current ones and still shows the accepted total.
+- **The name is called what it is:** "as typed by the client", not a verified signature.

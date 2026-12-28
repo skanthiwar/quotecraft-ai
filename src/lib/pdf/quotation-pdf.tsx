@@ -31,6 +31,8 @@ export interface QuotationPdfData {
   /** Invoices: value of issued credit notes against it. */
   creditedMinor?: bigint;
   perLineRates?: boolean;
+  /** Quotations the client accepted online: who, when, and the total they accepted. Printed after the totals. */
+  accepted?: { name: string; date: string; total?: string; editedAfter?: boolean };
   result: QuoteResult;
 }
 
@@ -169,6 +171,16 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
             </>
           ) : null}
         </View>
+
+        {data.accepted ? (
+          <View style={{ marginTop: 14, padding: 10, borderWidth: 1, borderColor: C.indigo, backgroundColor: C.canvas }} wrap={false}>
+            <Text style={[s.small, { color: C.indigo }]}>Accepted</Text>
+            <Text style={{ fontSize: 10, fontWeight: 600 }}>Accepted online by {data.accepted.name} on {data.accepted.date}</Text>
+            {data.accepted.total ? <Text style={s.notes}>Total accepted: {data.accepted.total}</Text> : null}
+            {data.accepted.editedAfter ? <Text style={[s.notes, { marginTop: 3 }]}>This quotation was edited after it was accepted. The figures above are the current ones.</Text> : null}
+            <Text style={[s.notes, { marginTop: 3, color: C.ink3 }]}>The name is as typed by the client on the shared page.</Text>
+          </View>
+        ) : null}
 
         {data.amountInWords ? (
           <View style={{ marginTop: 10 }} wrap={false}>

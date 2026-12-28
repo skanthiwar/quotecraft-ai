@@ -7,6 +7,7 @@ import { stateCodeOf, stateName } from "@/lib/gst/states";
 import { rupeesInWords } from "@/lib/money";
 import { listPayments } from "@/lib/payments/repo";
 import { creditedOn } from "@/lib/payments/settle";
+import { acceptedBlock } from "./accepted-block";
 import { listResponses } from "./respond";
 import { loadSeller, sellerDetails } from "@/lib/pdf/seller-data";
 import type { QuotationPdfData } from "@/lib/pdf/quotation-pdf";
@@ -68,6 +69,7 @@ export async function loadPublicDocument(shared: SharedDocument): Promise<Public
     : displayStatus(doc.status, secondIso, today);
 
   const amounts = new Map(outcome.result.lines.map((l) => [l.id, l.amount]));
+  const accepted = await acceptedBlock(db, workspaceId, doc);
   const pdf: QuotationPdfData = {
     seller,
     clientName: c.clientName,
@@ -94,6 +96,7 @@ export async function loadPublicDocument(shared: SharedDocument): Promise<Public
     creditedMinor: credited,
     paidMinor: paid,
     perLineRates: outcome.input.lines.some((l) => l.rateBps !== undefined),
+    accepted,
     result: outcome.result,
   };
   let respond: PublicDocument["respond"];
