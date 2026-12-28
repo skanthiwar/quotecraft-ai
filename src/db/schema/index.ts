@@ -19,3 +19,4 @@ export * from "./statement-emails";
 export * from "./responses";
 export * from "./owner-digests";
 export * from "./client-reminder-rules";
+export * from "./payment-claims";

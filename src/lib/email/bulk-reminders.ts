@@ -77,7 +77,7 @@ const BLOCK_MESSAGES: Record<BulkBlock, string> = {
 };
 
 const SETUP_FAILURES = ["not_configured", "domain_unverified", "sandbox_recipient"];
-const SKIP_REASONS = ["too_soon", "not_open", "paid", "link_off", "not_found", "not_invoice", "unavailable"];
+const SKIP_REASONS = ["claimed", "too_soon", "not_open", "paid", "link_off", "not_found", "not_invoice", "unavailable"];
 
 /**
  * Sends payment reminders for several invoices, one after another, to each client's SAVED email. By default one email per

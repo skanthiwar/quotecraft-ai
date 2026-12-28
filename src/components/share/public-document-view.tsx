@@ -3,6 +3,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { formatMoney, percentLabel } from "@/lib/money";
 import type { PublicDocument } from "@/lib/share/public-document";
+import { PaidNotice } from "./paid-notice";
 import { QuoteResponse } from "./quote-response";
 import { ViewBeacon } from "./view-beacon";
 
@@ -77,6 +78,8 @@ export function PublicDocumentView({ doc, token, beacon = true }: { doc: PublicD
           <p className="mt-3 text-xs text-ink-3">Check the name and amount in your UPI app before you pay. {p.seller.name} marks this invoice paid once the money arrives, so it can take a little while to show here.</p>
         </section>
       )}
+
+      {doc.paidNotice && <PaidNotice token={token} sellerName={p.seller.name} balance={money(doc.balanceMinor ?? 0n)} balanceInput={doc.paidNotice.balanceInput} today={doc.paidNotice.today} waiting={doc.paidNotice.waiting} />}
 
       {doc.respond && (
         <QuoteResponse token={token} sellerName={p.seller.name} clientName={p.clientName} total={money(r.total)} validUntil={doc.secondDate?.value ?? null} respond={doc.respond} />

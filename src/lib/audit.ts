@@ -49,7 +49,10 @@ export type AuditAction =
   | "digest.on"
   | "digest.off"
   | "reminder.client_on"
-  | "reminder.client_off";
+  | "reminder.client_off"
+  | "payment.claim_received"
+  | "payment.claim_recorded"
+  | "payment.claim_dismissed";
 
 export interface AuditEntry {
   workspaceId: string;

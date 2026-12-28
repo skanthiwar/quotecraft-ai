@@ -4,6 +4,7 @@ import { schema, type AppDb } from "@/db";
 import { formatIsoDate, todayIst } from "@/lib/dates";
 import { invoiceContentSchema } from "@/lib/documents/schemas";
 import { logEvent } from "@/lib/log";
+import { hasRecentPendingClaim } from "@/lib/payments/claims";
 import { formatMoney } from "@/lib/money";
 import { loadPublicDocument } from "@/lib/share/public-document";
 import { createOrRotateShare, findByToken, getShare } from "@/lib/share/repo";
@@ -90,6 +91,10 @@ export async function sendCombinedReminder(
     }
     if (pub.balanceMinor <= 0n) {
       skipped.push({ invoiceId: id, message: "Nothing is owed on this invoice." });
+      continue;
+    }
+    if (await hasRecentPendingClaim(db, workspaceId, id)) {
+      skipped.push({ invoiceId: id, message: "The client says they have already paid. Confirm or dismiss their notice first." });
       continue;
     }
     if (await nextReminderAllowedAt(db, workspaceId, id)) {

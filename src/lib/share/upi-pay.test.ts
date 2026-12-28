@@ -13,6 +13,7 @@ import { recordPayment } from "@/lib/payments/repo";
 
 let db: AppDb;
 vi.mock("@/db", async (orig) => ({ ...(await orig<typeof import("@/db")>()), getDb: () => db }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/lib/auth/session", () => ({ getSessionFromRequest: async () => null, unauthorized: () => Response.json({}, { status: 401 }) }));
 
 import { PublicDocumentView } from "@/components/share/public-document-view";

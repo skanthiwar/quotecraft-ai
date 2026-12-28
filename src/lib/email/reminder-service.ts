@@ -3,6 +3,7 @@ import { schema, type AppDb } from "@/db";
 import { formatIsoDate, todayIst } from "@/lib/dates";
 import { invoiceContentSchema } from "@/lib/documents/schemas";
 import { logEvent } from "@/lib/log";
+import { hasRecentPendingClaim } from "@/lib/payments/claims";
 import { formatMoney } from "@/lib/money";
 import { loadPublicDocument } from "@/lib/share/public-document";
 import { createOrRotateShare, findByToken, getShare } from "@/lib/share/repo";
@@ -43,10 +44,11 @@ export async function nextReminderAllowedAt(db: AppDb, workspaceId: string, docu
 
 const daysBetween = (a: string, b: string) => Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 86_400_000);
 
-export type ReminderFailure = "not_found" | "not_invoice" | "not_open" | "paid" | "link_off" | "unavailable" | "daily_limit" | "too_soon" | SendFailure;
+export type ReminderFailure = "not_found" | "not_invoice" | "not_open" | "paid" | "link_off" | "unavailable" | "daily_limit" | "too_soon" | "claimed" | SendFailure;
 export type ReminderResult = { ok: true } | { ok: false; reason: ReminderFailure; message: string };
 
 const MESSAGES: Record<Exclude<ReminderFailure, SendFailure | "too_soon">, string> = {
+  claimed: "Your client says they have already paid. Check your account, then record the payment or dismiss their notice. Reminders resume when you do, or after a few days.",
   not_found: "Invoice not found",
   not_invoice: "A payment reminder can only be sent for an invoice.",
   not_open: "Only an invoice marked Sent can be chased. A draft or cancelled invoice has nothing to remind about.",
@@ -86,6 +88,8 @@ export async function sendInvoiceReminder(
   const pub = shared ? await loadPublicDocument(shared) : null;
   if (!pub || pub.kind !== "invoice" || pub.balanceMinor === null) return fail("unavailable");
   if (pub.balanceMinor <= 0n) return fail("paid");
+
+  if (await hasRecentPendingClaim(db, workspaceId, invoiceId)) return fail("claimed");
 
   const next = await nextReminderAllowedAt(db, workspaceId, invoiceId);
   if (next) {

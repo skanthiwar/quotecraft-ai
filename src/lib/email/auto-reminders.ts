@@ -146,6 +146,7 @@ export async function runDueReminders(db: AppDb, today = todayIst()): Promise<Au
           summary.deferred++;
           break;
         }
+        case "claimed": // the client says they paid: wait for the owner to confirm or dismiss it, then try again
         case "daily_limit":
           await retryOn(addDays(today, 1));
           summary.deferred++;
