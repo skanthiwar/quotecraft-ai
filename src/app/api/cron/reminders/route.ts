@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { getDb } from "@/db";
 import { runDueReminders } from "@/lib/email/auto-reminders";
+import { runDueSends } from "@/lib/email/scheduled-send";
 import { logEvent } from "@/lib/log";
 
 export const maxDuration = 60;
@@ -19,5 +20,14 @@ export async function GET(request: Request) {
 
   const summary = await runDueReminders(getDb());
   logEvent("info", "reminders.run", { ...summary });
-  return Response.json(summary, { headers: { "Cache-Control": "no-store" } });
+  // Scheduled invoice sends ride on this same daily job (the plan allows only a couple of cron entries). A failure here must not hide the reminder counts.
+  let scheduledSends: Awaited<ReturnType<typeof runDueSends>> | { error: true };
+  try {
+    scheduledSends = await runDueSends(getDb());
+    logEvent("info", "scheduled_send.run", { ...scheduledSends });
+  } catch (err) {
+    logEvent("warn", "scheduled_send.run_failed", { message: err instanceof Error ? err.message.slice(0, 200) : "unknown" });
+    scheduledSends = { error: true };
+  }
+  return Response.json({ ...summary, scheduledSends }, { headers: { "Cache-Control": "no-store" } });
 }

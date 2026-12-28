@@ -42,7 +42,10 @@ export type AuditAction =
   | "quotation.client_response"
   | "reminder.auto_on"
   | "reminder.auto_off"
-  | "reminder.auto_run";
+  | "reminder.auto_run"
+  | "invoice.send_scheduled"
+  | "invoice.send_cancelled"
+  | "invoice.send_run";
 
 export interface AuditEntry {
   workspaceId: string;

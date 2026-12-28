@@ -220,3 +220,12 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **Same per-invoice rules.** Inside the combined email each invoice must still be Sent and owe money, have its share link on, and not have been reminded in the last 3 days. An invoice that fails is LEFT OUT and reported with the reason, never silently included, and the total only covers what is listed.
 - **Logging and the cap.** One `document_emails` row per listed invoice, so each shows its own "last reminder" and cooldown. The rows share an `email_group` id (migration 0022, additive, nullable), and the daily cap counts distinct groups, so the combined email counts as ONE email, not one per invoice. Every other email still counts as itself. The hourly limit is also used once per email.
 - **Same safety as the batch.** Addresses are the client’s saved ones, never typed in the browser; a batch holds at most 10 invoices; it stops at the hourly or daily limit or a sender-setup problem; a failed send is logged as failed in plain words.
+
+## Scheduled invoice sending
+
+- **One date per invoice.** On a draft or Sent invoice the owner can choose a date (tomorrow up to 90 days ahead) and an address; the invoice is emailed then. Saving again replaces the earlier schedule. Table `send_schedules` (migration 0023, additive, one row per invoice).
+- **Rides the existing daily job.** It is sent at about 9 am India time on the chosen date by the same daily reminders cron, not a new cron, because Vercel Hobby limits the number of crons. A schedule is therefore "that day", not an exact minute.
+- **Re-checked when it runs.** Paid or cancelled invoices are not sent (the schedule is cancelled with a note). If the invoice was already emailed to that address after scheduling, it is skipped, so the client never gets it twice. The latest saved version of the invoice is what is sent.
+- **Draft handling.** A draft is marked Sent only at the moment of sending, and put back to draft if that send fails.
+- **Same limits and logging.** It goes through the normal invoice email path: daily cap, hourly limit, sender checks, `document_emails` log. If the daily cap is full it is moved to the next day; any other failure is marked Failed with a plain note and is NOT retried, so the owner decides.
+- **Owner stays in control.** The owner can cancel until it runs. Nothing is scheduled without an explicit action, and "Sent" still means only that the email service accepted the email.

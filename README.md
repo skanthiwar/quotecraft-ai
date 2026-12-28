@@ -177,3 +177,7 @@ Switch to live keys only after that works.
   `node_modules/next/dist/docs/` before relying on an API from memory (see [AGENTS.md](AGENTS.md)).
 - Work on a branch, run the checks, and merge to `main` only when you mean to deploy.
 - Decisions and the reasons behind them are recorded in [docs/decision-log.md](docs/decision-log.md). Add to it when you decide something non-obvious.
+
+### Scheduled invoice sending
+
+Choose a date (tomorrow to 90 days ahead) on a draft or Sent invoice and it is emailed at about 9 am India time that day by the daily cron job. Rechecked at send time (skipped if paid, cancelled or already emailed), counts toward the normal email limits, cancellable until it runs. Needs migration `0023` (`send_schedules`).

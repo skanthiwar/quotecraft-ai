@@ -13,6 +13,7 @@ export * from "./billing";
 export * from "./share";
 export * from "./emails";
 export * from "./reminders";
+export * from "./send-schedules";
 export * from "./statement-shares";
 export * from "./statement-emails";
 export * from "./responses";
