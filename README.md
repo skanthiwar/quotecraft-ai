@@ -34,7 +34,8 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 - **Email to a client:** from the same panel, email the link and the PDF from your business name, with replies going to your business address. Limited to 10 an hour and 25 a day. It only reaches clients once a sender domain is verified in Resend. See [docs/decision-log.md](docs/decision-log.md#emailing-documents-to-clients).
 - **Payment reminders:** on an invoice that is Sent and still has a balance, send one polite reminder by email (amount owed, due date, the invoice link). It is never sent automatically; one per invoice every 3 days; it counts toward the same email limits. See [docs/decision-log.md](docs/decision-log.md#payment-reminders).
 - **Unpaid invoices:** one page listing every Sent invoice that still has a balance, most overdue first, with the days overdue, the balance after payments and credit notes, and when the last reminder went. Totals are kept per currency. Reached from the Invoices page.
-- **Automatic payment reminders:** off unless you switch it on per invoice. A daily job (see `vercel.json`) emails your client a polite reminder 1 day after the due date, then every 7 days, up to 3 in all, and stops by itself when the invoice is paid, cancelled or you turn it off. Needs `CRON_SECRET` and a verified sender domain. See [docs/decision-log.md](docs/decision-log.md#scheduled-payment-reminders).
+- **Automatic payment reminders:** off unless you switch it on per invoice. A daily job (see `vercel.json`) emails your client a polite reminder 1 day after the due date, then every 7 days, up to 3 in all, and stops by itself when the invoice is paid, cancelled or you turn it off. The wording gets a little firmer each time (friendly, then “Second reminder”, then “Final reminder”) and never threatens or mentions fees or legal action. The invoice page shows which reminder is next and when the last one went. Needs `CRON_SECRET` and a verified sender domain. See [docs/decision-log.md](docs/decision-log.md#scheduled-payment-reminders).
+- **Scheduled invoice sending:** on a draft or Sent invoice, choose one date (tomorrow to 90 days ahead) and an address, and the invoice is emailed at about 9 am India time that day by the same daily job. It is rechecked at send time (skipped if paid, cancelled or already emailed to that address), a draft is marked Sent only when it goes, it counts toward the normal email limits, and you can cancel until it runs. Needs `CRON_SECRET` and a verified sender domain. See [docs/decision-log.md](docs/decision-log.md#scheduled-invoice-sending).
 
 **Account and platform**
 - Sign-up with email verification, sign-in, password reset, one personal workspace per user, a full data export and account deletion.
@@ -43,7 +44,9 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 
 ## What is not built yet
 
-- Letting a client accept a quotation online. (Emailing quotations, invoices and credit notes works, but only reaches clients once a sender domain is verified in Resend.)
+- Taking payments online for your invoices (a payment gateway). Pay by UPI is a shortcut only: you record the payment yourself.
+- Emailing to real clients needs a verified sender domain in Resend; until then every email only reaches your own address.
+- A custom reminder schedule, automatic reminders for all of a client’s invoices at once, and a daily summary email to you.
 - E-invoicing (IRN / QR). It needs an approved API provider.
 - Error tracking (Sentry), an uptime monitor and CAPTCHA keys. They need accounts the app cannot create.
 - Invoice numbers follow the calendar year, not the Indian financial year.
@@ -101,7 +104,7 @@ Open http://localhost:3000. If that port is busy, use `pnpm dev -p 3100`.
 | `pnpm start` | Run the production build locally |
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | TypeScript check without building |
-| `pnpm test` | Unit and database tests (Vitest, about 350 tests) |
+| `pnpm test` | Unit and database tests (Vitest, about 500 tests) |
 | `pnpm db:generate` | Create a migration file from schema changes |
 | `pnpm db:migrate` | Apply migrations to the database in `.env.local` |
 | `pnpm db:studio` | Browse the database in your browser |
@@ -123,7 +126,8 @@ src/lib/documents/       Saving documents, numbering, statuses, credit-note rule
 src/lib/payments/        Payments, receipts, invoice balance and status
 src/lib/reports/         GST sales register
 src/lib/statements/      Client statements
-src/lib/share/           Share links and the public document
+src/lib/share/           Share links, the public document, client acceptance
+src/lib/email/           Emailing documents, reminders (single, batch, combined, automatic), scheduled sending
 src/lib/billing/         Plans, limits, Razorpay
 src/lib/pdf/             PDF layouts (@react-pdf/renderer)
 design/mockups/          Static HTML design mockups (reference only)
@@ -144,7 +148,7 @@ Every variable is documented in [.env.example](.env.example). Real values go in 
 | Email | `RESEND_API_KEY`, `EMAIL_FROM` | A `resend.dev` sender can only deliver to your own Resend account address. Verify a domain to email anyone else. |
 | AI drafting | `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | Leave empty to switch AI off. Works with any OpenAI-compatible API (Gemini free tier is used today). |
 | Billing | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_PLAN_ID_PRO`, `RAZORPAY_WEBHOOK_SECRET` | Billing switches on only when **all four** are set. The webhook secret must be identical in Vercel and in Razorpay. |
-| Scheduled jobs | `CRON_SECRET` | 16+ characters. Protects the two daily jobs (repeating invoices and automatic payment reminders). Use a different value locally. |
+| Scheduled jobs | `CRON_SECRET` | 16+ characters. Protects the two daily jobs (repeating invoices, automatic payment reminders and scheduled invoice sends). Use a different value locally. |
 | Optional | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Sign-up CAPTCHA (Cloudflare Turnstile). Set both, then redeploy. Leave empty to switch it off. |
 
 ## Deployment
@@ -177,7 +181,3 @@ Switch to live keys only after that works.
   `node_modules/next/dist/docs/` before relying on an API from memory (see [AGENTS.md](AGENTS.md)).
 - Work on a branch, run the checks, and merge to `main` only when you mean to deploy.
 - Decisions and the reasons behind them are recorded in [docs/decision-log.md](docs/decision-log.md). Add to it when you decide something non-obvious.
-
-### Scheduled invoice sending
-
-Choose a date (tomorrow to 90 days ahead) on a draft or Sent invoice and it is emailed at about 9 am India time that day by the daily cron job. Rechecked at send time (skipped if paid, cancelled or already emailed), counts toward the normal email limits, cancellable until it runs. Needs migration `0023` (`send_schedules`).
