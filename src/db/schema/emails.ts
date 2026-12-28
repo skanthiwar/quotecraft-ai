@@ -18,6 +18,8 @@ export const documentEmails = pgTable(
     documentId: uuid("document_id")
       .notNull()
       .references(() => documents.id, { onDelete: "cascade" }),
+    /** "document": the document itself was sent. "reminder": a payment reminder for an unpaid invoice. */
+    kind: text("kind", { enum: ["document", "reminder"] }).notNull().default("document"),
     toEmail: text("to_email").notNull(),
     status: text("status", { enum: ["sent", "failed"] }).notNull(),
     /** Plain-words reason when it failed (never a key or a raw provider body). */

@@ -1,0 +1,1 @@
+ALTER TABLE "document_emails" ADD COLUMN "kind" text DEFAULT 'document' NOT NULL;

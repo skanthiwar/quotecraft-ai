@@ -25,6 +25,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 - **Client statements:** what a client was billed, credited and paid, with a running balance, unpaid invoices and ageing, as a PDF (client page → Statement).
 - **Share links:** a private link to an issued quotation, invoice or credit note. The client sees a read-only page and can download the PDF, with no account. The panel shows real "opened" counts. See [docs/decision-log.md](docs/decision-log.md#share-links-quotations-invoices-credit-notes).
 - **Email to a client:** from the same panel, email the link and the PDF from your business name, with replies going to your business address. Limited to 10 an hour and 25 a day. It only reaches clients once a sender domain is verified in Resend. See [docs/decision-log.md](docs/decision-log.md#emailing-documents-to-clients).
+- **Payment reminders:** on an invoice that is Sent and still has a balance, send one polite reminder by email (amount owed, due date, the invoice link). It is never sent automatically; one per invoice every 3 days; it counts toward the same email limits. See [docs/decision-log.md](docs/decision-log.md#payment-reminders).
 
 **Account and platform**
 - Sign-up with email verification, sign-in, password reset, one personal workspace per user, a full data export and account deletion.
@@ -33,7 +34,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 
 ## What is not built yet
 
-- Emailing or sharing proposals and statements, and payment reminders for overdue invoices.
+- Emailing or sharing proposals and statements, and reminders that send themselves on a schedule (reminders are manual for now).
 - Letting a client accept a quotation online. (Emailing quotations, invoices and credit notes works, but only reaches clients once a sender domain is verified in Resend.)
 - E-invoicing (IRN / QR). It needs an approved API provider.
 - Error tracking (Sentry), an uptime monitor and CAPTCHA keys. They need accounts the app cannot create.

@@ -1,3 +1,4 @@
+import { ReminderPanel } from "@/components/share/reminder-panel";
 import { SharePanel } from "@/components/share/share-panel";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -55,6 +56,17 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
         </p>
       </div>
       {doc.status !== "void" && <SharePanel workspaceId={session.workspaceId} documentId={doc.id} status={doc.status} clientId={doc.clientId} />}
+      {doc.status === "sent" && doc.totalMinor !== null && doc.currency && doc.totalMinor - sumPayments(payments) - credited > 0n && (
+        <ReminderPanel
+          workspaceId={session.workspaceId}
+          documentId={doc.id}
+          clientId={doc.clientId}
+          currency={doc.currency}
+          balanceMinor={(doc.totalMinor - sumPayments(payments) - credited).toString()}
+          dueDate={content.data.dueDate ?? null}
+          today={todayIst()}
+        />
+      )}
       {doc.totalMinor !== null && doc.currency && (
         <PaymentsPanel
           invoiceId={doc.id}

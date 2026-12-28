@@ -35,7 +35,7 @@ export async function listDocumentEmails(db: AppDb, workspaceId: string, documen
   return db
     .select({ toEmail: e.toEmail, status: e.status, createdAt: e.createdAt })
     .from(e)
-    .where(and(eq(e.workspaceId, workspaceId), eq(e.documentId, documentId)))
+    .where(and(eq(e.workspaceId, workspaceId), eq(e.documentId, documentId), eq(e.kind, "document")))
     .orderBy(desc(e.createdAt))
     .limit(limit);
 }

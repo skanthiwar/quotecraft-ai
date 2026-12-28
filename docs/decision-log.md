@@ -114,3 +114,12 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **The link in the email** is built from the address the owner is using in the browser (the request), not from `NEXT_PUBLIC_APP_URL`, which may be stale. Emailing makes a link if there is none, but never switches a link back on that the owner turned off.
 - **"Emailed" is not "delivered":** `document_emails` records that the email service accepted the message (`sent`) or refused it (`failed`). We cannot see delivery or reading, and the page says so. The share link's open count is the only real signal that a client looked. It is part of the account export.
 - **Not built:** emailing proposals or statements, scheduled reminders for overdue invoices, bounce handling.
+
+## Payment reminders
+
+- **Manual first.** The owner presses "Send reminder" on a Sent invoice that still has a balance. Nothing is sent automatically: a wrongly timed or wrongly addressed reminder to a client damages a relationship and the owner's name, so a person reviews each one. Scheduled reminders can come later, with a switch per invoice.
+- **Only money actually owed.** The balance, due date and days late are read from what is saved (payments and issued credit notes included), never from the browser. Drafts, cancelled, Paid and fully settled invoices are refused on the server, and the panel only appears when there is something to chase.
+- **Polite wording.** "Friendly reminder" before the due date, "Payment reminder" after. Every message says "if you have already paid, please ignore this".
+- **Limits.** One successful reminder per invoice every 3 days (a failed send does not start the wait), the same 10 an hour per user and 25 a day per workspace as document emails. The cooldown is kept in the database, so it survives restarts.
+- **Same machinery.** Reminders reuse the email sender, the private share link (never switched back on if the owner turned it off) and the `document_emails` log, with a new `kind` column ("document" or "reminder", migration 0015). No PDF is attached; the link opens the invoice.
+- **Honest wording.** "Reminder sent" means the email service accepted it. It is not proof of delivery or that the client read it.
