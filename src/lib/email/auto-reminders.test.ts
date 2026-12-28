@@ -264,7 +264,7 @@ describe("automatic payment reminders (real migrations, in-memory Postgres, stub
     expect((await call("Bearer wrong-secret-value-1234")).status).toBe(401);
     const ok = await call("Bearer a-long-enough-secret-value");
     expect(ok.status).toBe(200);
-    expect(Object.keys(await ok.json()).sort()).toEqual(["deferred", "digests", "due", "failed", "newFromRules", "scheduledSends", "sent", "stopped"]);
+    expect(Object.keys(await ok.json()).sort()).toEqual(["deferred", "digests", "due", "failed", "newFromRules", "scheduledSends", "sent", "stopped", "trialNotices"]);
   });
 
   it("is part of the account export, and turning it off is remembered", async () => {

@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { runDueReminders } from "@/lib/email/auto-reminders";
 import { runDueDigests } from "@/lib/email/owner-digest";
 import { runDueSends } from "@/lib/email/scheduled-send";
+import { runTrialEndingNotices } from "@/lib/email/trial-ending";
 import { logEvent } from "@/lib/log";
 
 export const maxDuration = 60;
@@ -39,5 +40,14 @@ export async function GET(request: Request) {
     logEvent("warn", "digest.run_failed", { message: err instanceof Error ? err.message.slice(0, 200) : "unknown" });
     digests = { error: true };
   }
-  return Response.json({ ...summary, scheduledSends, digests }, { headers: { "Cache-Control": "no-store" } });
+  // And the one-off "your free trial ends soon" notice (only does anything while billing is on).
+  let trialNotices: Awaited<ReturnType<typeof runTrialEndingNotices>> | { error: true };
+  try {
+    trialNotices = await runTrialEndingNotices(getDb());
+    logEvent("info", "trial_notice.run", { ...trialNotices });
+  } catch (err) {
+    logEvent("warn", "trial_notice.run_failed", { message: err instanceof Error ? err.message.slice(0, 200) : "unknown" });
+    trialNotices = { error: true };
+  }
+  return Response.json({ ...summary, scheduledSends, digests, trialNotices }, { headers: { "Cache-Control": "no-store" } });
 }
