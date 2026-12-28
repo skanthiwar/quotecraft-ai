@@ -235,9 +235,9 @@ describe("reminders for several unpaid invoices at once (real migrations, in-mem
 
   it("the screen lists who would be emailed, explains each blocked one, and has no editable address", () => {
     const items = [
-      { id: "1", number: "INV-1", clientName: "Laksh", email: "laksh@client.example", blocked: null, balance: "₹62,100.00", overdue: true, daysOverdue: 12 },
-      { id: "2", number: "INV-2", clientName: "Bakery", email: null, blocked: "no_email" as const, balance: "₹1.00", overdue: false, daysOverdue: 0 },
-      { id: "3", number: "INV-3", clientName: "Abc", email: "abc@client.example", blocked: "recent_reminder" as const, balance: "₹2.00", overdue: true, daysOverdue: 3 },
+      { id: "1", number: "INV-1", clientName: "Laksh", email: "laksh@client.example", clientId: "c1", currency: "INR", blocked: null, balance: "₹62,100.00", overdue: true, daysOverdue: 12 },
+      { id: "2", number: "INV-2", clientName: "Bakery", email: null, clientId: null, currency: "INR", blocked: "no_email" as const, balance: "₹1.00", overdue: false, daysOverdue: 0 },
+      { id: "3", number: "INV-3", clientName: "Abc", email: "abc@client.example", clientId: "c3", currency: "INR", blocked: "recent_reminder" as const, balance: "₹2.00", overdue: true, daysOverdue: 3 },
     ];
     const html = renderToStaticMarkup(createElement(BulkReminderForm, { items, configured: true, sandbox: true, defaultReplyTo: "me@studio.example", left: 24, max: 10 }));
     expect(html).toContain("Remind several clients at once");

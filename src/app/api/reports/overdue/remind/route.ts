@@ -12,6 +12,8 @@ const bodySchema = z.object({
   replyTo: z.string().trim().toLowerCase().max(254).pipe(z.email("Enter a valid email address for replies.")),
   // A deliberate act: the screen shows who will be emailed first, and this must be true.
   confirm: z.literal(true, { error: "Please confirm before sending." }),
+  // true: one email per client listing all their chosen invoices. false (default): one email per invoice.
+  combine: z.boolean().default(false),
 });
 
 /**
@@ -35,7 +37,7 @@ export async function POST(request: Request) {
   const body = bodySchema.safeParse(json);
   if (!body.success) return Response.json({ error: body.error.issues[0]?.message ?? "Please check what you entered." }, { status: 422 });
 
-  const result = await sendBulkReminders(getDb(), session.workspaceId, session.user.id, body.data.invoiceIds, { replyTo: body.data.replyTo, baseUrl: new URL(request.url).origin });
-  if (result.sent > 0) await audit(session, "email.reminder", `Sent payment reminders for ${result.sent} invoice${result.sent === 1 ? "" : "s"} at once`);
-  return Response.json({ ok: true, sent: result.sent, stoppedBecause: result.stoppedBecause, outcomes: result.outcomes });
+  const result = await sendBulkReminders(getDb(), session.workspaceId, session.user.id, body.data.invoiceIds, { replyTo: body.data.replyTo, baseUrl: new URL(request.url).origin, combine: body.data.combine });
+  if (result.sent > 0) await audit(session, "email.reminder", `Sent payment reminders for ${result.sent} invoice${result.sent === 1 ? "" : "s"} at once (${result.emails} email${result.emails === 1 ? "" : "s"})`);
+  return Response.json({ ok: true, sent: result.sent, emails: result.emails, stoppedBecause: result.stoppedBecause, outcomes: result.outcomes });
 }

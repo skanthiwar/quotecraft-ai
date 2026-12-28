@@ -30,7 +30,9 @@ export interface SentEmail {
 export async function emailsSentToday(db: AppDb, workspaceId: string): Promise<number> {
   const since = sql`now() - interval '24 hours'`;
   const [r] = await db
-    .select({ n: sql<number>`count(*)::int` })
+    // One EMAIL counts once. A combined reminder is logged as one row per invoice it listed, all sharing one email_group id,
+    // so that email counts once. Every other row has no group and counts as itself.
+    .select({ n: sql<number>`count(distinct coalesce(${e.emailGroup}, ${e.id}))::int` })
     .from(e)
     .where(and(eq(e.workspaceId, workspaceId), eq(e.status, "sent"), gt(e.createdAt, since)));
   const [s] = await db

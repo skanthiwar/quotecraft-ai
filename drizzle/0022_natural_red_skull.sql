@@ -1,0 +1,1 @@
+ALTER TABLE "document_emails" ADD COLUMN "email_group" uuid;

@@ -31,6 +31,8 @@ export async function BulkReminderPanel({ workspaceId, report, onlyOverdue }: { 
           number: r.number || "No number",
           clientName: r.clientName,
           email: c?.email ?? null,
+          clientId: c?.clientId ?? null,
+          currency,
           blocked: c?.blocked ?? "no_email",
           balance: formatMoney(r.balanceMinor, currency),
           overdue: r.overdue,

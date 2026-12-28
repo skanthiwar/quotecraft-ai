@@ -21,6 +21,8 @@ export const documentEmails = pgTable(
       .references(() => documents.id, { onDelete: "cascade" }),
     /** "document": the document itself was sent. "reminder": a payment reminder for an unpaid invoice. "receipt": the receipt for one payment. */
     kind: text("kind", { enum: ["document", "reminder", "receipt"] }).notNull().default("document"),
+    /** Rows that were ONE email (a combined reminder listing several invoices) share this id, so the daily cap counts the email once. Null for every other row. */
+    emailGroup: uuid("email_group"),
     /** Receipts only: which payment the email was for. Null if that payment was later deleted. */
     paymentId: uuid("payment_id").references(() => payments.id, { onDelete: "set null" }),
     toEmail: text("to_email").notNull(),
