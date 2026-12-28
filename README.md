@@ -24,7 +24,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 **Reports and sharing**
 - **GST sales register:** issued invoices and credit notes for a period with taxable value, CGST, SGST and IGST, by rate and by month, plus a CSV download for your accountant (Invoices → GST sales register).
 - **Client statements:** what a client was billed, credited and paid, with a running balance, unpaid invoices and ageing, as a PDF (client page → Statement).
-- **Sharing a statement:** on the statement page, create a private link for the period and currency on screen. Your client sees a read-only statement and can download the PDF. The figures stay live (a payment you record later shows up on the same link), and the open count is real. Emailing a statement comes next.
+- **Sharing a statement:** on the statement page, create a private link for the period and currency on screen. Your client sees a read-only statement and can download the PDF. The figures stay live (a payment you record later shows up on the same link), and the open count is real. You can also email it from the same panel: the link and the PDF go out from your business name, with replies to your address.
 - **Share links:** a private link to an issued quotation, invoice or credit note. The client sees a read-only page and can download the PDF, with no account. The panel shows real "opened" counts. See [docs/decision-log.md](docs/decision-log.md#share-links-quotations-invoices-credit-notes).
 - **Email to a client:** from the same panel, email the link and the PDF from your business name, with replies going to your business address. Limited to 10 an hour and 25 a day. It only reaches clients once a sender domain is verified in Resend. See [docs/decision-log.md](docs/decision-log.md#emailing-documents-to-clients).
 - **Payment reminders:** on an invoice that is Sent and still has a balance, send one polite reminder by email (amount owed, due date, the invoice link). It is never sent automatically; one per invoice every 3 days; it counts toward the same email limits. See [docs/decision-log.md](docs/decision-log.md#payment-reminders).
@@ -38,7 +38,6 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 
 ## What is not built yet
 
-- Emailing client statements (sharing a link works).
 - Letting a client accept a quotation online. (Emailing quotations, invoices and credit notes works, but only reaches clients once a sender domain is verified in Resend.)
 - E-invoicing (IRN / QR). It needs an approved API provider.
 - Error tracking (Sentry), an uptime monitor and CAPTCHA keys. They need accounts the app cannot create.

@@ -4,7 +4,8 @@ import { Check, Copy, Link2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
-import type { ShareView } from "./share-link-panel";
+import { EmailForm } from "./email-form";
+import type { EmailView, ShareView } from "./share-link-panel";
 
 const when = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(iso));
@@ -21,6 +22,7 @@ export function StatementSharePanel({
   to,
   periodLabel,
   share,
+  email,
 }: {
   clientId: string;
   currency: string;
@@ -29,6 +31,7 @@ export function StatementSharePanel({
   /** e.g. "1 Apr 2026 to 31 Mar 2027" */
   periodLabel: string;
   share: ShareView | null;
+  email?: EmailView;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -130,6 +133,16 @@ export function StatementSharePanel({
               Turn off
             </Button>
           </div>
+          {email && (
+            <EmailForm
+              documentId={clientId}
+              email={email}
+              endpoint={`/api/clients/${clientId}/statement/email`}
+              extra={{ currency, from, to }}
+              toField="toEmail"
+              placeholder="Hi, please find your statement of account attached. Thank you!"
+            />
+          )}
         </div>
       )}
       {share && !share.active && <p className="mt-3 text-sm text-ink-2">The link is turned off. Nobody can open it.{share.viewCount > 0 ? ` It was opened ${share.viewCount} time${share.viewCount === 1 ? "" : "s"} while it was on.` : ""}</p>}

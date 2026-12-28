@@ -158,4 +158,12 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **What a client sees:** their own invoices, credit notes and payments with a running balance, the unpaid invoices and ageing, and the business details. No links into the owner's pages. The page is `noindex`, sends no referrer, and shows "no longer available" once the link is off.
 - **Same rules as document links:** 43-character random token; one link per client + currency + period (making it again replaces the token, the old address dies at once and the counts reset); "turn off" keeps the row; real open counts only (browser beacon, not the owner, not within 30 minutes); the public PDF is limited to 20 a minute per link; at most 100 statement links per workspace. Deleting the client deletes its links.
 - **Routes:** owner `POST` and `DELETE /api/clients/[id]/statement/share` (body: currency, from, to); public `/share/statement/[token]`, `/api/share/statement/[token]/pdf`, `/api/share/statement/[token]/view` (always 204).
-- **Not built yet:** emailing a statement (Part 2, needs its own send log because a statement has no document row).
+- **Emailing a statement** is described in the next section.
+
+## Emailing client statements
+
+- **Same pattern as documents.** From the statement's share panel the owner emails the private link plus the PDF, from the business name, with replies going to the business. The email says who it is from, the period and the balance due; the figures come from saved records at the moment of sending, with the same statement code as the owner's own page.
+- **Its own send log** (`statement_emails`, migration 0018), because a statement has no document row. Each email points at the statement's share link. "Emailed" means the email service accepted it, not that it was delivered or read.
+- **One daily cap for everything.** The 25-a-day workspace cap and the 10-an-hour per-user limit now count documents, payment reminders and statements together (`emailsSentToday` adds the two logs). A refused send is not counted.
+- **The link rules carry over.** The link is made if there is none for that period, but a link the owner turned off is never switched back on by sending. A client with no invoices in the chosen currency, or a bad period, is refused before anything is sent.
+- **One recipient and a short note (600 characters)**, as with documents. The account export now includes the statement emails.

@@ -23,13 +23,21 @@ export interface SentEmail {
   createdAt: Date;
 }
 
-/** Emails that went out (accepted by the email service) in the last 24 hours. */
+/**
+ * Emails that went out (accepted by the email service) in the last 24 hours: documents, payment reminders and client
+ * statements together, because the daily cap is one limit for everything a workspace sends.
+ */
 export async function emailsSentToday(db: AppDb, workspaceId: string): Promise<number> {
+  const since = sql`now() - interval '24 hours'`;
   const [r] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(e)
-    .where(and(eq(e.workspaceId, workspaceId), eq(e.status, "sent"), gt(e.createdAt, sql`now() - interval '24 hours'`)));
-  return r.n;
+    .where(and(eq(e.workspaceId, workspaceId), eq(e.status, "sent"), gt(e.createdAt, since)));
+  const [s] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(schema.statementEmails)
+    .where(and(eq(schema.statementEmails.workspaceId, workspaceId), eq(schema.statementEmails.status, "sent"), gt(schema.statementEmails.createdAt, since)));
+  return r.n + s.n;
 }
 
 /** The latest emails for one document, newest first. RULE: workspace-scoped. */
