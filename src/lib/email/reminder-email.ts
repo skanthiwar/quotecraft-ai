@@ -24,14 +24,21 @@ export interface ReminderEmailInput {
   message: string;
   url: string;
   replyTo: string;
+  /**
+   * Which automatic reminder this is (1, 2 or 3). Only the automatic schedule sets it: 1 is the friendly first
+   * reminder, 2 is firmer, 3 is the last one. Manual and batch reminders leave it out and keep the usual wording.
+   */
+  stage?: 1 | 2 | 3;
 }
 
 const C = { ink: "#0B1020", ink2: "#475069", ink3: "#7A8299", indigo: "#4F46E5", lavender: "#EEF1FF", canvas: "#F7F8FC", border: "#E3E6F0" };
 const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
-export function reminderSubject(i: Pick<ReminderEmailInput, "businessName" | "docLabel" | "number" | "daysOverdue">): string {
+export function reminderSubject(i: Pick<ReminderEmailInput, "businessName" | "docLabel" | "number" | "daysOverdue" | "stage">): string {
   const what = i.number ? `${i.docLabel} ${i.number}` : i.docLabel;
-  return oneLine(`${i.daysOverdue > 0 ? "Payment reminder" : "Friendly reminder"}: ${what} from ${i.businessName}`, 150);
+  const late = i.daysOverdue > 0;
+  const lead = late && i.stage === 2 ? "Second reminder" : late && i.stage === 3 ? "Final reminder" : late ? "Payment reminder" : "Friendly reminder";
+  return oneLine(`${lead}: ${what} from ${i.businessName}`, 150);
 }
 
 export function reminderEmailMessage(i: ReminderEmailInput): { subject: string; text: string; html: string } {
@@ -45,7 +52,14 @@ export function reminderEmailMessage(i: ReminderEmailInput): { subject: string; 
       : i.dueLabel
         ? `is due on ${i.dueLabel}`
         : "is still open";
-  const intro = `This is a friendly reminder from ${business} that ${what} ${timing}. The amount still to be paid is ${i.balance}.`;
+  // Tone by stage. Fixed wording written here, never generated, and never a threat: no fees, no legal claims.
+  const late = i.daysOverdue > 0 && !!i.dueLabel;
+  const intro =
+    late && i.stage === 2
+      ? `We have not yet received payment for ${what} from ${business}. It ${timing}, and ${i.balance} is still unpaid. Could you please arrange payment at your earliest convenience, or reply to let us know if something is holding it up?`
+      : late && i.stage === 3
+        ? `This is the final reminder from ${business} about ${what}, which ${timing}. ${i.balance} is still outstanding. Please arrange payment now, or reply to this email today so we can agree a date together.`
+        : `This is a friendly reminder from ${business} that ${what} ${timing}. The amount still to be paid is ${i.balance}.`;
   const ignore = "If you have already paid, thank you, and please ignore this message.";
   const personal = i.message.trim();
   const replyLine = `Questions? Just reply to this email and it will reach ${business} at ${i.replyTo}.`;

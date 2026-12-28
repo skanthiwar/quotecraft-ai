@@ -107,7 +107,7 @@ export async function runDueReminders(db: AppDb, today = todayIst()): Promise<Au
     const retryOn = (date: string) => db.update(r).set({ nextRunDate: date }).where(eq(r.id, id));
 
     try {
-      const res = await sendInvoiceReminder(db, row.workspaceId, row.documentId, { to: row.toEmail, replyTo: row.replyTo, message: "", baseUrl: row.baseUrl });
+      const res = await sendInvoiceReminder(db, row.workspaceId, row.documentId, { to: row.toEmail, replyTo: row.replyTo, message: "", baseUrl: row.baseUrl, stage: (Math.min(row.sentCount + 1, AUTO_MAX) as 1 | 2 | 3) });
       if (res.ok) {
         summary.sent++;
         const count = row.sentCount + 1;

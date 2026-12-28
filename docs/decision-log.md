@@ -229,3 +229,10 @@ Status values: **Approved** (you confirmed), **Proposed** (my recommendation, no
 - **Draft handling.** A draft is marked Sent only at the moment of sending, and put back to draft if that send fails.
 - **Same limits and logging.** It goes through the normal invoice email path: daily cap, hourly limit, sender checks, `document_emails` log. If the daily cap is full it is moved to the next day; any other failure is marked Failed with a plain note and is NOT retried, so the owner decides.
 - **Owner stays in control.** The owner can cancel until it runs. Nothing is scheduled without an explicit action, and "Sent" still means only that the email service accepted the email.
+
+## Escalating tone for automatic reminders
+
+- **Only the automatic schedule changes.** Reminder 1 keeps the friendly "Payment reminder" wording. Reminder 2 is "Second reminder" and says payment has not been received yet, asking the client to pay or say what is holding it up. Reminder 3 is "Final reminder": the balance is still outstanding, please pay now or reply to agree a date. Manual, batch and combined reminders are unchanged. No migration.
+- **Fixed wording, never generated.** The text is written in code, not by AI. It never threatens, mentions legal action, interest or fees, because the app does not know the owner's terms and a wrong claim could harm the owner.
+- **Stage comes from the saved count.** The job derives the stage from how many automatic reminders were already sent, so a manual reminder in between does not skip a stage. The amounts and days late still come from saved records.
+- **Before the due date** the wording stays friendly whatever the stage. Every message still says "if you have already paid, please ignore this".

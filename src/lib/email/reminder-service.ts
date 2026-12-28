@@ -67,7 +67,7 @@ export async function sendInvoiceReminder(
   db: AppDb,
   workspaceId: string,
   invoiceId: string,
-  input: { to: string; replyTo: string; message: string; baseUrl: string },
+  input: { to: string; replyTo: string; message: string; baseUrl: string; stage?: 1 | 2 | 3 },
 ): Promise<ReminderResult> {
   const [doc] = await db.select({ type: d.type, status: d.status, content: d.content }).from(d).where(and(eq(d.id, invoiceId), eq(d.workspaceId, workspaceId))).limit(1);
   if (!doc) return fail("not_found");
@@ -108,6 +108,7 @@ export async function sendInvoiceReminder(
     dueLabel: dueIso ? formatIsoDate(dueIso) : null,
     daysOverdue,
     message: input.message,
+    stage: input.stage,
     url,
     replyTo: input.replyTo,
   });

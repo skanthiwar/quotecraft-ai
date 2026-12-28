@@ -37,6 +37,14 @@ describe("the payment reminder email", () => {
     for (const part of ["Hi Northwind,", "was due on 1 Jan 2026 (12 days ago)", "₹13,600.00", "https://app.example.com/share/abc", "billing@arista.example", "If you have already paid"]) expect(m.text).toContain(part);
     expect(m.html).toContain("View Invoice INV-2026-0042");
   });
+  it("the stage changes the wording only for late invoices; no stage keeps the usual wording", () => {
+    expect(reminderEmailMessage({ ...base, stage: 2 }).subject).toMatch(/^Second reminder:/);
+    expect(reminderEmailMessage({ ...base, stage: 3 }).subject).toMatch(/^Final reminder:/);
+    expect(reminderEmailMessage({ ...base, stage: 3 }).html).toContain("final reminder");
+    expect(reminderEmailMessage({ ...base, stage: 1 })).toEqual(reminderEmailMessage(base));
+    expect(reminderEmailMessage({ ...base, daysOverdue: 0, dueLabel: "31 Dec 2099", stage: 3 }).subject).toMatch(/^Friendly reminder:/);
+  });
+
   it("is gentler before the due date, and copes with no due date", () => {
     const soon = reminderEmailMessage({ ...base, daysOverdue: 0, dueLabel: "31 Dec 2099" });
     expect(soon.subject).toMatch(/^Friendly reminder:/);

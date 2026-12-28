@@ -154,6 +154,26 @@ describe("automatic payment reminders (real migrations, in-memory Postgres, stub
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("the wording gets firmer with each automatic reminder: friendly, second, final", async () => {
+    const id = await make(5, "sent");
+    await on(5, id);
+    const subjects: string[] = [];
+    for (const sentCount of [0, 1, 2]) {
+      fetchMock.mockClear();
+      await db.update(schema.reminderSchedules).set({ active: true, sentCount, nextRunDate: TODAY }).where(eq(schema.reminderSchedules.documentId, id));
+      await db.delete(schema.documentEmails).where(eq(schema.documentEmails.documentId, id)); // lift the 3-day gap for this check
+      expect(await runDueReminders(db, TODAY)).toMatchObject({ sent: 1 });
+      const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+      subjects.push(body.subject);
+      expect(body.text).toContain("₹23,600.00");
+      expect(body.text).toContain("If you have already paid");
+      if (sentCount === 1) expect(body.text).toContain("We have not yet received payment");
+      if (sentCount === 2) expect(body.text).toContain("final reminder");
+      expect(body.text).not.toMatch(/legal|court|penalty|interest|fee/i);
+    }
+    expect(subjects.map((s) => s.split(":")[0])).toEqual(["Payment reminder", "Second reminder", "Final reminder"]);
+  });
+
   it("two runs at the same moment send one email, not two", async () => {
     const id = await make(6, "sent");
     await on(6, id);

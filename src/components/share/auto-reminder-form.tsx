@@ -66,7 +66,7 @@ export function AutoReminderForm({
     }
   }
 
-  const plan = `We email your client a polite reminder ${firstAfterDays} day after the due date, then every ${everyDays} days, up to ${max} reminders in all. It stops by itself when the invoice is paid or cancelled, and you can turn it off any time.`;
+  const plan = `We email your client a polite reminder ${firstAfterDays} day after the due date, then every ${everyDays} days, up to ${max} reminders in all. The wording grows a little firmer each time: friendly, then a second reminder, then a final one. It never threatens or adds fees. It stops by itself when the invoice is paid or cancelled, and you can turn it off any time.`;
 
   return (
     <section aria-labelledby={`${id}-h`} className="mb-5 rounded-lg border border-border bg-surface p-4 sm:p-5">
