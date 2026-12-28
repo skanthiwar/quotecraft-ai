@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
 import { ClientForm } from "@/components/clients/client-form";
+import { ClientRemindersPanel } from "@/components/clients/client-reminders-panel";
 import { DocumentList } from "@/components/documents/document-list";
 import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/db";
@@ -50,6 +51,8 @@ export default async function Page({ params }: PageProps<"/clients/[id]">) {
             notes: client.notes ?? "",
           }}
         />
+        <div className="min-w-0">
+        <ClientRemindersPanel workspaceId={session.workspaceId} clientId={client.id} />
         <section aria-label="Documents for this client" className="min-w-0">
           <h2 className="mb-3 text-lg font-bold">Documents</h2>
           {docs.length ? (
@@ -60,6 +63,7 @@ export default async function Page({ params }: PageProps<"/clients/[id]">) {
             </p>
           )}
         </section>
+        </div>
       </div>
     </>
   );

@@ -4,6 +4,8 @@ import { Repeat } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { describePlan, stageFor } from "@/lib/email/reminder-plan";
+import { planToText, ReminderPlanFields, textToPlan, type PlanText } from "./reminder-plan-fields";
 
 const inputClass = "h-10 w-full rounded-sm border border-border bg-surface px-3 text-sm font-normal";
 
@@ -17,9 +19,11 @@ export interface AutoView {
   note: string | null;
   /** Date the last automatic reminder went out, already formatted, or null if none yet. */
   lastSentLabel?: string | null;
+  /** True when a rule for the whole client created this schedule. */
+  fromClient?: boolean;
 }
 
-const WORDING = ["the friendly reminder", "the second reminder", "the final reminder"];
+const WORDING = { 1: "the friendly reminder", 2: "the second reminder", 3: "the final reminder" } as const;
 
 /**
  * Automatic payment reminders for one invoice. Off unless the owner switches it on here. The plan is stated in words
@@ -53,12 +57,13 @@ export function AutoReminderForm({
   const [replyTo, setReplyTo] = useState(defaultReplyTo);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [planText, setPlanText] = useState<PlanText>(planToText({ firstAfterDays, everyDays, max }));
 
   async function call(method: "PUT" | "DELETE") {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/documents/${documentId}/reminder-schedule`, { method, headers: { "content-type": "application/json" }, body: method === "PUT" ? JSON.stringify({ to, replyTo }) : undefined });
+      const res = await fetch(`/api/documents/${documentId}/reminder-schedule`, { method, headers: { "content-type": "application/json" }, body: method === "PUT" ? JSON.stringify({ to, replyTo, ...(textToPlan(planText) ?? { firstAfterDays: NaN }) }) : undefined });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error ?? "We could not save that. Please try again.");
       setOpen(false);
@@ -70,7 +75,8 @@ export function AutoReminderForm({
     }
   }
 
-  const plan = `We email your client a polite reminder ${firstAfterDays} day after the due date, then every ${everyDays} days, up to ${max} reminders in all. The wording grows a little firmer each time: friendly, then a second reminder, then a final one. It never threatens or adds fees. It stops by itself when the invoice is paid or cancelled, and you can turn it off any time.`;
+  const chosen = textToPlan(planText) ?? { firstAfterDays, everyDays, max };
+  const plan = `We email your client a polite reminder: ${describePlan(chosen)}. The wording grows a little firmer each time: friendly, then a second reminder, then a final one. It never threatens or adds fees. It stops by itself when the invoice is paid or cancelled, and you can turn it off any time.`;
 
   return (
     <section aria-labelledby={`${id}-h`} className="mb-5 rounded-lg border border-border bg-surface p-4 sm:p-5">
@@ -97,8 +103,9 @@ export function AutoReminderForm({
       {configured && hasDueDate && auto?.active && (
         <div className="mt-2 break-words text-sm text-ink-2">
           <p>
-            <strong className="text-ink">On.</strong> Next ({WORDING[Math.min(auto.sentCount, 2)]}) to <strong>{auto.to}</strong> on {auto.nextLabel}. {auto.sentCount} of {auto.max} sent{auto.lastSentLabel ? `, the last on ${auto.lastSentLabel}` : ""}.
+            <strong className="text-ink">On.</strong> Next ({WORDING[stageFor(auto.sentCount + 1, auto.max)]}) to <strong>{auto.to}</strong> on {auto.nextLabel}. {auto.sentCount} of {auto.max} sent{auto.lastSentLabel ? `, the last on ${auto.lastSentLabel}` : ""}.
           </p>
+          {auto.fromClient && <p className="mt-1 text-xs text-ink-3">Set up by the automatic reminders you turned on for this client. You can turn this invoice off on its own.</p>}
           {auto.note && <p className="mt-1 text-xs text-warning-ink">Last problem: {auto.note}</p>}
           <p className="mt-1 text-xs text-ink-3">If you send a reminder yourself, the next automatic one waits for the gap, so your client is never chased twice in a few days.</p>
         </div>
@@ -108,6 +115,7 @@ export function AutoReminderForm({
 
       {open && (
         <div className="mt-3 grid gap-3">
+          <ReminderPlanFields value={planText} onChange={setPlanText} />
           <label htmlFor={`${id}-to`} className="grid gap-1.5 text-xs font-semibold text-ink-2">
             Send to
             <input id={`${id}-to`} type="email" inputMode="email" autoComplete="off" className={inputClass} value={to} onChange={(e) => setTo(e.target.value)} placeholder="client@company.com" />

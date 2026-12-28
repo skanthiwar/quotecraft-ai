@@ -24,6 +24,11 @@ export const reminderSchedules = pgTable(
     baseUrl: text("base_url").notNull(),
     active: boolean("active").notNull().default(true),
     nextRunDate: date("next_run_date", { mode: "string" }).notNull(),
+    /** The plan this schedule follows: days between reminders and how many in all (defaults: weekly, 3). */
+    everyDays: integer("every_days").notNull().default(7),
+    maxCount: integer("max_count").notNull().default(3),
+    /** True when a client's rule created this schedule; the owner taking over by hand sets it back to false. */
+    fromClientRule: boolean("from_client_rule").notNull().default(false),
     /** Reminders this schedule has sent (accepted by the email service). */
     sentCount: integer("sent_count").notNull().default(0),
     /** Sends in a row that the email service refused. Three in a row switch it off. */

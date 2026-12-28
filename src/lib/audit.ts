@@ -47,7 +47,9 @@ export type AuditAction =
   | "invoice.send_cancelled"
   | "invoice.send_run"
   | "digest.on"
-  | "digest.off";
+  | "digest.off"
+  | "reminder.client_on"
+  | "reminder.client_off";
 
 export interface AuditEntry {
   workspaceId: string;
