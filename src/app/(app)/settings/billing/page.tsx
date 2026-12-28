@@ -9,6 +9,7 @@ import { documentsThisMonth, getSubscription, planOf, schedulesRunning } from "@
 import { PRO_PRICE_INR_PER_MONTH, PLANS } from "@/lib/billing/plans";
 import { billingEnabled } from "@/lib/billing/razorpay";
 import { formatIsoDate, todayIst } from "@/lib/dates";
+import { ownerSignedUpAt, trialState } from "@/lib/billing/trial";
 
 export const metadata = { title: "Plan & billing · QuoteCraft AI" };
 
@@ -24,8 +25,10 @@ export default async function Page() {
     getUsage(db, session.workspaceId, monthOf(today)),
     schedulesRunning(db, session.workspaceId),
   ]);
+  const at = on && plan.id !== "pro" ? await ownerSignedUpAt(db, session.workspaceId) : null;
+  const trial = at ? trialState({ signedUpAt: at, billingOn: true, subscribed: false }) : null;
   const aiLimit = plan.limits.aiDraftsPerMonth;
-  const state = !on ? "off" : plan.id === "pro" ? (sub?.cancelAtPeriodEnd ? "pro_cancelling" : "pro") : sub && (sub.status === "created" || sub.status === "authenticated") ? "pending" : "free";
+  const state = !on ? "off" : plan.id === "pro" ? (sub?.cancelAtPeriodEnd ? "pro_cancelling" : "pro") : plan.id === "trial" ? "trial" : sub && (sub.status === "created" || sub.status === "authenticated") ? "pending" : "free";
 
   return (
     <>
@@ -38,6 +41,12 @@ export default async function Page() {
         </div>
         {state === "off" && (
           <p className="mt-2 text-sm text-ink-2">Payments are not switched on yet, so everyone has the full beta allowance for now. You will be told before anything changes.</p>
+        )}
+        {trial?.phase === "trial" && (
+          <p className="mt-2 text-sm text-ink-2">Your free trial has {trial.daysLeft === 1 ? "1 day" : `${trial.daysLeft} days`} left and ends on {formatIsoDate(trial.endsOn)}. Everything is included until then. After that you keep your account and data on the Free plan unless you subscribe.</p>
+        )}
+        {trial?.phase === "expired" && state === "free" && (
+          <p className="mt-2 text-sm text-ink-2">Your free trial ended on {formatIsoDate(trial.endedOn)}. You are on the Free plan; subscribe to Pro for unlimited documents.</p>
         )}
         {state === "pending" && (
           <p className="mt-2 text-sm text-ink-2">Your payment has not been confirmed yet. If you have just paid, press “I have paid: refresh”. It can take a minute.</p>

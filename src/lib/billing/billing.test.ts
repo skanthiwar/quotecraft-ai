@@ -91,7 +91,7 @@ describe("billing in the database (real migrations, in-memory Postgres)", () => 
     await migrate(pg, { migrationsFolder: path.join(process.cwd(), "drizzle") });
     db = pg as unknown as AppDb;
     for (let i = 0; i < 2; i++) {
-      await db.insert(schema.user).values({ id: `bl${i}`, name: "U", email: `bl${i}@example.com`, emailVerified: true });
+      await db.insert(schema.user).values({ id: `bl${i}`, name: "U", email: `bl${i}@example.com`, emailVerified: true, createdAt: new Date("2020-01-01T00:00:00Z") }); // long past any trial
       const [w] = await db.insert(schema.workspaces).values({ name: "W", ownerUserId: `bl${i}` }).returning();
       ws.push(w.id);
       users.push(`bl${i}`);
@@ -132,6 +132,18 @@ describe("billing in the database (real migrations, in-memory Postgres)", () => 
     expect(await applyRazorpayState(db, { id: "sub_pro_1", status: "active", current_end: Math.floor(future.getTime() / 1000) })).toBe(true);
     expect((await planOf(db, ws[0])).id).toBe("pro");
     expect(await createDocument(db, ws[0], users[0], quote())).toMatchObject({ ok: true });
+  });
+
+  it("a brand-new account is on the free trial (Pro-level limits) while billing is on, then drops to Free", async () => {
+    billingOn();
+    await db.insert(schema.user).values({ id: "bl-new", name: "N", email: "bl-new@example.com", emailVerified: true });
+    const [w] = await db.insert(schema.workspaces).values({ name: "W", ownerUserId: "bl-new" }).returning();
+    expect((await planOf(db, w.id)).id).toBe("trial");
+    expect((await planOf(db, w.id)).limits.documentsPerMonth).toBeNull();
+    for (let i = 0; i < 11; i++) expect(await createDocument(db, w.id, "bl-new", quote())).toMatchObject({ ok: true });
+    const later = new Date(Date.now() + 90 * 86_400_000);
+    expect((await planOf(db, w.id, true, later)).id).toBe("free");
+    expect((await planOf(db, w.id, false)).id).toBe("beta");
   });
 
   it("an unknown subscription id changes nothing; the workspace comes only from our own record", async () => {

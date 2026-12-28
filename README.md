@@ -151,6 +151,7 @@ Every variable is documented in [.env.example](.env.example). Real values go in 
 | Email | `RESEND_API_KEY`, `EMAIL_FROM` | A `resend.dev` sender can only deliver to your own Resend account address. Verify a domain to email anyone else. |
 | AI drafting | `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | Leave empty to switch AI off. Works with any OpenAI-compatible API (Gemini free tier is used today). |
 | Billing | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_PLAN_ID_PRO`, `RAZORPAY_WEBHOOK_SECRET` | Billing switches on only when **all four** are set. The webhook secret must be identical in Vercel and in Razorpay. |
+| Free trial | `TRIAL_DAYS`, `TRIAL_LAUNCH_DATE` (both optional) | Only matters once billing is on. `TRIAL_DAYS` is 1 to 60 (default 14, a placeholder). `TRIAL_LAUNCH_DATE` (YYYY-MM-DD) makes the trial count from that day for accounts created before it. |
 | Public contact | `NEXT_PUBLIC_SUPPORT_EMAIL` | The support email shown on the privacy, terms and contact pages. It is public. Needs a redeploy to change. Leave empty and the pages say it is being set up. |
 | Scheduled jobs | `CRON_SECRET` | 16+ characters. Protects the two daily jobs (repeating invoices, automatic payment reminders and scheduled invoice sends and the owner’s daily summary). Use a different value locally. |
 | Optional | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Sign-up CAPTCHA (Cloudflare Turnstile). Set both, then redeploy. Leave empty to switch it off. |

@@ -3,6 +3,7 @@ import { schema, type AppDb } from "@/db";
 import { planFor } from "./entitlement";
 import { PLANS, type PlanId, type PlanLimits } from "./plans";
 import { billingEnabled, type RzpSubscription } from "./razorpay";
+import { ownerSignedUpAt, trialState } from "./trial";
 
 const { subscriptions: s, billingEvents: ev, documents: d, recurringInvoices: ri } = schema;
 
@@ -16,7 +17,12 @@ export async function getSubscription(db: Pick<AppDb, "select">, workspaceId: st
 /** The plan this workspace has right now and what it allows. `billingOn` is injectable for tests. */
 export async function planOf(db: Pick<AppDb, "select">, workspaceId: string, billingOn = billingEnabled(), now = new Date()): Promise<{ id: PlanId; limits: PlanLimits }> {
   if (!billingOn) return { id: "beta", limits: PLANS.beta };
-  const id = planFor(await getSubscription(db, workspaceId), true, now);
+  let id = planFor(await getSubscription(db, workspaceId), true, now);
+  if (id === "free") {
+    // Never paid (or lapsed): the free introductory period counts for accounts that have not finished it.
+    const at = await ownerSignedUpAt(db, workspaceId);
+    if (at && trialState({ signedUpAt: at, billingOn: true, subscribed: false, now }).phase === "trial") id = "trial";
+  }
   return { id, limits: PLANS[id] };
 }
 

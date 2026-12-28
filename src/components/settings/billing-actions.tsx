@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 type Action = "subscribe" | "cancel" | "sync";
 
 /** The buttons on the Plan & billing page. Every real decision (who is Pro) is made on the server from Razorpay's word. */
-export function BillingActions({ state }: { state: "off" | "free" | "pending" | "pro" | "pro_cancelling" }) {
+export function BillingActions({ state }: { state: "off" | "trial" | "free" | "pending" | "pro" | "pro_cancelling" }) {
   const router = useRouter();
   const [busy, setBusy] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +35,7 @@ export function BillingActions({ state }: { state: "off" | "free" | "pending" | 
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        {(state === "free" || state === "pending" || state === "pro_cancelling") && (
+        {(state === "free" || state === "trial" || state === "pending" || state === "pro_cancelling") && (
           <Button disabled={busy !== null} onClick={() => run("subscribe")}>
             {busy === "subscribe" ? "Opening payment page…" : state === "pro_cancelling" ? "Renew Pro" : "Upgrade to Pro"}
           </Button>

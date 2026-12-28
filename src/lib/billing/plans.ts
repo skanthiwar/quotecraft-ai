@@ -5,7 +5,7 @@
  * "beta" is what everyone has while billing is not switched on (no Razorpay keys): the generous limits the
  * app has always had, so nothing changes for anyone until you decide to charge.
  */
-export type PlanId = "beta" | "free" | "pro";
+export type PlanId = "beta" | "trial" | "free" | "pro";
 
 export interface PlanLimits {
   name: string;
@@ -18,6 +18,8 @@ export interface PlanLimits {
 
 export const PLANS: Record<PlanId, PlanLimits> = {
   beta: { name: "Beta", documentsPerMonth: null, aiDraftsPerMonth: 20, recurringSchedules: 20 },
+  /** The free introductory period: Pro-level allowances (see trial.ts). Only used while billing is on. */
+  trial: { name: "Free trial", documentsPerMonth: null, aiDraftsPerMonth: 100, recurringSchedules: 20 },
   free: { name: "Free", documentsPerMonth: 10, aiDraftsPerMonth: 5, recurringSchedules: 1 },
   pro: { name: "Pro", documentsPerMonth: null, aiDraftsPerMonth: 100, recurringSchedules: 20 },
 };
