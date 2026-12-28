@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { SiteFooter } from "@/components/legal/site-footer";
 import { QuotePreviewCard } from "@/components/marketing/quote-preview-card";
 import { ButtonLink } from "@/components/ui/button";
 import { calculateQuote, formatMoney } from "@/lib/money";
@@ -318,6 +319,25 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Your data: what happens to it, said plainly (links to the privacy policy) */}
+      <section aria-labelledby="your-data" className="mx-auto max-w-280 px-6 pt-4">
+        <div className="rounded-2xl border border-border bg-canvas p-6 sm:p-8">
+          <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-indigo">
+            <ShieldCheck className="size-4" aria-hidden /> Your data
+          </div>
+          <h2 id="your-data" className="mt-3 text-2xl font-bold leading-tight sm:text-3xl">Your clients’ details stay yours</h2>
+          <ul className="mt-4 grid gap-2 text-ink-2 sm:grid-cols-2">
+            <li>Each business has its own private workspace. Nobody else can see your documents or clients.</li>
+            <li>Download everything we hold, or delete your account and your data, any time from Settings.</li>
+            <li>Totals and GST are calculated by our own code, never guessed by AI. AI only drafts the words, and only when you ask.</li>
+            <li>We do not sell your data and we run no advertising trackers.</li>
+          </ul>
+          <p className="mt-4 text-sm text-ink-2">
+            Read the <Link href="/privacy" className="font-semibold text-indigo hover:underline">privacy policy</Link> and the <Link href="/terms" className="font-semibold text-indigo hover:underline">terms of use</Link>, or <Link href="/contact" className="font-semibold text-indigo hover:underline">contact us</Link>.
+          </p>
+        </div>
+      </section>
+
       {/* Final call to action */}
       <section className="mx-auto max-w-280 px-6 py-24">
         <div
@@ -329,25 +349,14 @@ export default function Home() {
           <h2 className="mx-auto max-w-2xl text-4xl font-extrabold leading-tight sm:text-5xl">
             Spend your time on the work, not the paperwork
           </h2>
-          <p className="mx-auto mt-4 max-w-md text-lg text-white/80">Free during the private beta. Early users help shape the product.</p>
+          <p className="mx-auto mt-4 max-w-md text-lg text-white/80">Free for an introductory period, then a subscription, and we will tell you well before. Your data is always yours to export.</p>
           <div className="mt-9 flex justify-center gap-3">
             <ButtonLink href="/sign-up" variant="light" size="lg">Join the beta <ArrowRight className="size-4" aria-hidden /></ButtonLink>
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-border bg-canvas">
-        <div className="mx-auto flex max-w-280 flex-wrap items-center gap-x-6 gap-y-3 px-6 py-8 text-sm text-ink-3">
-          <Logo />
-          <nav aria-label="Account" className="ml-2 flex gap-5 font-medium text-ink-2">
-            <Link href="/sign-in" className="hover:text-ink">Log in</Link>
-            <Link href="/sign-up" className="hover:text-ink">Sign up</Link>
-          </nav>
-          <span className="flex-1" />
-          <span>© 2026 QuoteCraft AI</span>
-          <span>AI-generated text should always be reviewed before sending to a client.</span>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

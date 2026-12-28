@@ -38,6 +38,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 - **Your own reminder plan, and one switch per client:** on an invoice you can choose the days before the first reminder (0 to 30), the gap between reminders (3 to 30) and how many in all (1 to 6). On a client’s page you can turn on automatic reminders for all of that client’s unpaid invoices at once: each gets its own schedule from the daily job, new ones are picked up each morning, nothing is sent the day you switch it on, an invoice you turned off by hand stays off, and turning the client off stops the reminders it started. See [docs/decision-log.md](docs/decision-log.md#automatic-reminders-for-a-whole-client-and-a-custom-plan).
 - **Scheduled invoice sending:** on a draft or Sent invoice, choose one date (tomorrow to 90 days ahead) and an address, and the invoice is emailed at about 9 am India time that day by the same daily job. It is rechecked at send time (skipped if paid, cancelled or already emailed to that address), a draft is marked Sent only when it goes, it counts toward the normal email limits, and you can cancel until it runs. Needs `CRON_SECRET` and a verified sender domain. See [docs/decision-log.md](docs/decision-log.md#scheduled-invoice-sending).
 - **Daily summary email (owner only):** switch it on in Settings and every morning at about 9 am India time you get a short email at your own sign-in address: overdue and unpaid invoices, what became overdue yesterday, what is due in the next 3 days, payments you recorded, quotations clients answered, and any email or scheduled send that did not go out. It never goes to a client, and nothing is sent on a day with nothing to report. Needs `CRON_SECRET`; to reach any address other than the Resend account owner it needs a verified sender domain. See [docs/decision-log.md](docs/decision-log.md#owner-morning-digest).
+- **Privacy policy, terms and contact pages:** `/privacy`, `/terms` and `/contact`, linked from the footer and the sign-up form, plus a short “Your data” section on the home page. The support address comes from `NEXT_PUBLIC_SUPPORT_EMAIL`. They are plain-language drafts and need a lawyer’s review before real customers rely on them. See [docs/decision-log.md](docs/decision-log.md#privacy-policy-terms-and-contact-pages).
 
 **Account and platform**
 - Sign-up with email verification, sign-in, password reset, one personal workspace per user, a full data export and account deletion.
@@ -149,6 +150,7 @@ Every variable is documented in [.env.example](.env.example). Real values go in 
 | Email | `RESEND_API_KEY`, `EMAIL_FROM` | A `resend.dev` sender can only deliver to your own Resend account address. Verify a domain to email anyone else. |
 | AI drafting | `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | Leave empty to switch AI off. Works with any OpenAI-compatible API (Gemini free tier is used today). |
 | Billing | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_PLAN_ID_PRO`, `RAZORPAY_WEBHOOK_SECRET` | Billing switches on only when **all four** are set. The webhook secret must be identical in Vercel and in Razorpay. |
+| Public contact | `NEXT_PUBLIC_SUPPORT_EMAIL` | The support email shown on the privacy, terms and contact pages. It is public. Needs a redeploy to change. Leave empty and the pages say it is being set up. |
 | Scheduled jobs | `CRON_SECRET` | 16+ characters. Protects the two daily jobs (repeating invoices, automatic payment reminders and scheduled invoice sends and the owner’s daily summary). Use a different value locally. |
 | Optional | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Sign-up CAPTCHA (Cloudflare Turnstile). Set both, then redeploy. Leave empty to switch it off. |
 
@@ -173,6 +175,7 @@ Switch to live keys only after that works.
 - Move AI from the free tier to a paid plan.
 - Use a separate production database, so local work cannot touch live data.
 - Vercel's Hobby plan is for non-commercial use: move to Pro when you take payments.
+- Set `NEXT_PUBLIC_SUPPORT_EMAIL` and have a lawyer read the privacy policy and terms.
 - Have an accountant check the GST slabs, the invoice and credit-note layouts and the register.
 - Switch on an uptime monitor on `/api/health` ([docs/monitoring.md](docs/monitoring.md)).
 
