@@ -1,5 +1,5 @@
 import { oneLine } from "./document-email";
-import { escapeHtml } from "./templates";
+import { C as BRAND, ctaButton, emailFrame, escapeHtml, fineLines } from "./templates";
 
 /**
  * The owner's morning summary, written for the owner, not a client. Every figure comes from saved records and is added up
@@ -43,7 +43,7 @@ export interface DigestData {
   url: string;
 }
 
-const C = { ink: "#0B1020", ink2: "#475069", ink3: "#7A8299", indigo: "#4F46E5", lavender: "#EEF1FF", canvas: "#F7F8FC", border: "#E3E6F0", danger: "#B42318" };
+const C = { ...BRAND, danger: BRAND.dangerInk };
 const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 /** True when there is nothing at all to tell the owner: then no email is sent. */
@@ -89,33 +89,20 @@ export function digestMessage(d: DigestData): { subject: string; text: string; h
   }
   t.push(`Open QuoteCraft: ${d.url}`, "", "You get this because you switched on the daily summary in Settings. You can switch it off there any time.");
 
-  const safeUrl = escapeHtml(d.url);
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>${escapeHtml(subject)}</title>
-</head>
-<body style="margin:0;padding:0;background:${C.canvas};">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.canvas}" style="background:${C.canvas};">
-<tr><td align="center" style="padding:32px 16px;">
-  <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;">
-    <tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid ${C.border};border-top:4px solid ${C.indigo};border-radius:14px;padding:28px 28px 24px;">
-      <p style="margin:0 0 4px;font:800 18px/1.3 ${FONT};color:${C.ink};">Your daily summary</p>
-      <p style="margin:0 0 4px;font:400 14px/1.5 ${FONT};color:${C.ink3};">${escapeHtml(d.dayLabel)}</p>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${h.join("")}</table>
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 18px;"><tr>
-        <td bgcolor="${C.indigo}" style="border-radius:10px;background:${C.indigo};"><a href="${safeUrl}" target="_blank" style="display:inline-block;padding:13px 24px;font:600 15px/1 ${FONT};color:#FFFFFF;text-decoration:none;border-radius:10px;">Open QuoteCraft</a></td>
-      </tr></table>
-      <p style="margin:0;padding-top:14px;border-top:1px solid ${C.border};font:400 12px/1.6 ${FONT};color:${C.ink3};">You get this because you switched on the daily summary in Settings. You can switch it off there any time.</p>
-    </td></tr>
-  </table>
-</td></tr>
-</table>
-</body>
-</html>`;
+  const html = emailFrame({
+    title: subject,
+    preheader: lead.charAt(0).toUpperCase() + lead.slice(1),
+    brand: "QuoteCraft",
+    eyebrow: "DAILY SUMMARY",
+    body: [
+      `<p style="margin:0 0 2px;font:800 22px/1.3 ${FONT};letter-spacing:-0.02em;color:${C.ink};">Your daily summary</p>`,
+      `<p style="margin:0 0 6px;font:400 14px/1.5 ${FONT};color:${C.ink3};">${escapeHtml(d.dayLabel)}</p>`,
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">${h.join("")}</table>`,
+      ctaButton("Open QuoteCraft", d.url),
+      fineLines(["You get this because you switched on the daily summary in Settings. You can switch it off there any time."]),
+    ].join("\n      "),
+    footer: "A notification from QuoteCraft AI to the owner of this account. Only you receive it.",
+  });
 
   return { subject, text: t.join("\n"), html };
 }

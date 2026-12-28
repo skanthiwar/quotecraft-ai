@@ -15,17 +15,26 @@ export interface EmailMessage {
   html: string;
 }
 
-const C = {
+/** Brand palette, the same tokens as the app (see globals.css). Every email uses these. */
+export const C = {
   ink: "#0B1020",
   ink2: "#475069",
   ink3: "#7A8299",
   indigo: "#4F46E5",
+  indigoDeep: "#4338CA",
+  violet: "#7C3AED",
   lavender: "#EEF1FF",
+  lavenderEdge: "#E0E7FF",
   canvas: "#F7F8FC",
   border: "#E3E6F0",
+  successBg: "#D1FAE5",
+  successInk: "#047857",
+  warningBg: "#FEF3C7",
+  warningInk: "#92400E",
+  dangerInk: "#B42318",
 };
 
-const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+export const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 export const escapeHtml = (s: string) =>
   s
@@ -34,6 +43,136 @@ export const escapeHtml = (s: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+
+/* ---------- shared building blocks: every email is made from these, so they all look like one family ---------- */
+// Gradients are a bonus: every gradient sits on a solid bgcolor, so mail apps that ignore them still show the brand colour.
+const GRAD = `linear-gradient(135deg,${C.indigo} 0%,${C.violet} 100%)`;
+const HERO = `linear-gradient(135deg,${C.ink} 0%,#1E1B4B 62%,#312E81 100%)`;
+
+const initialOf = (name: string) => (name.match(/[\p{L}\p{N}]/u)?.[0] ?? "Q").toUpperCase();
+
+export interface FrameInput {
+  /** The <title>, usually the subject. */
+  title: string;
+  /** Grey preview text next to the subject in the inbox list. */
+  preheader: string;
+  /** Who the email is from, shown in the dark header: the business for client emails, "QuoteCraft" for our own. */
+  brand: string;
+  /** Small caps label on the right of the header, e.g. "INVOICE". Optional. */
+  eyebrow?: string;
+  /** Already-built, already-escaped HTML for the white card. */
+  body: string;
+  /** Plain text for the footer under the card (escaped for you). */
+  footer: string;
+}
+
+/** The common shell: centred 600px column, dark brand header with a gradient accent line, white card, quiet footer. */
+export function emailFrame(i: FrameInput): string {
+  const brand = escapeHtml(i.brand);
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>${escapeHtml(i.title)}</title>
+<style>@media only screen and (max-width:480px){.qc-h{padding:18px 18px !important}.qc-b{padding:26px 20px 22px !important}.qc-hide{display:none !important}.qc-cta{padding:14px 18px !important}}</style>
+</head>
+<body style="margin:0;padding:0;background:${C.canvas};">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${escapeHtml(i.preheader)}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.canvas}" style="background:${C.canvas};">
+<tr><td align="center" style="padding:32px 12px 40px;">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
+    <tr><td bgcolor="${C.ink}" style="background-color:${C.ink};background-image:${HERO};border-radius:16px 16px 0 0;padding:22px 28px;" class="qc-h">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td width="40" height="40" align="center" valign="middle" bgcolor="${C.indigo}" style="width:40px;height:40px;border-radius:11px;background-color:${C.indigo};background-image:${GRAD};font:800 19px/40px ${FONT};color:#FFFFFF;">${escapeHtml(initialOf(i.brand))}</td>
+        <td valign="middle" style="padding-left:12px;font:800 18px/1.25 ${FONT};letter-spacing:-0.01em;color:#FFFFFF;">${brand}</td>
+        ${i.eyebrow ? `<td align="right" valign="middle" class="qc-hide" style="padding-left:12px;font:700 11px/1.3 ${FONT};letter-spacing:0.12em;color:#C7D2FE;">${escapeHtml(i.eyebrow)}</td>` : ""}
+      </tr></table>
+    </td></tr>
+    <tr><td height="4" bgcolor="${C.indigo}" style="height:4px;line-height:4px;font-size:0;background-color:${C.indigo};background-image:${GRAD};">&nbsp;</td></tr>
+    <tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid ${C.border};border-top:0;border-radius:0 0 16px 16px;padding:34px 32px 28px;" class="qc-b">
+${i.body}
+    </td></tr>
+    <tr><td align="center" style="padding:22px 20px 0;font:400 12px/1.65 ${FONT};color:${C.ink3};">${escapeHtml(i.footer)}</td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>`;
+}
+
+/** A paragraph of body text. `tone` "lead" is darker and larger; "body" is the normal grey; "small" is fine print. */
+export function para(text: string, tone: "lead" | "body" | "small" = "body", mb = 16): string {
+  const style = tone === "lead" ? `400 16px/1.65 ${FONT};color:${C.ink}` : tone === "small" ? `400 13px/1.6 ${FONT};color:${C.ink3}` : `400 15px/1.65 ${FONT};color:${C.ink2}`;
+  return `<p style="margin:0 0 ${mb}px;font:${style};">${escapeHtml(text)}</p>`;
+}
+
+/** The sender's own words, in a soft quote box. */
+export function quoteBox(text: string): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr><td bgcolor="${C.lavender}" style="background:${C.lavender};border-left:3px solid ${C.indigo};border-radius:0 10px 10px 0;padding:13px 16px;font:400 15px/1.6 ${FONT};color:${C.ink};white-space:pre-line;">${escapeHtml(text)}</td></tr></table>`;
+}
+
+/** A hairline-separated list of label / value rows. */
+export function detailRows(rows: [string, string][], opts: { bold?: boolean } = {}): string {
+  if (!rows.length) return "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows
+    .map(
+      ([l, v], n) =>
+        `<tr><td style="padding:9px 0;${n ? `border-top:1px solid ${C.border};` : ""}font:400 14px/1.4 ${FONT};color:${C.ink3};">${escapeHtml(l)}</td><td align="right" style="padding:9px 0 9px 14px;${n ? `border-top:1px solid ${C.border};` : ""}font:${opts.bold === false ? 400 : 600} 14px/1.4 ${FONT};color:${C.ink};">${escapeHtml(v)}</td></tr>`,
+    )
+    .join("")}</table>`;
+}
+
+export type Tone = "neutral" | "good" | "warn" | "danger";
+const TONE: Record<Tone, { bg: string; ink: string }> = {
+  neutral: { bg: C.lavenderEdge, ink: C.indigoDeep },
+  good: { bg: C.successBg, ink: C.successInk },
+  warn: { bg: C.warningBg, ink: C.warningInk },
+  danger: { bg: "#FEE2E2", ink: C.dangerInk },
+};
+
+/**
+ * The "bill" block: what the document is, the one amount that matters in large type, a status pill, and the other
+ * figures underneath. Amounts arrive already formatted by the server; nothing here calculates money.
+ */
+export function amountCard(o: { eyebrow: string; amount: string; amountLabel: string; pill?: { text: string; tone: Tone }; rows?: [string, string][] }): string {
+  const pill = o.pill
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:10px;"><tr><td bgcolor="${TONE[o.pill.tone].bg}" style="background:${TONE[o.pill.tone].bg};border-radius:999px;padding:4px 12px;font:700 12px/1.3 ${FONT};color:${TONE[o.pill.tone].ink};">${escapeHtml(o.pill.text)}</td></tr></table>`
+    : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.lavender}" style="margin:0 0 24px;background:${C.lavender};border:1px solid ${C.lavenderEdge};border-radius:14px;">
+        <tr><td style="padding:20px 22px 6px;">
+          <p style="margin:0 0 4px;font:700 11px/1.3 ${FONT};letter-spacing:0.12em;color:${C.ink3};">${escapeHtml(o.eyebrow.toUpperCase())}</p>
+          <p style="margin:0;font:700 13px/1.4 ${FONT};color:${C.ink2};">${escapeHtml(o.amountLabel)}</p>
+          <p style="margin:2px 0 0;font:800 34px/1.2 ${FONT};letter-spacing:-0.02em;color:${C.ink};">${escapeHtml(o.amount)}</p>
+          ${pill}
+        </td></tr>
+        ${o.rows?.length ? `<tr><td style="padding:6px 22px 14px;">${detailRows(o.rows)}</td></tr>` : `<tr><td style="padding:0 0 10px;font-size:0;line-height:0;">&nbsp;</td></tr>`}
+      </table>`;
+}
+
+/** The main button. Solid brand colour with a gradient on top; always a real link with the full address shown below it. */
+export function ctaButton(label: string, url: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr>
+        <td bgcolor="${C.indigo}" style="border-radius:12px;background-color:${C.indigo};background-image:${GRAD};">
+          <a href="${escapeHtml(url)}" target="_blank" class="qc-cta" style="display:inline-block;padding:15px 30px;font:700 15px/1 ${FONT};color:#FFFFFF;text-decoration:none;border-radius:12px;">${escapeHtml(label)}</a>
+        </td>
+      </tr></table>`;
+}
+
+/** "Button not working?" box showing the full address, so a reader can see where a link really goes. */
+export function linkFallback(url: string): string {
+  const u = escapeHtml(url);
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.canvas}" style="background:${C.canvas};border:1px solid ${C.border};border-radius:10px;margin:0 0 22px;"><tr>
+        <td style="padding:12px 14px;font:400 12px/1.6 ${FONT};color:${C.ink2};">Button not working? Copy and paste this link into your browser:<br><a href="${u}" target="_blank" style="color:${C.indigo};word-break:break-all;text-decoration:underline;">${u}</a></td>
+      </tr></table>`;
+}
+
+/** The quiet lines at the bottom of the card, above a hairline. */
+export function fineLines(lines: string[]): string {
+  return `<div style="border-top:1px solid ${C.border};padding-top:18px;">${lines.map((l, n) => para(l, "small", n === lines.length - 1 ? 0 : 8)).join("")}</div>`;
+}
 
 export interface ActionEmailInput {
   to: string;
@@ -64,74 +203,21 @@ export function actionEmail(input: ActionEmailInput): EmailMessage {
     "QuoteCraft AI",
   ].join("\n");
 
-  const paragraphsHtml = paragraphs
-    .map(
-      (p) =>
-        `<p style="margin:0 0 16px;font:400 16px/1.6 ${FONT};color:${C.ink2};">${escapeHtml(p)}</p>`,
-    )
-    .join("");
-
-  const notesHtml = notes
-    .map(
-      (n) =>
-        `<p style="margin:0 0 8px;font:400 13px/1.55 ${FONT};color:${C.ink3};">${escapeHtml(n)}</p>`,
-    )
-    .join("");
-
-  const safeUrl = escapeHtml(url);
-
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
-<title>${escapeHtml(subject)}</title>
-</head>
-<body style="margin:0;padding:0;background:${C.canvas};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${escapeHtml(preheader)}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.canvas}" style="background:${C.canvas};">
-<tr><td align="center" style="padding:40px 16px;">
-  <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;">
-
-    <tr><td style="padding:0 4px 24px;">
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-        <td width="32" height="32" align="center" valign="middle" bgcolor="${C.indigo}" style="width:32px;height:32px;border-radius:9px;background:${C.indigo};font:800 17px/32px ${FONT};color:#FFFFFF;">Q</td>
-        <td style="padding-left:10px;font:800 19px/1 ${FONT};letter-spacing:-0.02em;color:${C.ink};">QuoteCraft</td>
-      </tr></table>
-    </td></tr>
-
-    <tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid ${C.border};border-top:4px solid ${C.indigo};border-radius:16px;padding:40px 36px 32px;">
-      <h1 style="margin:0 0 16px;font:800 26px/1.25 ${FONT};letter-spacing:-0.02em;color:${C.ink};">${escapeHtml(heading)}</h1>
-      ${paragraphsHtml}
-
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 24px;"><tr>
-        <td bgcolor="${C.indigo}" style="border-radius:10px;background:${C.indigo};">
-          <a href="${safeUrl}" target="_blank" style="display:inline-block;padding:15px 30px;font:600 15px/1 ${FONT};color:#FFFFFF;text-decoration:none;border-radius:10px;">${escapeHtml(buttonLabel)}</a>
-        </td>
-      </tr></table>
-
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.lavender}" style="background:${C.lavender};border-radius:10px;margin:0 0 24px;"><tr>
-        <td style="padding:14px 16px;font:400 12px/1.6 ${FONT};color:${C.ink2};">
-          Button not working? Copy and paste this link into your browser:<br>
-          <a href="${safeUrl}" target="_blank" style="color:${C.indigo};word-break:break-all;text-decoration:underline;">${safeUrl}</a>
-        </td>
-      </tr></table>
-
-      <div style="border-top:1px solid ${C.border};padding-top:20px;">${notesHtml}</div>
-    </td></tr>
-
-    <tr><td align="center" style="padding:24px 16px 0;font:400 12px/1.6 ${FONT};color:${C.ink3};">
-      <strong style="color:${C.ink2};">QuoteCraft AI</strong> &middot; Proposals and quotations, made fast.<br>
-      You received this email because this address was used on QuoteCraft AI.
-    </td></tr>
-
-  </table>
-</td></tr>
-</table>
-</body>
-</html>`;
+  const html = emailFrame({
+    title: subject,
+    preheader,
+    brand: "QuoteCraft",
+    eyebrow: "SECURE ACCOUNT EMAIL",
+    body: [
+      `<h1 style="margin:0 0 18px;font:800 26px/1.25 ${FONT};letter-spacing:-0.02em;color:${C.ink};">${escapeHtml(heading)}</h1>`,
+      ...paragraphs.map((p) => para(p)),
+      `<div style="height:10px;line-height:10px;font-size:0;">&nbsp;</div>`,
+      ctaButton(buttonLabel, url),
+      linkFallback(url),
+      fineLines(notes),
+    ].join("\n      "),
+    footer: "QuoteCraft AI · Proposals and quotations, made fast. You received this email because this address was used on QuoteCraft AI.",
+  });
 
   return { to, subject, text, html };
 }
