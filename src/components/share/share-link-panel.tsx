@@ -4,6 +4,19 @@ import { Check, Copy, Link2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
+import { EmailForm } from "./email-form";
+
+export interface EmailView {
+  /** Email sending is switched on for this site. */
+  configured: boolean;
+  /** The sender is Resend's test address: it can only deliver to the account owner. */
+  sandbox: boolean;
+  defaultTo: string;
+  defaultReplyTo: string;
+  sentToday: number;
+  cap: number;
+  recent: { to: string; status: "sent" | "failed"; at: string }[];
+}
 
 export interface ShareView {
   active: boolean;
@@ -21,7 +34,7 @@ const when = (iso: string) =>
  * Share a quotation, invoice or credit note with a private link. The client opens a clean read-only page and can
  * download the PDF. "Opened" counts real page opens in a browser; nothing is sent from here.
  */
-export function ShareLinkPanel({ documentId, share, issued }: { documentId: string; share: ShareView | null; /** False while the document is still a draft: a link is only for issued documents. */ issued: boolean }) {
+export function ShareLinkPanel({ documentId, share, issued, email }: { documentId: string; share: ShareView | null; /** False while the document is still a draft: a link is only for issued documents. */ issued: boolean; email?: EmailView }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -123,6 +136,7 @@ export function ShareLinkPanel({ documentId, share, issued }: { documentId: stri
               Turn off
             </Button>
           </div>
+          {email && <EmailForm documentId={documentId} email={email} />}
         </div>
       )}
       {share && !share.active && <p className="mt-3 text-sm text-ink-2">The link is turned off. Nobody can open it.{share.viewCount > 0 ? ` It was opened ${share.viewCount} time${share.viewCount === 1 ? "" : "s"} while it was on.` : ""}</p>}

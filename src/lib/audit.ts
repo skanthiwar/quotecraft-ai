@@ -35,7 +35,8 @@ export type AuditAction =
   | "billing.cancel"
   | "report.export"
   | "share.create"
-  | "share.revoke";
+  | "share.revoke"
+  | "email.send";
 
 export interface AuditEntry {
   workspaceId: string;

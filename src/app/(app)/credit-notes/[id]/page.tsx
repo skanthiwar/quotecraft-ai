@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { ShareLinkPanel } from "@/components/share/share-link-panel";
-import { getShare } from "@/lib/share/repo";
-import { toShareView } from "@/lib/share/view";
+import { SharePanel } from "@/components/share/share-panel";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
@@ -50,7 +48,7 @@ export default async function Page({ params }: PageProps<"/credit-notes/[id]">) 
           )}
         </p>
       </div>
-      {doc.status !== "void" && <ShareLinkPanel documentId={doc.id} issued={doc.status !== "draft"} share={toShareView(await getShare(db, session.workspaceId, doc.id))} />}
+      {doc.status !== "void" && <SharePanel workspaceId={session.workspaceId} documentId={doc.id} status={doc.status} clientId={doc.clientId} />}
       <QuotationBuilder
         kind="credit_note"
         profileName={profile.businessName}

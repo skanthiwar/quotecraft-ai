@@ -24,6 +24,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 - **GST sales register:** issued invoices and credit notes for a period with taxable value, CGST, SGST and IGST, by rate and by month, plus a CSV download for your accountant (Invoices → GST sales register).
 - **Client statements:** what a client was billed, credited and paid, with a running balance, unpaid invoices and ageing, as a PDF (client page → Statement).
 - **Share links:** a private link to an issued quotation, invoice or credit note. The client sees a read-only page and can download the PDF, with no account. The panel shows real "opened" counts. See [docs/decision-log.md](docs/decision-log.md#share-links-quotations-invoices-credit-notes).
+- **Email to a client:** from the same panel, email the link and the PDF from your business name, with replies going to your business address. Limited to 10 an hour and 25 a day. It only reaches clients once a sender domain is verified in Resend. See [docs/decision-log.md](docs/decision-log.md#emailing-documents-to-clients).
 
 **Account and platform**
 - Sign-up with email verification, sign-in, password reset, one personal workspace per user, a full data export and account deletion.
@@ -154,7 +155,7 @@ Switch to live keys only after that works.
 
 ## Before real customers
 
-- Verify a sender domain in Resend, and set `EMAIL_FROM` on Vercel to an address on it.
+- Verify a sender domain in Resend, and set `EMAIL_FROM` on Vercel to an address on it. Until then, emailing a client fails with a clear message and sign-up emails reach only your own address.
 - Move AI from the free tier to a paid plan.
 - Use a separate production database, so local work cannot touch live data.
 - Vercel's Hobby plan is for non-commercial use: move to Pro when you take payments.

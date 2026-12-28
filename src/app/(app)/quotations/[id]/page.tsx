@@ -1,6 +1,4 @@
-import { ShareLinkPanel } from "@/components/share/share-link-panel";
-import { getShare } from "@/lib/share/repo";
-import { toShareView } from "@/lib/share/view";
+import { SharePanel } from "@/components/share/share-panel";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
@@ -54,9 +52,9 @@ export default async function Page({ params }: PageProps<"/quotations/[id]">) {
       />
       <div className="mb-5">
         <StatusControl id={doc.id} type="quotation" status={doc.status} shown={shown} />
-        <p className="mt-1.5 text-xs text-ink-3">You set this yourself. QuoteCraft does not email quotes yet: use the share link below.</p>
+        <p className="mt-1.5 text-xs text-ink-3">You set this yourself. To send the quotation, use the share panel below: it can email your client the link and the PDF.</p>
       </div>
-      {doc.status !== "void" && <ShareLinkPanel documentId={doc.id} issued={doc.status !== "draft"} share={toShareView(await getShare(db, session.workspaceId, doc.id))} />}
+      {doc.status !== "void" && <SharePanel workspaceId={session.workspaceId} documentId={doc.id} status={doc.status} clientId={doc.clientId} />}
       <QuotationBuilder
         ai={await getAiStatus(db, session.workspaceId, todayIst())}
         profileName={profile.businessName}

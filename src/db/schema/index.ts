@@ -11,3 +11,4 @@ export * from "./payments";
 export * from "./recurring";
 export * from "./billing";
 export * from "./share";
+export * from "./emails";

@@ -24,6 +24,11 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     .where(eq(schema.payments.workspaceId, workspaceId))
     .orderBy(asc(schema.payments.paidOn));
   const schedules = await db.select().from(schema.recurringInvoices).where(eq(schema.recurringInvoices.workspaceId, workspaceId)).orderBy(asc(schema.recurringInvoices.createdAt));
+  const emailRows = await db
+    .select({ documentId: schema.documentEmails.documentId, toEmail: schema.documentEmails.toEmail, status: schema.documentEmails.status, sentAt: schema.documentEmails.createdAt })
+    .from(schema.documentEmails)
+    .where(eq(schema.documentEmails.workspaceId, workspaceId))
+    .orderBy(asc(schema.documentEmails.createdAt));
   const activity = await db
     .select({ action: schema.auditLog.action, summary: schema.auditLog.summary, at: schema.auditLog.createdAt })
     .from(schema.auditLog)
@@ -45,6 +50,7 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     clients: clients.map(({ workspaceId: _c, ...c }) => (void _c, c)),
     documents: documents.map(({ workspaceId: _d, createdByUserId: _u, totalMinor, ...d }) => (void _d, void _u, { ...d, totalMinor: totalMinor === null ? null : totalMinor.toString() })),
     payments: paymentRows.map((r) => ({ ...r, amountMinor: r.amountMinor.toString() })),
+    documentEmails: emailRows,
     recurringInvoices: schedules.map(({ workspaceId: _r, ...s }) => (void _r, s)),
     templates: templates.map(({ workspaceId: _t, createdByUserId: _u, ...t }) => (void _t, void _u, t)),
     activity,
