@@ -1,4 +1,4 @@
-import { customType, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, customType, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { workspaces } from "./workspace";
 
 /** PostgreSQL bytea <-> Node Buffer (the drivers return Buffer or Uint8Array; we normalise on read). */
@@ -35,5 +35,7 @@ export const businessProfiles = pgTable("business_profiles", {
   logoData: bytea("logo_data"),
   logoMime: text("logo_mime"),
   logoUpdatedAt: timestamp("logo_updated_at", { withTimezone: true }),
+  // Shows the e-invoice (IRN) tools. Off unless the business says it must issue e-invoices (usually turnover above Rs 5 crore).
+  einvoiceEnabled: boolean("einvoice_enabled").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });

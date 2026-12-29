@@ -14,6 +14,7 @@ import { MoneyError, rupeesInWords } from "@/lib/money";
 import { registerPdfFonts } from "@/lib/pdf/fonts";
 import { loadSeller, sellerDetails } from "@/lib/pdf/seller-data";
 import { QuotationPdf } from "@/lib/pdf/quotation-pdf";
+import { einvoicePdfBlock } from "@/lib/einvoice/pdf";
 import { computeQuoteForm } from "@/lib/quotation/compute-form";
 import { acceptedBlock } from "@/lib/share/accepted-block";
 import { foreignLines } from "@/lib/quotation/fx-text";
@@ -135,6 +136,7 @@ export async function handleQuotePdf(request: Request, kind: QuoteKind) {
           paidMinor: payments.reduce((sum, r) => sum + r.amountMinor, 0n),
           perLineRates: outcome.input.lines.some((l) => l.rateBps !== undefined),
           accepted: savedDoc ? await acceptedBlock(getDb(), session.workspaceId, savedDoc) : undefined,
+          einvoice: savedDoc && kind !== "quotation" ? await einvoicePdfBlock(getDb(), session.workspaceId, savedDoc.id) : undefined,
           result: outcome.result,
         },
       }),

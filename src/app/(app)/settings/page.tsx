@@ -5,6 +5,8 @@ import { NumberingForm } from "@/components/settings/numbering-form";
 import { OwnerDigestForm } from "@/components/settings/owner-digest-form";
 import { BusinessProfileForm } from "@/components/settings/business-profile-form";
 import { getDb } from "@/db";
+import { EinvoiceSetting } from "@/components/settings/einvoice-setting";
+import { getEinvoiceEnabled } from "@/lib/einvoice/record";
 import { ActivityLog } from "@/components/settings/activity-log";
 import { InstallApp } from "@/components/settings/install-app";
 import { YourData } from "@/components/settings/your-data";
@@ -28,7 +30,7 @@ export default async function Page() {
   const role = session.role;
   const ws = session.workspaceId;
   // Each part of the page loads only for a role that may see it. The server checks the matching actions again.
-  const [p, activity, digest, gateway, numberStyle, nextFinancial, nextCalendar, members, invites, mine] = await Promise.all([
+  const [p, activity, digest, gateway, numberStyle, nextFinancial, nextCalendar, members, invites, mine, einvoiceOn] = await Promise.all([
     can(role, "settings") ? getBusinessProfile(db, ws) : null,
     can(role, "activity") ? listAudit(db, ws, 100) : null,
     can(role, "digest") ? getDigestSetting(db, ws) : null,
@@ -39,6 +41,7 @@ export default async function Page() {
     listMembers(db, ws),
     can(role, "team") ? listPendingInvites(db, ws) : [],
     listMyWorkspaces(db, session.user.id),
+    can(role, "settings") ? getEinvoiceEnabled(db, ws) : null,
   ]);
   const workspaceName = mine.find((m) => m.id === ws)?.name ?? "Your workspace";
   const today = todayIst();
@@ -73,6 +76,7 @@ export default async function Page() {
       <NumberingForm style={numberStyle} examples={{ financial: nextFinancial, calendar: nextCalendar }} yearLabels={{ financial: yearLabel("financial", today), calendar: yearLabel("calendar", today) }} />
       </>
       )}
+      {einvoiceOn !== null && <EinvoiceSetting enabled={einvoiceOn} />}
       {gateway && <GatewayForm status={gateway} />}
       {digest && <OwnerDigestForm enabled={digest.enabled} configured={emailConfigured()} email={session.user.email} lastSentLabel={digest.lastSentOn ? formatIsoDate(digest.lastSentOn) : null} />}
       <TeamPanel

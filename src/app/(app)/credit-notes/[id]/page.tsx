@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { EinvoicePanel } from "@/components/einvoice/einvoice-panel";
+import { einvoicePanelState } from "@/lib/einvoice/panel";
 import { SharePanel } from "@/components/share/share-panel";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -31,12 +33,15 @@ export default async function Page({ params }: PageProps<"/credit-notes/[id]">) 
   if (!doc || !content?.success) notFound();
   const invoice = await getDocument(db, session.workspaceId, content.data.invoiceId, "invoice");
   const today = todayIst(doc.createdAt);
+  const einv = await einvoicePanelState(db, session.workspaceId, doc.id, can(session.role, "write"));
+  const locked = !!einv?.state.record;
 
   if (!can(session.role, "write")) {
     return (
       <>
         <PageHeader title={doc.title || "Untitled credit note"} description={doc.number ?? "No number yet"} />
         <ViewOnlyBanner />
+        {einv && <EinvoicePanel state={{ ...einv.state, canRecord: false }} notApplicable={einv.notApplicable} />}
         <QuotationBuilder kind="credit_note" viewOnly profileName={profile.businessName} sellerGstin={profile.gstin} documentId={doc.id} number={doc.number} currencyLocked saved={{ ...content.data, clientId: doc.clientId }} clients={clients} defaultDates={{ issueDate: today, validUntil: today }} />
       </>
     );
@@ -60,6 +65,7 @@ export default async function Page({ params }: PageProps<"/credit-notes/[id]">) 
           )}
         </p>
       </div>
+      {einv && <EinvoicePanel state={einv.state} notApplicable={einv.notApplicable} />}
       {doc.status !== "void" && <SharePanel workspaceId={session.workspaceId} documentId={doc.id} status={doc.status} clientId={doc.clientId} />}
       <QuotationBuilder
         kind="credit_note"
@@ -67,6 +73,7 @@ export default async function Page({ params }: PageProps<"/credit-notes/[id]">) 
         sellerGstin={profile.gstin}
         documentId={doc.id}
         number={doc.number}
+        viewOnly={locked}
         saved={{ ...content.data, clientId: doc.clientId }}
         clients={clients}
         defaultDates={{ issueDate: today, validUntil: today }}

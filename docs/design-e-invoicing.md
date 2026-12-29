@@ -1,4 +1,6 @@
-# Design: e-invoicing (IRN) for larger customers (proposal, not built)
+# Design: e-invoicing (IRN) for larger customers (approved and built, migration 0035)
+
+Approved with the recommended answers: the by-hand route, off by default behind a Settings switch, and the invoice is locked once an IRN is recorded. What was built and what is still to confirm is in docs/decision-log.md.
 
 ## Who needs it, and why this is not for everyone
 E-invoicing is the government system where a B2B tax invoice is registered on the Invoice Registration Portal (IRP). The portal returns an Invoice Reference Number (IRN, 64 characters), an acknowledgement number and date, and a signed QR code, which must be printed on the invoice.

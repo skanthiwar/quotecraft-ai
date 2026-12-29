@@ -7,6 +7,7 @@ import { reconcileInvoice } from "@/lib/payments/settle";
 import { NumberSeriesFullError, ensureNumber, nextNumber, numberedOnIssue } from "./numbers";
 import { isStatusFor } from "./status";
 import { clientExists } from "@/lib/clients/repo";
+import { getEinvoiceRecord } from "@/lib/einvoice/record";
 import type { PreparedDocument } from "./prepare";
 
 const { documents: t } = schema;
@@ -45,6 +46,8 @@ export interface StoredDocument extends Omit<DocumentSummary, "validUntil" | "du
 type Reader = Pick<AppDb, "select">;
 export type CreditProblem = "credit_invoice" | "credit_limit";
 export type CurrencyProblem = "currency_locked";
+/** The document has an IRN from the e-invoice portal, so it can no longer be edited. */
+export type EinvoiceProblem = "einvoice_locked";
 
 /** True when changing this document's currency would change the meaning of something already recorded against it. */
 async function currencyInUse(tx: Reader, workspaceId: string, id: string, status: string): Promise<boolean> {
@@ -139,7 +142,7 @@ export async function updateDocument(
   workspaceId: string,
   id: string,
   doc: PreparedDocument,
-): Promise<"ok" | "not_found" | "client" | "series_full" | CreditProblem | CurrencyProblem> {
+): Promise<"ok" | "not_found" | "client" | "series_full" | CreditProblem | CurrencyProblem | EinvoiceProblem> {
   if (doc.clientId && !(await clientExists(db, workspaceId, doc.clientId))) return "client";
   try {
     return await updateInTransaction(db, workspaceId, id, doc);
@@ -149,11 +152,13 @@ export async function updateDocument(
   }
 }
 
-async function updateInTransaction(db: AppDb, workspaceId: string, id: string, doc: PreparedDocument): Promise<"ok" | "not_found" | "client" | CreditProblem | CurrencyProblem> {
+async function updateInTransaction(db: AppDb, workspaceId: string, id: string, doc: PreparedDocument): Promise<"ok" | "not_found" | "client" | CreditProblem | CurrencyProblem | EinvoiceProblem> {
   return db.transaction(async (tx) => {
     const where = and(eq(t.id, id), eq(t.workspaceId, workspaceId), eq(t.type, doc.type));
     const [existing] = await tx.select({ number: t.number, content: t.content, currency: t.currency, status: t.status }).from(t).where(where).limit(1);
     if (!existing) return "not_found" as const;
+    // Once the e-invoice portal has given an IRN the portal's copy must keep matching ours.
+    if (await getEinvoiceRecord(tx, workspaceId, id)) return "einvoice_locked" as const;
     // The currency can only change while nothing depends on it: the document is still a draft with no payments,
     // payment notices, client reply or credit note. Otherwise those amounts would silently change meaning.
     if (existing.currency && doc.currency && existing.currency !== doc.currency && (await currencyInUse(tx, workspaceId, id, existing.status))) return "currency_locked" as const;
@@ -247,7 +252,7 @@ export async function listDocumentsForClient(db: AppDb, workspaceId: string, cli
     .limit(100);
 }
 
-export type StatusResult = "ok" | "not_found" | "series_full";
+export type StatusResult = "ok" | "not_found" | "series_full" | "einvoice_registered";
 
 /**
  * Changes the status, and says why when it cannot. The document's number and content are untouched, except that an invoice or
@@ -259,6 +264,11 @@ export async function changeDocumentStatus(db: AppDb, workspaceId: string, id: s
   const types = documentTypes.filter((type) => isStatusFor(type, status));
   try {
     return await db.transaction(async (tx) => {
+      // A document with a live IRN cannot be cancelled until the IRN is cancelled on the portal and recorded here.
+      if (status === "void") {
+        const rec = await getEinvoiceRecord(tx, workspaceId, id);
+        if (rec && rec.status === "registered") return "einvoice_registered" as const;
+      }
       if (status === "sent" || status === "paid") {
         const [exists] = await tx.select({ id: t.id }).from(t).where(and(eq(t.id, id), eq(t.workspaceId, workspaceId), inArray(t.type, types))).limit(1);
         if (!exists) return "not_found" as const;

@@ -1,3 +1,5 @@
+import { EinvoicePanel } from "@/components/einvoice/einvoice-panel";
+import { einvoicePanelState } from "@/lib/einvoice/panel";
 import { OnlinePaymentsPanel } from "@/components/invoices/online-payments-panel";
 import { PaymentClaimsPanel } from "@/components/invoices/payment-claims-panel";
 import { ReminderPanel } from "@/components/share/reminder-panel";
@@ -49,6 +51,8 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
   const [payments, creditNotes] = await Promise.all([listPayments(db, session.workspaceId, doc.id), listCreditNotes(db, session.workspaceId, doc.id)]);
   const schedule = await getScheduleFor(db, session.workspaceId, doc.id);
   const [receiptClient, receiptProfile, receiptsSent, sentToday] = await Promise.all([doc.clientId ? getClient(db, session.workspaceId, doc.clientId) : null, getBusinessProfile(db, session.workspaceId), listSentReceipts(db, session.workspaceId, doc.id), emailsSentToday(db, session.workspaceId)]);
+  const einv = await einvoicePanelState(db, session.workspaceId, doc.id, can(session.role, "write"));
+  const locked = !!einv?.state.record;
   const credited = creditNotes.filter((c) => c.status === "sent").reduce((a, c) => a + (c.totalMinor ?? 0n), 0n);
   const shown = invoiceDisplayStatus(doc.status, content.data.dueDate ?? null, todayIst(), { paid: sumPayments(payments), credited, total: doc.totalMinor });
 
@@ -57,6 +61,7 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
       <>
         <PageHeader title={doc.title || "Untitled invoice"} description={doc.number ?? "No number yet"} />
         <ViewOnlyBanner />
+        {einv && <EinvoicePanel state={{ ...einv.state, canRecord: false }} notApplicable={einv.notApplicable} />}
         <QuotationBuilder kind="invoice" viewOnly profileName={profile.businessName} sellerGstin={profile.gstin} documentId={doc.id} number={doc.number} currencyLocked saved={{ ...content.data, clientId: doc.clientId }} clients={clients} defaultDates={defaultDates} />
       </>
     );
@@ -75,6 +80,7 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
           You set this yourself. Recording payments below keeps it up to date: it becomes Paid when the balance reaches zero. QuoteCraft does not check your bank: record each payment yourself. To send the invoice, use the share panel below.
         </p>
       </div>
+      {einv && <EinvoicePanel state={einv.state} notApplicable={einv.notApplicable} />}
       {doc.status !== "void" && <SharePanel workspaceId={session.workspaceId} documentId={doc.id} status={doc.status} clientId={doc.clientId} />}
       {(doc.status === "draft" || doc.status === "sent") && doc.totalMinor !== null && <SendSchedulePanel workspaceId={session.workspaceId} documentId={doc.id} clientId={doc.clientId} isDraft={doc.status === "draft"} />}
       {doc.status !== "void" && <OnlinePaymentsPanel workspaceId={session.workspaceId} invoiceId={doc.id} />}
@@ -127,6 +133,7 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
         documentId={doc.id}
         number={doc.number}
         currencyLocked={doc.status !== "draft"}
+        viewOnly={locked}
         saved={{ ...content.data, clientId: doc.clientId }}
         clients={clients}
         defaultDates={defaultDates}

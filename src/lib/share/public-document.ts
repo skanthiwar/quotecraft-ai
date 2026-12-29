@@ -12,6 +12,7 @@ import { upiPayLink, upiQrDataUri, upiQrPng } from "@/lib/payments/upi";
 import { listPayments } from "@/lib/payments/repo";
 import { creditedOn } from "@/lib/payments/settle";
 import { acceptedBlock } from "./accepted-block";
+import { einvoicePdfBlock } from "@/lib/einvoice/pdf";
 import { listResponses } from "./respond";
 import { loadSeller, sellerDetails } from "@/lib/pdf/seller-data";
 import type { QuotationPdfData } from "@/lib/pdf/quotation-pdf";
@@ -81,7 +82,9 @@ export async function loadPublicDocument(shared: SharedDocument): Promise<Public
 
   const amounts = new Map(outcome.result.lines.map((l) => [l.id, l.amount]));
   const accepted = await acceptedBlock(db, workspaceId, doc);
+  const einvoice = isInvoice || doc.type === "credit_note" ? await einvoicePdfBlock(db, workspaceId, doc.id) : undefined;
   const pdf: QuotationPdfData = {
+    einvoice,
     seller,
     clientName: c.clientName,
     clientDetails: saved ? sellerDetails({ ...saved, website: null }) : [],

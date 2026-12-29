@@ -47,6 +47,7 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
   const [trialNoticeRow] = await db.select().from(schema.trialNotices).where(eq(schema.trialNotices.workspaceId, workspaceId)).limit(1);
   const [gatewayRow] = await db.select({ mode: schema.paymentGateways.mode, enabled: schema.paymentGateways.enabled, keyId: schema.paymentGateways.keyId }).from(schema.paymentGateways).where(eq(schema.paymentGateways.workspaceId, workspaceId)).limit(1);
   const gatewayPaymentRows = await db.select().from(schema.gatewayPayments).where(eq(schema.gatewayPayments.workspaceId, workspaceId)).orderBy(asc(schema.gatewayPayments.createdAt));
+  const einvoiceRows = await db.select().from(schema.einvoiceRecords).where(eq(schema.einvoiceRecords.workspaceId, workspaceId)).orderBy(asc(schema.einvoiceRecords.createdAt));
   const expenseRows = await db.select().from(schema.expenses).where(eq(schema.expenses.workspaceId, workspaceId)).orderBy(asc(schema.expenses.spentOn));
   const memberRows = await db
     .select({ name: schema.user.name, email: schema.user.email, role: schema.workspaceMembers.role, joinedAt: schema.workspaceMembers.createdAt })
@@ -88,6 +89,7 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     onlinePayments: gatewayRow ? { provider: "razorpay", mode: gatewayRow.mode, enabled: gatewayRow.enabled, keyId: gatewayRow.keyId } : null,
     gatewayPayments: gatewayPaymentRows.map(({ workspaceId: _g, shortUrl: _u, ...x }) => (void _g, void _u, { ...x, amountMinor: x.amountMinor.toString() })),
     expenses: expenseRows.map(({ workspaceId: _x, createdByUserId: _u, amountMinor, gstMinor, ...x }) => (void _x, void _u, { ...x, amountMinor: amountMinor.toString(), gstMinor: gstMinor.toString() })),
+    einvoiceRecords: einvoiceRows.map(({ workspaceId: _w, enteredBy: _e, ...x }) => (void _w, void _e, x)),
     team: memberRows,
     reminderSchedules: reminderRows.map(({ workspaceId: _s, ...x }) => (void _s, x)),
     recurringInvoices: schedules.map(({ workspaceId: _r, ...s }) => (void _r, s)),

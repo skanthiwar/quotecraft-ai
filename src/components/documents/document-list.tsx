@@ -13,7 +13,7 @@ const base = { quotation: "/quotations", proposal: "/proposals", invoice: "/invo
 const fallbackName = { quotation: "Untitled quotation", proposal: "Untitled proposal", invoice: "Untitled invoice", credit_note: "Untitled credit note" } as const;
 
 /** Saved documents, newest first. `compact` hides the delete buttons (used on the dashboard). */
-export function DocumentList({ docs, compact = false }: { docs: DocumentSummary[]; compact?: boolean }) {
+export function DocumentList({ docs, compact = false, irn = {} }: { docs: DocumentSummary[]; compact?: boolean; irn?: Record<string, "registered" | "cancelled" | "needed"> }) {
   const today = todayIst();
   return (
     <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
@@ -35,6 +35,8 @@ export function DocumentList({ docs, compact = false }: { docs: DocumentSummary[
                   <span className="shrink-0 max-[400px]:hidden">
                     <StatusBadge status={summaryStatus(d, today)} />
                   </span>
+                  {irn[d.id] === "registered" && <span className="shrink-0 rounded-full bg-success-bg px-2 py-0.5 text-xs font-semibold text-success-ink">IRN</span>}
+                  {irn[d.id] === "needed" && <span className="shrink-0 rounded-full bg-warning-bg px-2 py-0.5 text-xs font-semibold text-warning-ink">Needs IRN</span>}
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-ink-3">
                   {[d.number, d.clientName || "No client yet", date.format(d.updatedAt)].filter(Boolean).join(" · ")}

@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { listDocuments } from "@/lib/documents/repo";
+import { irnBadges } from "@/lib/einvoice/record";
 import { listSchedules } from "@/lib/recurring/repo";
 import { frequencyLabels } from "@/lib/recurring/schedule";
 import Link from "next/link";
@@ -19,6 +20,7 @@ export default async function Page({ searchParams }: PageProps<"/invoices">) {
   const status = isStoredStatus(raw) && isStatusFor("invoice", raw) ? raw : null;
   const session = await requireSession();
   const [docs, schedules] = await Promise.all([listDocuments(getDb(), session.workspaceId, "invoice", 100, status), listSchedules(getDb(), session.workspaceId)]);
+  const irn = await irnBadges(getDb(), session.workspaceId, docs);
   return (
     <>
       <PageHeader
@@ -36,7 +38,7 @@ export default async function Page({ searchParams }: PageProps<"/invoices">) {
       />
       {(docs.length > 0 || status) && <StatusFilter base="/invoices" type="invoice" active={status} />}
       {docs.length ? (
-        <DocumentList docs={docs} />
+        <DocumentList docs={docs} irn={irn} />
       ) : status ? (
         <p className="rounded-lg border border-dashed border-border bg-surface p-8 text-center text-sm text-ink-2">
           No invoices are marked this way yet.

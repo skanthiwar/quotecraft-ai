@@ -37,6 +37,8 @@ export interface QuotationPdfData {
   perLineRates?: boolean;
   /** Unpaid rupee invoices whose owner saved a UPI ID: a scannable pay QR. The amount in it is the balance WHEN THIS PDF WAS MADE, and the page says so. */
   upiPay?: { png: Buffer; upiId: string; amountMinor: bigint; asOf: string };
+  /** Invoices and credit notes registered on the e-invoice portal: the IRN, the acknowledgement and the portal's signed QR code (a PNG of it). */
+  einvoice?: { png: Buffer; irn: string; ackNo: string; ackDate: string };
   /** Quotations the client accepted online: who, when, and the total they accepted. Printed after the totals. */
   accepted?: { name: string; date: string; total?: string; editedAfter?: boolean };
   result: QuoteResult;
@@ -228,6 +230,19 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
           <View style={s.notesBox} wrap={false}>
             <Text style={s.small}>Payment details</Text>
             <Text style={s.notes}>{data.seller.paymentDetails}</Text>
+          </View>
+        ) : null}
+
+        {data.einvoice ? (
+          <View style={s.upiBox} wrap={false}>
+            {/* eslint-disable-next-line jsx-a11y/alt-text */}
+            <Image src={{ data: data.einvoice.png, format: "png" }} style={{ width: 110, height: 110, marginRight: 14 }} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.small}>E-invoice</Text>
+              <Text style={s.notes}>IRN: {data.einvoice.irn}</Text>
+              <Text style={[s.notes, { marginTop: 3 }]}>Acknowledgement no. {data.einvoice.ackNo}, {data.einvoice.ackDate}</Text>
+              <Text style={[s.notes, { marginTop: 3, color: C.ink3 }]}>Registered on the government e-invoice portal. The QR code is the signed code from the portal.</Text>
+            </View>
           </View>
         ) : null}
 

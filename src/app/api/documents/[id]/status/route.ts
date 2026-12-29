@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { denyUnless } from "@/lib/auth/permissions";
 import { seriesFullMessage } from "@/lib/documents/credit";
+import { registeredCancelFirstMessage } from "@/lib/einvoice/record";
 import { changeDocumentStatus } from "@/lib/documents/repo";
 import { documentStatuses } from "@/lib/documents/status";
 import { statusLabels } from "@/components/ui/badge";
@@ -27,6 +28,7 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   if (!body.success) return Response.json({ error: "Choose a valid status." }, { status: 422 });
   const done = await changeDocumentStatus(getDb(), session.workspaceId, id.data, body.data.status);
   if (done === "series_full") return Response.json({ error: seriesFullMessage }, { status: 422 });
+  if (done === "einvoice_registered") return Response.json({ error: registeredCancelFirstMessage }, { status: 409 });
   if (done !== "ok") return Response.json({ error: "Document not found" }, { status: 404 });
   await audit(session, "document.status", `Marked a document as ${statusLabels[body.data.status]}`, id.data);
   return Response.json({ ok: true, status: body.data.status });
