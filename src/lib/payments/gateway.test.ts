@@ -352,10 +352,10 @@ describe("owner's own Razorpay: Pay now (real migrations, in-memory Postgres, st
   });
 
   it("the pages: honest wording, no secret in the markup, never claims the money arrived", () => {
-    const off = renderToStaticMarkup(createElement(GatewayForm, { status: { available: false, connected: false, enabled: false, mode: null, keyHint: null, hookToken: null } }));
+    const off = renderToStaticMarkup(createElement(GatewayForm, { status: { available: false, connected: false, enabled: false, autoReceipt: false, mode: null, keyHint: null, hookToken: null } }));
     expect(off).toContain("not switched on for this site yet");
     expect(off).not.toContain("Key Secret");
-    const on = renderToStaticMarkup(createElement(GatewayForm, { status: { available: true, connected: true, enabled: true, mode: "test", keyHint: "rzp_test_…1234", hookToken: "tok".repeat(10) } }));
+    const on = renderToStaticMarkup(createElement(GatewayForm, { status: { available: true, connected: true, enabled: true, autoReceipt: false, mode: "test", keyHint: "rzp_test_…1234", hookToken: "tok".repeat(10) } }));
     expect(on).toContain("straight to your Razorpay account");
     expect(on).toContain("test keys");
     expect(on).toContain('type="password"');

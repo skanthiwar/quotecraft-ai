@@ -58,7 +58,9 @@ export type AuditAction =
   | "gateway.disable"
   | "gateway.disconnect"
   | "gateway.payment_recorded"
-  | "gateway.payment_resolved";
+  | "gateway.payment_resolved"
+  | "gateway.receipt_on"
+  | "gateway.receipt_off";
 
 export interface AuditEntry {
   workspaceId: string;

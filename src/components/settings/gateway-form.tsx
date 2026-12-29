@@ -118,6 +118,12 @@ export function GatewayForm({ status }: { status: GatewayStatus }) {
                   {busy === "disconnect" ? "Disconnecting…" : "Disconnect"}
                 </Button>
               </div>
+              <label className="flex min-w-0 items-start gap-2 text-sm text-ink-2">
+                <input type="checkbox" className="mt-1 size-4 shrink-0 accent-indigo" checked={status.autoReceipt} disabled={busy !== null} onChange={async (e) => (await call("receipt", { method: "PUT", body: JSON.stringify({ autoReceipt: e.target.checked }) })) && router.refresh()} />
+                <span>
+                  <strong className="text-ink">Email my client a receipt automatically</strong> when an online payment is confirmed. It goes to the email saved on the client (never anywhere else), with the receipt PDF, and counts toward your daily email limit. Off by default.
+                </span>
+              </label>
               {!fresh && status.hookToken && (
                 <details className="text-sm text-ink-2">
                   <summary className="cursor-pointer font-semibold text-indigo">Webhook address (needed once in Razorpay)</summary>

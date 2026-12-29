@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowRight, CheckCircle2, FileCheck2, FileText, Percent,
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import { DocumentList } from "@/components/documents/document-list";
+import { ReceivedCard } from "@/components/documents/received-card";
 import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/db";
 import { requireSession } from "@/lib/auth/session";
@@ -9,6 +10,7 @@ import { todayIst } from "@/lib/dates";
 import { getDashboardStats, listDocuments } from "@/lib/documents/repo";
 import { winRatePercent } from "@/lib/documents/status";
 import { formatMoney } from "@/lib/money";
+import { receivedThisMonth } from "@/lib/payments/received";
 
 export const metadata = { title: "Overview · QuoteCraft AI" };
 
@@ -30,9 +32,10 @@ const actions = [
 export default async function DashboardPage() {
   const session = await requireSession();
   const db = getDb();
-  const [stats, recent] = await Promise.all([
+  const [stats, recent, received] = await Promise.all([
     getDashboardStats(db, session.workspaceId, { today: todayIst() }),
     listDocuments(db, session.workspaceId, null, 5),
+    receivedThisMonth(db, session.workspaceId, todayIst()),
   ]);
 
   // Every figure below is a real count or sum of what is saved. Sent/Accepted/Declined are
@@ -136,6 +139,8 @@ export default async function DashboardPage() {
           ))}
         </section>
       )}
+
+      {stats.invoices > 0 && <ReceivedCard received={received} />}
 
       {recent.length > 0 ? (
         <section aria-label="Recent documents" className="mt-8">

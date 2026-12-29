@@ -3,11 +3,11 @@ import { getDb } from "@/db";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { readJson } from "@/lib/http";
-import { connectGateway, disconnectGateway, setGatewayEnabled } from "@/lib/payments/gateway";
+import { connectGateway, disconnectGateway, setGatewayAutoReceipt, setGatewayEnabled } from "@/lib/payments/gateway";
 import { consume, rateLimited } from "@/lib/rate-limit";
 
 const connectSchema = z.object({ keyId: z.string().max(60), keySecret: z.string().max(100) });
-const enableSchema = z.object({ enabled: z.boolean() });
+const enableSchema = z.union([z.object({ enabled: z.boolean() }), z.object({ autoReceipt: z.boolean() })]);
 
 const unreadable = () => Response.json({ error: "We could not read that request. Please try again." }, { status: 422 });
 
@@ -48,6 +48,11 @@ export async function PUT(request: Request) {
   }
   const body = enableSchema.safeParse(json);
   if (!body.success) return unreadable();
+  if ("autoReceipt" in body.data) {
+    if (!(await setGatewayAutoReceipt(getDb(), session.workspaceId, body.data.autoReceipt))) return Response.json({ error: "Connect Razorpay first." }, { status: 404 });
+    await audit(session, body.data.autoReceipt ? "gateway.receipt_on" : "gateway.receipt_off", body.data.autoReceipt ? "Switched on automatic receipts for online payments" : "Switched off automatic receipts for online payments");
+    return Response.json({ ok: true, autoReceipt: body.data.autoReceipt });
+  }
   if (!(await setGatewayEnabled(getDb(), session.workspaceId, body.data.enabled))) return Response.json({ error: "Connect Razorpay first." }, { status: 404 });
   await audit(session, body.data.enabled ? "gateway.enable" : "gateway.disable", body.data.enabled ? "Switched on Pay now" : "Switched off Pay now");
   return Response.json({ ok: true, enabled: body.data.enabled });

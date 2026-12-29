@@ -25,6 +25,8 @@ export const paymentGateways = pgTable("payment_gateways", {
   mode: text("mode", { enum: ["test", "live"] }).notNull(),
   /** Off = the Pay now button is hidden, but a payment already started can still be recorded when it completes. */
   enabled: boolean("enabled").notNull().default(true),
+  /** OFF unless the owner switches it on: email the client a receipt (to their SAVED address) when an online payment is recorded. */
+  autoReceipt: boolean("auto_receipt").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });

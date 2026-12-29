@@ -11,6 +11,7 @@ import { verifyWebhookSignature } from "@/lib/billing/razorpay";
 import { TOKEN_FORMAT } from "@/lib/share/repo";
 import { decryptSecret, encryptSecret, gatewayAvailable } from "./gateway-crypto";
 import { createPaymentLink, GatewayError, KEY_ID_PATTERN, modeOfKeyId, verifyKeys } from "./gateway-razorpay";
+import { emailConfigured } from "@/lib/email/send-document";
 import { recordPayment } from "./repo";
 
 const { paymentGateways: g, gatewayPayments: gp, shareLinks: s, documents: d } = schema;
@@ -25,6 +26,8 @@ export interface GatewayStatus {
   available: boolean;
   connected: boolean;
   enabled: boolean;
+  /** Receipts are emailed to the client automatically when an online payment is recorded. */
+  autoReceipt: boolean;
   mode: "test" | "live" | null;
   /** Only the first and last few characters, never the whole id and never the secret. */
   keyHint: string | null;
@@ -35,9 +38,9 @@ const hint = (keyId: string) => `${keyId.slice(0, 9)}…${keyId.slice(-4)}`;
 
 export async function getGatewayStatus(db: AppDb, workspaceId: string): Promise<GatewayStatus> {
   const available = gatewayAvailable();
-  const [row] = await db.select({ keyId: g.keyId, mode: g.mode, enabled: g.enabled, hookToken: g.hookToken }).from(g).where(eq(g.workspaceId, workspaceId)).limit(1);
-  if (!row) return { available, connected: false, enabled: false, mode: null, keyHint: null, hookToken: null };
-  return { available, connected: true, enabled: row.enabled, mode: row.mode, keyHint: hint(row.keyId), hookToken: row.hookToken };
+  const [row] = await db.select({ keyId: g.keyId, mode: g.mode, enabled: g.enabled, autoReceipt: g.autoReceipt, hookToken: g.hookToken }).from(g).where(eq(g.workspaceId, workspaceId)).limit(1);
+  if (!row) return { available, connected: false, enabled: false, autoReceipt: false, mode: null, keyHint: null, hookToken: null };
+  return { available, connected: true, enabled: row.enabled, autoReceipt: row.autoReceipt, mode: row.mode, keyHint: hint(row.keyId), hookToken: row.hookToken };
 }
 
 export type ConnectResult =
@@ -70,6 +73,11 @@ export async function connectGateway(db: AppDb, workspaceId: string, userId: str
 
 export async function setGatewayEnabled(db: AppDb, workspaceId: string, enabled: boolean): Promise<boolean> {
   const rows = await db.update(g).set({ enabled, updatedAt: new Date() }).where(eq(g.workspaceId, workspaceId)).returning({ id: g.workspaceId });
+  return rows.length > 0;
+}
+
+export async function setGatewayAutoReceipt(db: AppDb, workspaceId: string, on: boolean): Promise<boolean> {
+  const rows = await db.update(g).set({ autoReceipt: on, updatedAt: new Date() }).where(eq(g.workspaceId, workspaceId)).returning({ id: g.workspaceId });
   return rows.length > 0;
 }
 
@@ -184,7 +192,7 @@ export type WebhookResult = { ok: true; outcome: WebhookOutcome } | { ok: false;
  */
 export async function handleGatewayWebhook(db: AppDb, hookToken: string, rawBody: string, signature: string | null, today = todayIst()): Promise<WebhookResult> {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(hookToken)) return { ok: false, status: 404 };
-  const [gw] = await db.select({ workspaceId: g.workspaceId, userId: g.userId, webhookSecretEnc: g.webhookSecretEnc }).from(g).where(eq(g.hookToken, hookToken)).limit(1);
+  const [gw] = await db.select({ workspaceId: g.workspaceId, userId: g.userId, webhookSecretEnc: g.webhookSecretEnc, autoReceipt: g.autoReceipt }).from(g).where(eq(g.hookToken, hookToken)).limit(1);
   if (!gw) return { ok: false, status: 404 };
   const secret = decryptSecret(gw.webhookSecretEnc);
   if (!secret || !verifyWebhookSignature(rawBody, signature, secret)) return { ok: false, status: 401 };
@@ -238,6 +246,15 @@ export async function handleGatewayWebhook(db: AppDb, hookToken: string, rawBody
       return flag(`Razorpay says ${formatMoney(row.amountMinor, row.currency)} was paid, but ${why}. Check your Razorpay dashboard, then refund it or record it by hand.`);
     }
     await db.update(gp).set({ recordedPaymentId: rec.id }).where(eq(gp.id, row.id));
+    if (gw.autoReceipt) {
+      // Best effort and AFTER the payment is safely recorded: a receipt problem must never undo or hide the payment.
+      try {
+        const note = await sendAutoReceipt(db, gw.workspaceId, row.documentId, rec.id);
+        await db.update(gp).set({ note }).where(eq(gp.id, row.id));
+      } catch (e) {
+        logEvent("warn", "gateway.receipt_failed", { message: e instanceof Error ? e.message.slice(0, 200) : "unknown" });
+      }
+    }
     await recordAudit(db, { workspaceId: gw.workspaceId, userId: null, action: "gateway.payment_recorded", targetId: row.documentId, summary: `Online payment of ${formatMoney(row.amountMinor, row.currency)} recorded`, ip: null });
     return { ok: true, outcome: "recorded" };
   } catch (e) {
@@ -261,6 +278,27 @@ export async function resolveGatewayPayment(db: AppDb, workspaceId: string, docu
   if (done.length) return "ok";
   const [exists] = await db.select({ id: gp.id }).from(gp).where(and(eq(gp.id, id), eq(gp.workspaceId, workspaceId), eq(gp.documentId, documentId))).limit(1);
   return exists ? "not_flagged" : "not_found";
+}
+
+/**
+ * Emails the client a receipt for an online payment that was just recorded, to the SAVED email of the invoice's client only (never an
+ * address from anywhere else), replies going to the business email (or the owner's sign-in address). Returns a plain-words note for the
+ * owner. Counts toward the shared daily email limit like any other email.
+ */
+async function sendAutoReceipt(db: AppDb, workspaceId: string, documentId: string, paymentId: string): Promise<string> {
+  if (!emailConfigured()) return "Receipt email not sent: email is not set up on this site.";
+  const [doc] = await db.select({ clientId: d.clientId }).from(d).where(and(eq(d.id, documentId), eq(d.workspaceId, workspaceId))).limit(1);
+  const [client] = doc?.clientId ? await db.select({ email: schema.clients.email }).from(schema.clients).where(and(eq(schema.clients.id, doc.clientId), eq(schema.clients.workspaceId, workspaceId))).limit(1) : [];
+  const to = client?.email?.trim();
+  if (!to) return "Receipt email not sent: this invoice's client has no saved email address. You can send it from the payment below.";
+  const [profile] = await db.select({ email: schema.businessProfiles.email }).from(schema.businessProfiles).where(eq(schema.businessProfiles.workspaceId, workspaceId)).limit(1);
+  const [owner] = await db.select({ email: schema.user.email }).from(schema.workspaces).innerJoin(schema.user, eq(schema.user.id, schema.workspaces.ownerUserId)).where(eq(schema.workspaces.id, workspaceId)).limit(1);
+  const replyTo = profile?.email?.trim() || owner?.email;
+  if (!replyTo) return "Receipt email not sent: no reply address is set.";
+  // Loaded on demand: the receipt code reaches the public-page code, which imports this file.
+  const { emailReceipt } = await import("@/lib/email/receipt-service");
+  const r = await emailReceipt(db, workspaceId, documentId, paymentId, { to, replyTo, message: "" });
+  return r.ok ? `Receipt emailed to ${to}.` : `Receipt email did not go out: ${r.message}`;
 }
 
 export type GatewayPaymentRow = typeof gp.$inferSelect;

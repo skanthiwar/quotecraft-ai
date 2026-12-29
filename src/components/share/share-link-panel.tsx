@@ -4,6 +4,7 @@ import { Check, Copy, Link2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
+import { shareMessage, type ShareMessageSeed } from "@/lib/share/share-message";
 import { EmailForm } from "./email-form";
 
 export interface EmailView {
@@ -34,11 +35,12 @@ const when = (iso: string) =>
  * Share a quotation, invoice or credit note with a private link. The client opens a clean read-only page and can
  * download the PDF. "Opened" counts real page opens in a browser; nothing is sent from here.
  */
-export function ShareLinkPanel({ documentId, share, issued, email }: { documentId: string; share: ShareView | null; /** False while the document is still a draft: a link is only for issued documents. */ issued: boolean; email?: EmailView }) {
+export function ShareLinkPanel({ documentId, share, issued, email, message }: { documentId: string; /** Wording for "Copy message", built on the server from saved figures. */ message?: ShareMessageSeed; share: ShareView | null; /** False while the document is still a draft: a link is only for issued documents. */ issued: boolean; email?: EmailView }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedMsg, setCopiedMsg] = useState<"send" | "remind" | null>(null);
 
   // The address is built in the browser (after the page loads) so it always matches the site being used.
   const origin = useSyncExternalStore(
@@ -73,6 +75,17 @@ export function ShareLinkPanel({ documentId, share, issued, email }: { documentI
     }
   }
 
+  async function copyMessage(mode: "send" | "remind") {
+    if (!message) return;
+    try {
+      await navigator.clipboard.writeText(shareMessage(message, url, mode));
+      setCopiedMsg(mode);
+      setTimeout(() => setCopiedMsg(null), 2000);
+    } catch {
+      setError("Could not copy automatically. Copy the link instead and type your own message.");
+    }
+  }
+
   return (
     <section aria-label="Share with your client" className="mb-6 rounded-lg border border-border bg-surface p-5 shadow-sm">
       <div className="flex flex-wrap items-center gap-3">
@@ -103,6 +116,19 @@ export function ShareLinkPanel({ documentId, share, issued, email }: { documentI
               Preview
             </a>
           </div>
+          {message && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="secondary" onClick={() => copyMessage("send")}>
+                {copiedMsg === "send" ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copiedMsg === "send" ? "Message copied" : "Copy message with link"}
+              </Button>
+              {message.canRemind && (
+                <Button size="sm" variant="secondary" onClick={() => copyMessage("remind")}>
+                  {copiedMsg === "remind" ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copiedMsg === "remind" ? "Reminder copied" : "Copy reminder message"}
+                </Button>
+              )}
+              <span className="text-xs text-ink-3">Ready to paste into WhatsApp or SMS. You send it yourself.</span>
+            </div>
+          )}
           <p className="mt-3 text-sm" aria-live="polite">
             {share.viewCount === 0 ? (
               <span className="text-ink-2">Not opened yet.</span>

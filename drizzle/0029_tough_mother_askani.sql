@@ -1,0 +1,1 @@
+ALTER TABLE "payment_gateways" ADD COLUMN "auto_receipt" boolean DEFAULT false NOT NULL;
