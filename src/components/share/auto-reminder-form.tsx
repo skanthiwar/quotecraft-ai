@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { describePlan, stageFor } from "@/lib/email/reminder-plan";
-import { planToText, ReminderPlanFields, textToPlan, type PlanText } from "./reminder-plan-fields";
+import { ReminderPlanFields } from "./reminder-plan-fields";
+import { planToText, textToPlan, type PlanText } from "@/lib/email/reminder-plan-text";
 
 const inputClass = "h-10 w-full rounded-sm border border-border bg-surface px-3 text-sm font-normal";
 

@@ -9,28 +9,9 @@ import { paymentMethods } from "@/db/schema/payments";
 import { CURRENCIES } from "@/lib/money/currencies";
 import { categoryLabels } from "@/lib/expenses/categories";
 import { paymentMethodLabels } from "@/lib/payments/schemas";
+import type { ExpenseValues } from "@/lib/expenses/form-values";
 import { BillBox, type BillSummary } from "./bill-box";
 import { uploadBill } from "./prepare-bill-file";
-
-export interface ExpenseValues {
-  spentOn: string;
-  amount: string;
-  gst: string;
-  category: string;
-  vendor: string;
-  vendorGstin: string;
-  billNumber: string;
-  method: string;
-  note: string;
-  clientId: string;
-  /** The bill's own currency and amount, when it was not in rupees. Reference only. */
-  originalCurrency: string;
-  originalAmount: string;
-}
-
-export const emptyExpense = (today: string): ExpenseValues => ({
-  spentOn: today, amount: "", gst: "", category: "software", vendor: "", vendorGstin: "", billNumber: "", method: "bank_transfer", note: "", clientId: "", originalCurrency: "", originalAmount: "",
-});
 
 /** Add (no expenseId) or edit (expenseId given) one expense. The server checks every field again. */
 export function ExpenseForm({

@@ -479,3 +479,10 @@ Design: `docs/design-expenses-more.md`. Built with the recommended answers.
 - **Not built:** reading bills with AI, several bills per expense, a bill on a repeating expense (attach it to each expense), foreign-currency totals.
 - **Tests:** 34 new (bill rules at the 1 MB edge, fake files, quota and replacement, isolation, cascade, due lists, Add idempotent under three simultaneous taps, in-order rules, end date, pattern changes, 50-schedule cap, all routes by role, export, CSV, screens). Full suite 71 files / 979 tests.
 - **Not verified here:** a real phone camera upload and the in-browser shrink, a PDF opened from a real download, the storage used on the real Neon plan, real clicking.
+
+## Server pages must not call helpers exported from "use client" files (no migration)
+
+Found in the live check after the expenses extras: **New expense** and every **client page** showed a loading skeleton and never the form. Cause: a server page called `emptyExpense()` (and the client page `planToText()`) exported from a "use client" file. On the server such an import is only a reference, and calling it throws at request time. Tests that render components directly, and the build, cannot see it. Both bugs were already live before the expenses extras (New expense since expenses shipped, the client page since the per-client reminder plan).
+- **Fix:** the helpers and starting values moved to plain modules (`lib/expenses/form-values.ts`, `lib/clients/form-values.ts`, `lib/email/reminder-plan-text.ts`); client files import them from there.
+- **Guard:** `src/lib/server-client-boundary.test.ts` scans the source and fails if any non-client file imports a non-component export (a function, constant or helper) from a "use client" file. It also tests itself on sample code. Rule for new code: a "use client" file exports components only; anything a server page also needs lives in `src/lib`.
+- **A live signal to remember:** in the page HTML, `$RX("B:3",...)` means the server render of that section threw. A status of 200 does not mean the page works.

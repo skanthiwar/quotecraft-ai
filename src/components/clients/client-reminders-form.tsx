@@ -3,7 +3,8 @@
 import { Repeat } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { ReminderPlanFields, textToPlan, type PlanText } from "@/components/share/reminder-plan-fields";
+import { ReminderPlanFields } from "@/components/share/reminder-plan-fields";
+import { textToPlan, type PlanText } from "@/lib/email/reminder-plan-text";
 import { Button } from "@/components/ui/button";
 import { describePlan } from "@/lib/email/reminder-plan";
 

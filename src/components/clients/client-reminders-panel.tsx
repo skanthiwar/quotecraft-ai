@@ -5,7 +5,7 @@ import { clientRuleCoverage, getClientRule } from "@/lib/email/client-reminder-r
 import { DEFAULT_PLAN, describePlan } from "@/lib/email/reminder-plan";
 import { emailConfigured } from "@/lib/email/send-document";
 import { todayIst } from "@/lib/dates";
-import { planToText } from "@/components/share/reminder-plan-fields";
+import { planToText } from "@/lib/email/reminder-plan-text";
 import { ClientRemindersForm } from "./client-reminders-form";
 
 /** "Automatic reminders for this client": loads the saved rule, what it would cover today, and the saved addresses on the server. */

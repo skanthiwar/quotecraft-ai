@@ -1,6 +1,7 @@
 import { NotAllowed } from "@/components/app/not-allowed";
 import { PageHeader } from "@/components/app/page-header";
-import { ClientForm, emptyClient } from "@/components/clients/client-form";
+import { ClientForm } from "@/components/clients/client-form";
+import { emptyClient } from "@/lib/clients/form-values";
 import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 

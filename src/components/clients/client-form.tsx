@@ -4,25 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/text-field";
+import type { ClientValues } from "@/lib/clients/form-values";
 import { CURRENCIES } from "@/lib/money/currencies";
-
-export interface ClientValues {
-  name: string;
-  email: string;
-  phone: string;
-  gstin: string;
-  address: string;
-  city: string;
-  state: string;
-  pincode: string;
-  notes: string;
-  /** "" means rupees. */
-  currency: string;
-}
-
-export const emptyClient: ClientValues = {
-  name: "", email: "", phone: "", gstin: "", address: "", city: "", state: "", pincode: "", notes: "", currency: "",
-};
 
 /** Create (no clientId) or edit (clientId given) a client. */
 export function ClientForm({ clientId, initial, viewOnly = false, canDelete = true }: { clientId?: string; initial: ClientValues; viewOnly?: boolean; canDelete?: boolean }) {

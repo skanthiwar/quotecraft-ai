@@ -1,11 +1,12 @@
 import { PageHeader } from "@/components/app/page-header";
-import { ExpenseForm, emptyExpense } from "@/components/expenses/expense-form";
+import { ExpenseForm } from "@/components/expenses/expense-form";
 import { getDb } from "@/db";
 import { NotAllowed } from "@/components/app/not-allowed";
 import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { listClientOptions } from "@/lib/clients/repo";
 import { todayIst } from "@/lib/dates";
+import { emptyExpense } from "@/lib/expenses/form-values";
 
 export const metadata = { title: "New expense · QuoteCraft AI" };
 

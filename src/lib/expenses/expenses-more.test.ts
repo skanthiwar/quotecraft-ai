@@ -26,7 +26,8 @@ import { PUT as recurringPut, DELETE as recurringDelete } from "@/app/api/expens
 import { POST as addRoute } from "@/app/api/expenses/recurring/[id]/add/route";
 import { POST as skipRoute } from "@/app/api/expenses/recurring/[id]/skip/route";
 import { BillBox } from "@/components/expenses/bill-box";
-import { ExpenseForm, emptyExpense } from "@/components/expenses/expense-form";
+import { ExpenseForm } from "@/components/expenses/expense-form";
+import { emptyExpense } from "@/lib/expenses/form-values";
 import { ExpenseListView } from "@/components/expenses/expense-list-view";
 import { RecurringDueCard } from "@/components/expenses/recurring-due-card";
 import { RecurringManager } from "@/components/expenses/recurring-manager";
