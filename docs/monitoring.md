@@ -12,6 +12,8 @@ What the app does by itself, and the few things only you can switch on (they nee
   Logs never contain passwords, tokens, email addresses, query strings, or document contents.
 - **Activity log for owners:** Settings → Recent activity shows each account its own sign-ins, failed attempts, password changes and document/client/template changes.
 
+- **Daily housekeeping and settings check:** the daily job (`/api/cron/reminders`) deletes expired counters, sessions and reset links, and logs `"event":"config.problems"` (names of missing or half-set settings, never values) whenever something is off. After each deploy, search the logs for it once. Failures in any daily step log `*.run_failed`.
+
 ## You need to switch on (about 10 minutes, free tiers are enough)
 
 1. **Uptime alert (most important).** Create a free monitor at UptimeRobot, Better Stack or similar:

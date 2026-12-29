@@ -1,4 +1,6 @@
 import { getDb } from "@/db";
+import { clientIp } from "@/lib/audit";
+import { consume } from "@/lib/rate-limit";
 import { applyRazorpayState, claimEvent, releaseEvent } from "@/lib/billing/repo";
 import { billingConfig, verifyWebhookSignature, type RzpSubscription } from "@/lib/billing/razorpay";
 import { logEvent } from "@/lib/log";
@@ -12,7 +14,10 @@ export async function POST(request: Request) {
   const cfg = billingConfig();
   if (!cfg) return Response.json({ error: "Not configured" }, { status: 503 });
 
+  const within = await consume(getDb(), `billing-hook-ip:${clientIp(request.headers) ?? "unknown"}`, { limit: 600, windowSec: 60 }).then((r) => r.allowed, () => true);
+  if (!within) return Response.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": "60" } });
   const raw = await request.text();
+  if (raw.length > 100_000) return Response.json({ error: "Too large" }, { status: 413 });
   if (!verifyWebhookSignature(raw, request.headers.get("x-razorpay-signature"), cfg.webhookSecret)) {
     return Response.json({ error: "Invalid signature" }, { status: 401 });
   }

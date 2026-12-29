@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { getDb } from "@/db";
+import { configProblems } from "@/lib/config-check";
+import { runMaintenance } from "@/lib/maintenance";
 import { runDueReminders } from "@/lib/email/auto-reminders";
 import { runDueDigests } from "@/lib/email/owner-digest";
 import { runDueSends } from "@/lib/email/scheduled-send";
@@ -20,8 +22,15 @@ export async function GET(request: Request) {
   const given = request.headers.get("authorization") ?? "";
   if (!timingSafeEqual(digest(given), digest(`Bearer ${secret}`))) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  const summary = await runDueReminders(getDb());
-  logEvent("info", "reminders.run", { ...summary });
+  // Each step is isolated: a failure in one must never hide the counts of the others, or stop the later steps.
+  let summary: Awaited<ReturnType<typeof runDueReminders>> | { error: true };
+  try {
+    summary = await runDueReminders(getDb());
+    logEvent("info", "reminders.run", { ...summary });
+  } catch (err) {
+    logEvent("error", "reminders.run_failed", { message: err instanceof Error ? err.message.slice(0, 200) : "unknown" });
+    summary = { error: true };
+  }
   // Scheduled invoice sends ride on this same daily job (the plan allows only a couple of cron entries). A failure here must not hide the reminder counts.
   let scheduledSends: Awaited<ReturnType<typeof runDueSends>> | { error: true };
   try {
@@ -49,5 +58,17 @@ export async function GET(request: Request) {
     logEvent("warn", "trial_notice.run_failed", { message: err instanceof Error ? err.message.slice(0, 200) : "unknown" });
     trialNotices = { error: true };
   }
-  return Response.json({ ...summary, scheduledSends, digests, trialNotices }, { headers: { "Cache-Control": "no-store" } });
+  // Housekeeping: removes expired counters, sessions and reset links so those tables stay small.
+  let maintenance: Awaited<ReturnType<typeof runMaintenance>> | { error: true };
+  try {
+    maintenance = await runMaintenance(getDb());
+    logEvent("info", "maintenance.run", { ...maintenance });
+  } catch (err) {
+    logEvent("warn", "maintenance.run_failed", { message: err instanceof Error ? err.message.slice(0, 200) : "unknown" });
+    maintenance = { error: true };
+  }
+  // A forgotten or half-finished setting shows up in the logs every day (names only, never values).
+  const problems = configProblems(process.env, process.env.VERCEL_ENV === "production");
+  if (problems.length > 0) logEvent("warn", "config.problems", { must: problems.filter((p) => p.level === "must").map((p) => p.name), should: problems.filter((p) => p.level === "should").map((p) => p.name) });
+  return Response.json({ ...summary, scheduledSends, digests, trialNotices, maintenance, configProblems: problems.length }, { headers: { "Cache-Control": "no-store" } });
 }
