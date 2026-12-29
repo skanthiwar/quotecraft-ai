@@ -8,6 +8,7 @@ import { listClientOptions } from "@/lib/clients/repo";
 import { addDays, todayIst } from "@/lib/dates";
 import { getDocument } from "@/lib/documents/repo";
 import { invoiceContentSchema, quotationContentSchema } from "@/lib/documents/schemas";
+import { withoutRate } from "@/lib/quotation/compute-form";
 
 export const metadata = { title: "New invoice · QuoteCraft AI" };
 
@@ -42,7 +43,7 @@ export default async function NewInvoicePage({ searchParams }: PageProps<"/invoi
         clientName: content.data.clientName,
         title: content.data.title,
         notes: content.data.notes,
-        form: content.data.form,
+        form: withoutRate(content.data.form),
         reference: source.number ? `Quotation ${source.number}` : undefined,
         issueDate: today,
         dueDate: defaultDates.validUntil,
@@ -59,6 +60,7 @@ export default async function NewInvoicePage({ searchParams }: PageProps<"/invoi
     if (source && content?.success) {
       start = {
         ...content.data,
+        form: withoutRate(content.data.form),
         clientId: source.clientId,
         title: content.data.title ? `Copy of ${content.data.title}`.slice(0, 160) : "",
         reference: undefined,

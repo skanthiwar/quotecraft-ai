@@ -56,6 +56,8 @@ export function PublicDocumentView({ doc, token, beacon = true }: { doc: PublicD
           <p className="text-xs font-semibold text-ink-2">{isInvoice && doc.balanceMinor !== null ? "Balance due" : "Total"}</p>
           <p className="mt-1 break-words text-3xl font-extrabold tabular-nums">{money(isInvoice && doc.balanceMinor !== null ? doc.balanceMinor : r.total)}</p>
           {p.amountInWords && <p className="mt-1 text-sm text-ink-2">{p.amountInWords}</p>}
+          {p.inrLine && <p className="mt-1 break-words text-sm text-ink-2">{p.inrLine}</p>}
+          {p.taxNote && <p className="mt-1 break-words text-sm text-ink-2">{p.taxNote}</p>}
         </div>
         <a href={`/api/share/${token}/pdf`} download className={buttonClasses("primary", "lg")}>
           <Download aria-hidden className="size-4" /> Download PDF

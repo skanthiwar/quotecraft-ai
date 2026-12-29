@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { isValidIsoDate } from "@/lib/dates";
+import { CURRENCY_CODES } from "@/lib/money/currencies";
 import { LIMITS } from "@/lib/proposal/sections";
 
 const text = (max: number) => z.string().max(max);
 
 /** The quotation form exactly as the browser holds it (all strings). Shared by saving and PDF export. */
 export const quoteFormSchema = z.object({
-  currency: z.enum(["INR", "USD", "EUR", "GBP"]),
+  currency: z.enum(CURRENCY_CODES),
   lines: z
     .array(z.object({ id: text(64), description: text(500), quantity: text(20), unitPrice: text(20), hsn: text(8).optional(), unit: text(8).optional(), taxRate: text(10).optional() }))
     .min(1)
@@ -15,6 +16,11 @@ export const quoteFormSchema = z.object({
   discountValue: text(20),
   taxKind: z.enum(["none", "gst_intra", "gst_inter"]),
   gstRatePercent: text(10),
+  /** Foreign-currency documents: a plain line printed under the totals (e.g. the export / LUT wording). Never affects amounts. */
+  taxNote: text(200).optional(),
+  /** Foreign-currency documents: rupees for one unit, as the owner typed it ("83.25"), and the date it applies to. Their own input. */
+  fxRate: text(12).optional(),
+  fxDate: text(10).optional(),
 });
 
 export const proposalSectionsSchema = z

@@ -10,11 +10,9 @@ import { useSaveDocument } from "@/components/documents/use-save-document";
 import { Button } from "@/components/ui/button";
 import type { AiStatus } from "@/lib/ai/status";
 import { suggestGstKind } from "@/lib/gst/suggest";
-import { formatMoney } from "@/lib/money";
-import { computeQuoteForm, type LineForm, type QuoteForm } from "@/lib/quotation/compute-form";
+import { CURRENCIES, EXPORT_TAX_NOTE, formatMoney, rateLabel } from "@/lib/money";
+import { computeQuoteForm, inrValue, type LineForm, type QuoteForm } from "@/lib/quotation/compute-form";
 import { UNITS } from "@/lib/quotation/units";
-
-const CURRENCY = "INR";
 
 const inputClass =
   "h-10 w-full rounded-sm border bg-surface px-3 text-sm placeholder:text-ink-3 hover:border-[#c9cee0]";
@@ -24,7 +22,7 @@ function newLine(): LineForm {
 }
 
 const initial: QuoteForm = {
-  currency: CURRENCY,
+  currency: "INR",
   lines: [{ id: "line-1", description: "", quantity: "1", unitPrice: "" }],
   discountKind: "none",
   discountValue: "",
@@ -60,6 +58,7 @@ export function QuotationBuilder({
   placeholders,
   ai,
   kind = "quotation",
+  currencyLocked = false,
 }: {
   profileName?: string;
   documentId?: string;
@@ -78,6 +77,8 @@ export function QuotationBuilder({
   ai?: AiStatus;
   /** "invoice" turns the same form into a tax invoice: a due date instead of an expiry, its own number series and PDF. */
   kind?: "quotation" | "invoice" | "credit_note";
+  /** A saved document that has been sent: its currency can no longer change (the server enforces this too). */
+  currencyLocked?: boolean;
 }) {
   const isCredit = kind === "credit_note";
   // Credit notes share the invoice wording and layout, minus the due date.
@@ -88,11 +89,18 @@ export function QuotationBuilder({
   // Starting a quotation for a known client: suggest the GST type straight away.
   const [form, setForm] = useState<QuoteForm>(() => {
     if (saved) return saved.form;
+    const foreign = initialClient?.currency && initialClient.currency !== "INR" ? initialClient.currency : null;
+    // A client usually invoiced in another currency: start in it, with no GST (the owner can change both).
+    if (foreign) return { ...initial, currency: foreign, taxKind: "none" };
     const s = initialClient ? suggestGstKind(sellerGstin, initialClient.gstin) : null;
     return s ? { ...initial, taxKind: s.kind } : initial;
   });
+  // Once the owner picks a currency themselves, choosing a client never changes it again.
+  const [currencyTouched, setCurrencyTouched] = useState(false);
+  // The tax kind to go back to if the owner returns to rupees after we switched GST off for a foreign currency.
+  const [taxBeforeForeign, setTaxBeforeForeign] = useState<QuoteForm["taxKind"] | null>(null);
   const [gstNote, setGstNote] = useState<string | null>(() =>
-    !saved && initialClient ? (suggestGstKind(sellerGstin, initialClient.gstin)?.reason ?? null) : null,
+    !saved && initialClient && !(initialClient.currency && initialClient.currency !== "INR") ? (suggestGstKind(sellerGstin, initialClient.gstin)?.reason ?? null) : null,
   );
   const [issueDate, setIssueDate] = useState(saved?.issueDate ?? defaultDates.issueDate);
   const [validUntil, setValidUntil] = useState(
@@ -185,7 +193,27 @@ export function QuotationBuilder({
       return { ...f, lines };
     });
 
-  const money = (v: bigint) => formatMoney(v, CURRENCY);
+  const currency = form.currency;
+  const foreign = currency !== "INR";
+  const money = (v: bigint) => formatMoney(v, currency);
+  const sign = foreign ? currency : "₹";
+  const inr = outcome.ok ? inrValue(form, outcome.result.total) : null;
+
+  // Changing the currency never converts typed prices: they are kept as typed and checked against the new currency.
+  // Going foreign switches GST off (exports are usually supplied without it); going back to rupees restores what it was.
+  function applyCurrency(next: string) {
+    if (next === form.currency) return;
+    if (next !== "INR" && form.currency === "INR") {
+      setTaxBeforeForeign(form.taxKind);
+      setGstNote(null);
+      patch({ currency: next, taxKind: "none" });
+    } else if (next === "INR" && taxBeforeForeign && form.taxKind === "none") {
+      setTaxBeforeForeign(null);
+      patch({ currency: next, taxKind: taxBeforeForeign });
+    } else {
+      patch({ currency: next });
+    }
+  }
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -225,6 +253,12 @@ export function QuotationBuilder({
                 setClientName(c.clientName);
                 // Picking a saved client with a GSTIN suggests CGST+SGST or IGST (and says why). Never silent.
                 const picked = clients.find((x) => x.id === c.clientId);
+                // A new document starts in the client's usual currency, unless the owner already chose one.
+                const wanted = picked ? (picked.currency ?? "INR") : null;
+                if (!saved && !isCredit && !currencyTouched && wanted && wanted !== form.currency) {
+                  applyCurrency(wanted);
+                  return;
+                }
                 const s = picked ? suggestGstKind(sellerGstin, picked.gstin) : null;
                 if (s && form.taxKind !== "none") {
                   patch({ taxKind: s.kind });
@@ -266,6 +300,31 @@ export function QuotationBuilder({
                 <span className="font-normal text-ink-3">{isInvoice ? "Leave empty if there is no due date." : "Leave empty for no expiry."}</span>
               )}
             </label>}
+            <label className="grid gap-1.5 text-xs font-semibold text-ink-2 sm:col-span-2">
+              Currency
+              <select
+                className={`${inputClass} border-border font-normal disabled:opacity-60`}
+                value={currency}
+                disabled={isCredit || currencyLocked}
+                onChange={(e) => {
+                  setCurrencyTouched(true);
+                  applyCurrency(e.target.value);
+                }}
+              >
+                {CURRENCIES.map((c) => (
+                  <option key={c.code} value={c.code}>{c.name} ({c.code})</option>
+                ))}
+              </select>
+              <span className="font-normal text-ink-3">
+                {isCredit
+                  ? "A credit note is always in its invoice's currency."
+                  : currencyLocked
+                    ? "This document has been sent, so its currency can no longer change. Make a new document to bill in another currency."
+                  : foreign
+                    ? "Prices you have typed are kept as typed, not converted. GST is switched off; change it under Discount & tax if you need it."
+                    : "Rupees, with GST. Choose another currency for a client abroad."}
+              </span>
+            </label>
             {isInvoice && (
               <label className="grid gap-1.5 text-xs font-semibold text-ink-2 sm:col-span-2">
                 Reference (optional)
@@ -336,7 +395,7 @@ export function QuotationBuilder({
                       />
                     </label>
                     <label className="grid gap-1 text-xs font-semibold text-ink-2">
-                      Rate (₹)
+                      Rate ({sign})
                       <input
                         inputMode="decimal"
                         className={`${inputClass} num font-normal ${e?.unitPrice ? "border-danger" : "border-border"}`}
@@ -449,7 +508,7 @@ export function QuotationBuilder({
                 >
                   <option value="none">None</option>
                   <option value="percent">Percent (%)</option>
-                  <option value="fixed">Fixed amount (₹)</option>
+                  <option value="fixed">Fixed amount ({sign})</option>
                 </select>
               </label>
               <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
@@ -501,6 +560,66 @@ export function QuotationBuilder({
                 {gstNote} You can change it above.
               </p>
             )}
+            {(foreign || (form.taxNote ?? "").trim() !== "") && (
+              <div className="grid gap-3 rounded-md border border-border p-3">
+                <p className="text-xs leading-relaxed text-ink-2">
+                  Exports are usually supplied without GST under a LUT. Confirm the right treatment with your accountant.
+                </p>
+                <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
+                  Tax note (optional)
+                  <textarea
+                    value={form.taxNote ?? ""}
+                    maxLength={200}
+                    onChange={(e) => patch({ taxNote: e.target.value })}
+                    className={`${inputClass} min-h-16 border-border py-2.5 font-normal`}
+                    placeholder="Printed under the totals. Never changes any amount."
+                  />
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-normal text-ink-3">
+                    <button
+                      type="button"
+                      className="font-semibold text-indigo hover:underline"
+                      onClick={() => patch({ taxNote: EXPORT_TAX_NOTE })}
+                    >
+                      Use the export wording
+                    </button>
+                    {(form.taxNote ?? "") !== "" && (
+                      <button type="button" className="font-semibold text-indigo hover:underline" onClick={() => patch({ taxNote: "" })}>
+                        Clear
+                      </button>
+                    )}
+                  </span>
+                </label>
+                {foreign && (
+                  <div className="grid gap-2 @container sm:grid-cols-2">
+                    <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
+                      Rate you used: ₹ for 1 {currency} (optional)
+                      <input
+                        inputMode="decimal"
+                        value={form.fxRate ?? ""}
+                        onChange={(e) => patch({ fxRate: e.target.value })}
+                        aria-invalid={!!errors?.fx}
+                        placeholder="e.g. 83.25"
+                        className={`${inputClass} num font-normal ${errors?.fx ? "border-danger" : "border-border"}`}
+                      />
+                      {errors?.fx && <span role="alert" className="font-medium text-danger-ink">{errors.fx}</span>}
+                    </label>
+                    <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
+                      Rate date (optional)
+                      <input
+                        type="date"
+                        value={form.fxDate ?? ""}
+                        onChange={(e) => patch({ fxDate: e.target.value })}
+                        className={`${inputClass} font-normal ${errors?.fxDate ? "border-danger" : "border-border"}`}
+                      />
+                      {errors?.fxDate && <span role="alert" className="font-medium text-danger-ink">{errors.fxDate}</span>}
+                    </label>
+                    <p className="text-xs text-ink-3 sm:col-span-2">
+                      This is your own number, not an official rate. With it the document also shows its value in rupees, clearly marked as your rate.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </section>
 
@@ -522,6 +641,12 @@ export function QuotationBuilder({
                 <span>Total</span>
                 <span>{money(outcome.result.total)}</span>
               </div>
+              {inr && (
+                <p className="num mt-2 text-xs text-ink-2">
+                  About {formatMoney(inr.inr, "INR")} at your rate of ₹{rateLabel(inr.rate)} per {currency}
+                  {inr.date ? ` (as on ${inr.date})` : ""}.
+                </p>
+              )}
               <p className="mt-3 inline-flex items-center gap-1.5 rounded-sm bg-success-bg px-2 py-1 text-[11px] font-semibold text-success-ink">
                 <ShieldCheck className="size-3.5" aria-hidden /> Preview. Re-verified by the server on save
               </p>

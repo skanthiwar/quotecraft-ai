@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidGstin } from "@/lib/business/gstin";
+import { isCurrencyCode } from "@/lib/money/currencies";
 
 const blankToNull = (v: string) => (v === "" ? null : v);
 const optional = (max: number) => z.string().trim().max(max).transform(blankToNull);
@@ -34,6 +35,14 @@ export const clientSchema = z.object({
     .transform(blankToNull)
     .refine((v) => v === null || /^[1-9][0-9]{5}$/.test(v), "Enter a 6-digit PIN code."),
   notes: optional(1000),
+  // Blank or INR both mean rupees (stored as null), so a client never carries a redundant "INR".
+  currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .default("")
+    .refine((v) => v === "" || isCurrencyCode(v), "Choose a currency from the list.")
+    .transform((v): string | null => (v === "" || v === "INR" ? null : v)),
 });
 
 export type ClientData = z.output<typeof clientSchema>;

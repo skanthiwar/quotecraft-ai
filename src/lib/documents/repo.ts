@@ -44,6 +44,23 @@ export interface StoredDocument extends Omit<DocumentSummary, "validUntil" | "du
 
 type Reader = Pick<AppDb, "select">;
 export type CreditProblem = "credit_invoice" | "credit_limit";
+export type CurrencyProblem = "currency_locked";
+
+/** True when changing this document's currency would change the meaning of something already recorded against it. */
+async function currencyInUse(tx: Reader, workspaceId: string, id: string, status: string): Promise<boolean> {
+  if (status !== "draft") return true;
+  const { payments, documentResponses, paymentClaims, gatewayPayments } = schema;
+  const has = async (table: typeof payments | typeof documentResponses | typeof paymentClaims | typeof gatewayPayments) => {
+    const [r] = await tx.select({ n: count() }).from(table).where(and(eq(table.workspaceId, workspaceId), eq(table.documentId, id)));
+    return (r?.n ?? 0) > 0;
+  };
+  if ((await has(payments)) || (await has(documentResponses)) || (await has(paymentClaims)) || (await has(gatewayPayments))) return true;
+  const [cn] = await tx
+    .select({ n: count() })
+    .from(t)
+    .where(and(eq(t.workspaceId, workspaceId), eq(t.type, "credit_note"), sql`${t.content}->>'invoiceId' = ${id}`));
+  return (cn?.n ?? 0) > 0;
+}
 
 /** The invoice a credit note points at (from its saved content), or null. */
 const invoiceIdOf = (content: unknown): string | null => {
@@ -120,7 +137,7 @@ export async function updateDocument(
   workspaceId: string,
   id: string,
   doc: PreparedDocument,
-): Promise<"ok" | "not_found" | "client" | "series_full" | CreditProblem> {
+): Promise<"ok" | "not_found" | "client" | "series_full" | CreditProblem | CurrencyProblem> {
   if (doc.clientId && !(await clientExists(db, workspaceId, doc.clientId))) return "client";
   try {
     return await updateInTransaction(db, workspaceId, id, doc);
@@ -130,11 +147,14 @@ export async function updateDocument(
   }
 }
 
-async function updateInTransaction(db: AppDb, workspaceId: string, id: string, doc: PreparedDocument): Promise<"ok" | "not_found" | "client" | CreditProblem> {
+async function updateInTransaction(db: AppDb, workspaceId: string, id: string, doc: PreparedDocument): Promise<"ok" | "not_found" | "client" | CreditProblem | CurrencyProblem> {
   return db.transaction(async (tx) => {
     const where = and(eq(t.id, id), eq(t.workspaceId, workspaceId), eq(t.type, doc.type));
-    const [existing] = await tx.select({ number: t.number, content: t.content }).from(t).where(where).limit(1);
+    const [existing] = await tx.select({ number: t.number, content: t.content, currency: t.currency, status: t.status }).from(t).where(where).limit(1);
     if (!existing) return "not_found" as const;
+    // The currency can only change while nothing depends on it: the document is still a draft with no payments,
+    // payment notices, client reply or credit note. Otherwise those amounts would silently change meaning.
+    if (existing.currency && doc.currency && existing.currency !== doc.currency && (await currencyInUse(tx, workspaceId, id, existing.status))) return "currency_locked" as const;
     // A credit note stays attached to the invoice it was written for.
     if (doc.type === "credit_note" && invoiceIdOf(existing.content) !== invoiceIdOf(doc.content)) return "credit_invoice" as const;
     const problem = await creditProblem(tx, workspaceId, doc, id);

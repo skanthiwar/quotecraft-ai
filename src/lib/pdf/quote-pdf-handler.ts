@@ -15,6 +15,7 @@ import { loadSeller, sellerDetails } from "@/lib/pdf/seller-data";
 import { QuotationPdf } from "@/lib/pdf/quotation-pdf";
 import { computeQuoteForm } from "@/lib/quotation/compute-form";
 import { acceptedBlock } from "@/lib/share/accepted-block";
+import { foreignLines } from "@/lib/quotation/fx-text";
 import { rateLimited } from "@/lib/rate-limit";
 import { readJson } from "@/lib/http";
 
@@ -126,6 +127,7 @@ export async function handleQuotePdf(request: Request, kind: QuoteKind) {
             amount: amounts.get(l.id) ?? 0n,
           })),
           amountInWords: (isInvoice || isCredit) && form.currency === "INR" ? rupeesInWords(outcome.result.total) : undefined,
+          ...foreignLines(form, outcome.result.total),
           creditedMinor: credited,
           paidMinor: payments.reduce((sum, r) => sum + r.amountMinor, 0n),
           perLineRates: outcome.input.lines.some((l) => l.rateBps !== undefined),

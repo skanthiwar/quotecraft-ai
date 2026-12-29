@@ -26,6 +26,7 @@ const columns = {
   state: t.state,
   pincode: t.pincode,
   notes: t.notes,
+  currency: t.currency,
   updatedAt: t.updatedAt,
 };
 
@@ -48,9 +49,9 @@ export async function listClients(db: AppDb, workspaceId: string): Promise<Clien
 export async function listClientOptions(
   db: AppDb,
   workspaceId: string,
-): Promise<{ id: string; name: string; gstin: string | null }[]> {
+): Promise<{ id: string; name: string; gstin: string | null; currency: string | null }[]> {
   return db
-    .select({ id: t.id, name: t.name, gstin: t.gstin })
+    .select({ id: t.id, name: t.name, gstin: t.gstin, currency: t.currency })
     .from(t)
     .where(eq(t.workspaceId, workspaceId))
     .orderBy(asc(sql`lower(${t.name})`));

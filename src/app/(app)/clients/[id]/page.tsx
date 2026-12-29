@@ -50,6 +50,7 @@ export default async function Page({ params }: PageProps<"/clients/[id]">) {
             state: client.state ?? "",
             pincode: client.pincode ?? "",
             notes: client.notes ?? "",
+            currency: client.currency ?? "",
           }}
         />
         <div className="min-w-0">

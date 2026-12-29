@@ -26,6 +26,10 @@ export interface QuotationPdfData {
   lines: { description: string; hsn?: string; /** A GST unit code such as NOS or KGS, printed under the quantity. */ unit?: string; rateBps?: number; quantity: string; unitPrice: bigint; amount: bigint }[];
   /** Invoices in rupees: the total written out, e.g. "Rupees One Lakh Only". Computed by the server from the total. */
   amountInWords?: string;
+  /** Foreign-currency documents: the owner's tax wording (e.g. export under LUT), printed under the totals. */
+  taxNote?: string;
+  /** Foreign-currency documents with a rate typed by the owner: the rupee value, with the rate it used. */
+  inrLine?: string;
   /** Invoices: money received so far. When above zero the totals end with "Payments received" and "Balance due". */
   paidMinor?: bigint;
   /** Invoices: value of issued credit notes against it. */
@@ -75,6 +79,15 @@ const s = StyleSheet.create({
   notes: { fontSize: 9, color: C.ink2, lineHeight: 1.5 },
   footer: { position: "absolute", bottom: 28, left: 48, right: 48, flexDirection: "row", justifyContent: "space-between", fontSize: 8, color: C.ink3, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 8 },
 });
+
+/** Free text that may contain the rupee sign: the sign is drawn in the symbol font (Inter has no glyph for it). */
+function WithRupee({ text }: { text: string }) {
+  return (
+    <>
+      {text.split("₹").flatMap((part, i) => (i === 0 ? [part] : [<Text key={i} style={{ fontFamily: "InterSymbol" }}>₹</Text>, part]))}
+    </>
+  );
+}
 
 /** Renders money with the currency sign in the symbol font, digits in Inter. */
 function Money({ value, currency, minus = false, bold = false }: { value: bigint; currency: string; minus?: boolean; bold?: boolean }) {
@@ -187,6 +200,13 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
             {data.accepted.total ? <Text style={s.notes}>Total accepted: {data.accepted.total}</Text> : null}
             {data.accepted.editedAfter ? <Text style={[s.notes, { marginTop: 3 }]}>This quotation was edited after it was accepted. The figures above are the current ones.</Text> : null}
             <Text style={[s.notes, { marginTop: 3, color: C.ink3 }]}>The name is as typed by the client on the shared page.</Text>
+          </View>
+        ) : null}
+
+        {data.taxNote || data.inrLine ? (
+          <View style={{ marginTop: 10 }} wrap={false}>
+            {data.inrLine ? <Text style={s.notes}><WithRupee text={data.inrLine} /></Text> : null}
+            {data.taxNote ? <Text style={[s.notes, data.inrLine ? { marginTop: 3 } : {}]}><WithRupee text={data.taxNote} /></Text> : null}
           </View>
         ) : null}
 

@@ -8,6 +8,7 @@ import { prepareDocument } from "@/lib/documents/prepare";
 import { createDocument } from "@/lib/documents/repo";
 import { planOf } from "@/lib/billing/repo";
 import { logEvent } from "@/lib/log";
+import { withoutRate } from "@/lib/quotation/compute-form";
 import { firstOnOrAfter } from "./schedule";
 
 const { recurringInvoices: r, documents: d, workspaces: w } = schema;
@@ -135,7 +136,7 @@ export async function runDueSchedules(db: AppDb, today = todayIst()): Promise<Ru
           clientName: content.data.clientName,
           title: content.data.title,
           notes: content.data.notes,
-          form: content.data.form,
+          form: withoutRate(content.data.form),
         });
         if (!prepared.ok) return fail("The invoice this repeats has amounts that are not valid, so no draft was made. Fix it, then resume.", true);
 

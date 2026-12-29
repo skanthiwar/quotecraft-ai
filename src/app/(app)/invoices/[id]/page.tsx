@@ -113,6 +113,7 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
         sellerGstin={profile.gstin}
         documentId={doc.id}
         number={doc.number}
+        currencyLocked={doc.status !== "draft"}
         saved={{ ...content.data, clientId: doc.clientId }}
         clients={clients}
         defaultDates={defaultDates}

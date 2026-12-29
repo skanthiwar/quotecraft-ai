@@ -7,6 +7,8 @@ export interface ClientOption {
   id: string;
   name: string;
   gstin?: string | null;
+  /** The currency new documents for this client start in. Null or missing means rupees. */
+  currency?: string | null;
 }
 
 /**

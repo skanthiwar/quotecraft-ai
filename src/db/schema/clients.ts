@@ -18,6 +18,8 @@ export const clients = pgTable(
     state: text("state"),
     pincode: text("pincode"),
     notes: text("notes"),
+    /** The currency new documents for this client start in. Null means rupees. */
+    currency: text("currency"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

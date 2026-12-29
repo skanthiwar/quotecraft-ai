@@ -1,6 +1,6 @@
 # Design note: multi-currency documents (proposal, nothing built yet)
 
-Status: proposal for approval. Branch `feature/multi-currency-design`.
+Status: approved by the owner on 2026-12-29 with option B (owner-entered rate) and a default currency per client (migration 0032); built on branch `feature/multi-currency`. Correction made while building: sent documents are still editable in QuoteCraft (status is separate from content), so "locked once Sent" needed its own server rule. See section 3.1.
 
 ## 1. Where we are today (read from the code)
 
@@ -18,7 +18,7 @@ Every price, tax and total is worked out by the backend money engine in whole mi
 
 ### 3.1 Pick the currency on the document (no migration)
 A "Currency" dropdown on the quotation, invoice and credit note form. The currency is already part of the saved document, so this needs no database change. Rules:
-- It can be changed freely on a draft. Once a document is Sent it is locked (as everything else is).
+- It can be changed on a draft, but only while nothing depends on it. The server refuses a change once the document has been sent, or has a payment, an online payment, a client payment notice, a client reply or a credit note ("Make a new document in the other currency instead"). The form also disables the box for a sent document.
 - A credit note always uses its invoice's currency (already enforced; the dropdown is read-only there).
 - Converting a quotation to an invoice, duplicating, templates and repeating invoices carry the currency along (they copy the form).
 - Changing the currency re-parses the typed prices in the new currency's decimals (JPY has none): a price with too many decimals shows the normal "at most N decimal places" message instead of rounding silently.

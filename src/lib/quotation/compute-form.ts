@@ -2,12 +2,15 @@ import {
   MoneyError,
   calculateQuote,
   parseMoney,
+  parseRate,
   parseScaled,
+  toInrMinor,
   type Discount,
   type QuoteInput,
   type QuoteResult,
   type TaxConfig,
 } from "@/lib/money";
+import { isValidIsoDate } from "@/lib/dates";
 import { isUnitCode } from "./units";
 
 /** What the form holds: everything is a string, exactly as the user typed it. */
@@ -31,12 +34,20 @@ export interface QuoteForm {
   discountValue: string;
   taxKind: "none" | "gst_intra" | "gst_inter";
   gstRatePercent: string; // "18"
+  /** Printed under the totals. Plain text; never part of any amount. */
+  taxNote?: string;
+  /** Rupees for one unit of `currency`, typed by the owner ("83.25"). Only used when currency is not INR. */
+  fxRate?: string;
+  /** The date that rate applies to (an ISO date). Optional. */
+  fxDate?: string;
 }
 
 export interface FieldErrors {
   lines: Record<string, { quantity?: string; unitPrice?: string; hsn?: string; unit?: string; taxRate?: string }>;
   discount?: string;
   tax?: string;
+  fx?: string;
+  fxDate?: string;
   general?: string;
 }
 
@@ -115,7 +126,18 @@ export function computeQuoteForm(form: QuoteForm): FormOutcome {
     errors.tax = message(e);
   }
 
-  if (Object.keys(errors.lines).length > 0 || errors.discount || errors.tax) {
+  const rate = (form.fxRate ?? "").trim();
+  if (form.currency !== "INR" && rate) {
+    try {
+      parseRate(rate);
+    } catch (e) {
+      errors.fx = e instanceof MoneyError ? e.message : "Enter the rate as a plain number, like 83.25.";
+    }
+  }
+  const rateDate = (form.fxDate ?? "").trim();
+  if (form.currency !== "INR" && rateDate && !isValidIsoDate(rateDate)) errors.fxDate = "Enter a valid date.";
+
+  if (Object.keys(errors.lines).length > 0 || errors.discount || errors.tax || errors.fx || errors.fxDate) {
     return { ok: false, errors };
   }
 
@@ -125,4 +147,32 @@ export function computeQuoteForm(form: QuoteForm): FormOutcome {
   } catch (e) {
     return { ok: false, errors: { lines: {}, general: message(e) } };
   }
+}
+
+/**
+ * The rupee value of a foreign-currency total at the rate the owner typed, or null when there is nothing to show
+ * (the document is in rupees, no rate was typed, or the rate is not valid). Always worked out here, never by the browser.
+ */
+export function inrValue(form: QuoteForm, total: bigint): { rate: bigint; inr: bigint; date: string | null } | null {
+  const text = (form.fxRate ?? "").trim();
+  if (form.currency === "INR" || !text || total < 0n) return null;
+  try {
+    const rate = parseRate(text);
+    const date = (form.fxDate ?? "").trim();
+    return { rate, inr: toInrMinor(total, form.currency, rate), date: date && isValidIsoDate(date) ? date : null };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The same form without its exchange rate and rate date. A rate belongs to one date, so a document made FROM another
+ * (a copy, an invoice from a quotation, a repeating invoice, a template) must be given a fresh one by the owner,
+ * never silently inherit an old one. Credit notes are the exception: they keep their invoice's rate.
+ */
+export function withoutRate<T extends QuoteForm>(form: T): T {
+  const { fxRate: _r, fxDate: _d, ...rest } = form;
+  void _r;
+  void _d;
+  return rest as T;
 }

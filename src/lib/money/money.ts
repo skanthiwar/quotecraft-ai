@@ -8,6 +8,8 @@
  *  - Nothing in this file is ever computed by AI.
  */
 
+import { localeForCurrency } from "./currencies";
+
 export class MoneyError extends Error {
   constructor(message: string) {
     super(message);
@@ -60,7 +62,7 @@ export function parseMoney(input: string, currency: string): bigint {
  * Format minor units for display, e.g. formatMoney(18496500n, "INR") -> "₹1,84,965.00".
  * Display only: never parse this output back into a number.
  */
-export function formatMoney(minor: bigint, currency: string, locale = "en-IN"): string {
+export function formatMoney(minor: bigint, currency: string, locale = localeForCurrency(currency)): string {
   const digits = minorDigits(currency);
   const negative = minor < 0n;
   const abs = negative ? -minor : minor;

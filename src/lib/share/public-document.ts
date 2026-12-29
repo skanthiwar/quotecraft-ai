@@ -16,6 +16,7 @@ import { listResponses } from "./respond";
 import { loadSeller, sellerDetails } from "@/lib/pdf/seller-data";
 import type { QuotationPdfData } from "@/lib/pdf/quotation-pdf";
 import { computeQuoteForm } from "@/lib/quotation/compute-form";
+import { foreignLines } from "@/lib/quotation/fx-text";
 import type { SharedDocument } from "./repo";
 
 export interface PublicDocument {
@@ -104,6 +105,7 @@ export async function loadPublicDocument(shared: SharedDocument): Promise<Public
       amount: amounts.get(l.id) ?? 0n,
     })),
     amountInWords: (isInvoice || isCredit) && c.form.currency === "INR" ? rupeesInWords(total) : undefined,
+    ...foreignLines(c.form, total),
     creditedMinor: credited,
     paidMinor: paid,
     perLineRates: outcome.input.lines.some((l) => l.rateBps !== undefined),

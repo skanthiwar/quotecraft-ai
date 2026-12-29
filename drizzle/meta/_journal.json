@@ -225,6 +225,13 @@
       "when": 1798523531352,
       "tag": "0031_crazy_tigra",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798526429273,
+      "tag": "0032_even_smiling_tiger",
+      "breakpoints": true
     }
   ]
 }

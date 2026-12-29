@@ -9,6 +9,7 @@ import { listClientOptions } from "@/lib/clients/repo";
 import { addDays, todayIst } from "@/lib/dates";
 import { getDocument } from "@/lib/documents/repo";
 import { quotationContentSchema } from "@/lib/documents/schemas";
+import { withoutRate } from "@/lib/quotation/compute-form";
 import type { Placeholders } from "@/lib/templates/builtin";
 import { resolveTemplate } from "@/lib/templates/repo";
 
@@ -39,6 +40,7 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
     if (source && content?.success) {
       copyOf = {
         ...content.data,
+        form: withoutRate(content.data.form),
         clientId: source.clientId,
         title: content.data.title ? `Copy of ${content.data.title}`.slice(0, 160) : "",
         issueDate: defaultDates.issueDate,
@@ -51,7 +53,7 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
   let fromTemplate: { name: string; doc: SavedQuotation; placeholders: Placeholders } | undefined;
   if (!copyOf && typeof query.template === "string") {
     const tpl = await resolveTemplate(db, session.workspaceId, "quotation", query.template);
-    if (tpl) fromTemplate = { name: tpl.name, placeholders: tpl.placeholders, doc: { ...tpl.content, clientName: "", clientId: null, ...defaultDates } };
+    if (tpl) fromTemplate = { name: tpl.name, placeholders: tpl.placeholders, doc: { ...tpl.content, form: withoutRate(tpl.content.form), clientName: "", clientId: null, ...defaultDates } };
   }
   const startedFrom = copyOf ?? fromTemplate?.doc;
 

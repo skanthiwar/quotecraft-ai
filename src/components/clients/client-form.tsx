@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/text-field";
+import { CURRENCIES } from "@/lib/money/currencies";
 
 export interface ClientValues {
   name: string;
@@ -15,10 +16,12 @@ export interface ClientValues {
   state: string;
   pincode: string;
   notes: string;
+  /** "" means rupees. */
+  currency: string;
 }
 
 export const emptyClient: ClientValues = {
-  name: "", email: "", phone: "", gstin: "", address: "", city: "", state: "", pincode: "", notes: "",
+  name: "", email: "", phone: "", gstin: "", address: "", city: "", state: "", pincode: "", notes: "", currency: "",
 };
 
 /** Create (no clientId) or edit (clientId given) a client. */
@@ -91,6 +94,19 @@ export function ClientForm({ clientId, initial }: { clientId?: string; initial: 
         <Field label="City" name="city" value={v.city} onChange={set("city")} error={errors.city} maxLength={80} />
         <Field label="State" name="state" value={v.state} onChange={set("state")} error={errors.state} maxLength={80} />
         <Field label="PIN code" name="pincode" value={v.pincode} onChange={set("pincode")} error={errors.pincode} inputMode="numeric" maxLength={6} />
+        <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink-2 @lg:col-span-2">
+          Usually invoiced in
+          <select
+            value={v.currency || "INR"}
+            onChange={(e) => set("currency")(e.target.value === "INR" ? "" : e.target.value)}
+            className={`${inputClass} border-border font-normal`}
+          >
+            {CURRENCIES.map((c) => (
+              <option key={c.code} value={c.code}>{c.name} ({c.code})</option>
+            ))}
+          </select>
+          {errors.currency ? <span role="alert" className="font-medium text-danger">{errors.currency}</span> : <span className="font-normal text-ink-3">New quotations and invoices for this client start in this currency. You can still change it on each document.</span>}
+        </label>
         <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink-2 @lg:col-span-2">
           Private notes
           <textarea

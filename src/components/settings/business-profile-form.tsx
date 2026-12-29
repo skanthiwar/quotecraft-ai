@@ -213,7 +213,7 @@ export function BusinessProfileForm({
             value={v.paymentDetails}
             onChange={set("paymentDetails")}
             error={errors.paymentDetails}
-            hint="Printed on every quotation. e.g. bank name, account number, IFSC, UPI ID."
+            hint="Printed on every quotation. e.g. bank name, account number, IFSC, UPI ID. For clients abroad also add your SWIFT/BIC code and account number or IBAN."
             placeholder={"Bank: …\nA/c no: …\nIFSC: …\nUPI: …"}
             maxLength={600}
           />
