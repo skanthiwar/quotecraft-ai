@@ -4,7 +4,7 @@ import { resolveAppUrls } from "@/lib/auth/urls";
 import { planFor } from "@/lib/billing/entitlement";
 import { PRO_PRICE_INR_PER_MONTH } from "@/lib/billing/plans";
 import { billingEnabled } from "@/lib/billing/razorpay";
-import { ENDING_SOON_DAYS, trialDays, trialLaunchDate, trialState } from "@/lib/billing/trial";
+import { ENDING_SOON_DAYS, fullAccessEmails, trialDays, trialLaunchDate, trialState } from "@/lib/billing/trial";
 import { addDays, formatIsoDate, todayIst } from "@/lib/dates";
 import { logEvent } from "@/lib/log";
 import { emailConfigured, sendDocumentMail } from "./send-document";
@@ -55,7 +55,9 @@ export async function runTrialEndingNotices(
     .where(and(isNull(n.workspaceId), eq(schema.user.emailVerified, true), lte(w.createdAt, latestSignup)))
     .limit(MAX_PER_RUN);
 
+  const exempt = fullAccessEmails();
   for (const c of candidates) {
+    if (exempt.includes(c.email.trim().toLowerCase())) continue;
     const sub = c.status ? { status: c.status, currentPeriodEnd: c.currentPeriodEnd } : null;
     const state = trialState({ signedUpAt: c.signedUpAt, billingOn: true, subscribed: planFor(sub, true) === "pro", now: new Date(`${today}T12:00:00+05:30`), days, launchDate });
     if (state.phase !== "trial" || !state.endingSoon) continue;

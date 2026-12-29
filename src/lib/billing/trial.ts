@@ -9,7 +9,7 @@ import { addDays, todayIst } from "@/lib/dates";
  * Nothing here is shown while billing is off (nobody can pay yet, so we never ask). It is also never a lock-out:
  * after the trial the account simply has the Free limits, enforced on the server, and data export stays open.
  */
-export const DEFAULT_TRIAL_DAYS = 14;
+export const DEFAULT_TRIAL_DAYS = 30;
 const MIN_DAYS = 1;
 const MAX_DAYS = 60;
 /** The last days of the trial, when the banner gets more prominent. */
@@ -18,6 +18,27 @@ export const ENDING_SOON_DAYS = 3;
 export function trialDays(raw: string | undefined = process.env.TRIAL_DAYS): number {
   const n = Number(raw?.trim());
   return Number.isInteger(n) && n >= MIN_DAYS && n <= MAX_DAYS ? n : DEFAULT_TRIAL_DAYS;
+}
+
+/**
+ * Sign-in addresses (FULL_ACCESS_EMAILS, comma separated) whose OWN workspace never has a trial or limits: the
+ * product owner's account. Compared case-blind. Empty by default, so nobody is exempt unless it is set.
+ */
+export function fullAccessEmails(raw: string | undefined = process.env.FULL_ACCESS_EMAILS): string[] {
+  return (raw ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+}
+
+/** True when the workspace's current owner signs in with one of the full-access addresses. */
+export async function hasFullAccess(db: Pick<AppDb, "select">, workspaceId: string, raw?: string): Promise<boolean> {
+  const list = fullAccessEmails(raw);
+  if (list.length === 0) return false;
+  const [row] = await db
+    .select({ email: schema.user.email })
+    .from(schema.workspaces)
+    .innerJoin(schema.user, eq(schema.user.id, schema.workspaces.ownerUserId))
+    .where(eq(schema.workspaces.id, workspaceId))
+    .limit(1);
+  return !!row && list.includes(row.email.trim().toLowerCase());
 }
 
 export function trialLaunchDate(raw: string | undefined = process.env.TRIAL_LAUNCH_DATE): string | null {

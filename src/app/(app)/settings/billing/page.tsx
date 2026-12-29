@@ -11,7 +11,7 @@ import { documentsThisMonth, getSubscription, planOf, schedulesRunning } from "@
 import { PRO_PRICE_INR_PER_MONTH, PLANS } from "@/lib/billing/plans";
 import { billingEnabled } from "@/lib/billing/razorpay";
 import { formatIsoDate, todayIst } from "@/lib/dates";
-import { workspaceStartedAt, trialState } from "@/lib/billing/trial";
+import { hasFullAccess, workspaceStartedAt, trialState } from "@/lib/billing/trial";
 
 export const metadata = { title: "Plan & billing · QuoteCraft AI" };
 
@@ -28,10 +28,11 @@ export default async function Page() {
     getUsage(db, session.workspaceId, monthOf(today)),
     schedulesRunning(db, session.workspaceId),
   ]);
-  const at = on && plan.id !== "pro" ? await workspaceStartedAt(db, session.workspaceId) : null;
+  const fullAccess = on && (await hasFullAccess(db, session.workspaceId));
+  const at = on && !fullAccess && plan.id !== "pro" ? await workspaceStartedAt(db, session.workspaceId) : null;
   const trial = at ? trialState({ signedUpAt: at, billingOn: true, subscribed: false }) : null;
   const aiLimit = plan.limits.aiDraftsPerMonth;
-  const state = !on ? "off" : plan.id === "pro" ? (sub?.cancelAtPeriodEnd ? "pro_cancelling" : "pro") : plan.id === "trial" ? "trial" : sub && (sub.status === "created" || sub.status === "authenticated") ? "pending" : "free";
+  const state = !on || fullAccess ? "off" : plan.id === "pro" ? (sub?.cancelAtPeriodEnd ? "pro_cancelling" : "pro") : plan.id === "trial" ? "trial" : sub && (sub.status === "created" || sub.status === "authenticated") ? "pending" : "free";
 
   return (
     <>
@@ -43,7 +44,7 @@ export default async function Page() {
           {state === "pro_cancelling" && sub?.currentPeriodEnd && <span className="text-sm text-warning-ink">ends on {formatIsoDate(todayIst(sub.currentPeriodEnd))}, then you move to Free</span>}
         </div>
         {state === "off" && (
-          <p className="mt-2 text-sm text-ink-2">Payments are not switched on yet, so everyone has the full beta allowance for now. You will be told before anything changes.</p>
+          <p className="mt-2 text-sm text-ink-2">{fullAccess ? "This workspace has the full allowance with no trial and no expiry." : "Payments are not switched on yet, so everyone has the full beta allowance for now. You will be told before anything changes."}</p>
         )}
         {trial?.phase === "trial" && (
           <p className="mt-2 text-sm text-ink-2">Your free trial has {trial.daysLeft === 1 ? "1 day" : `${trial.daysLeft} days`} left and ends on {formatIsoDate(trial.endsOn)}. Everything is included until then. After that you keep your account and data on the Free plan unless you subscribe.</p>
