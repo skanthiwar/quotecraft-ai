@@ -17,17 +17,17 @@ export interface EmailMessage {
 
 /** Brand palette, the same tokens as the app (see globals.css). Every email uses these. */
 export const C = {
-  ink: "#0C1F18",
-  ink2: "#475A52",
-  ink3: "#67776F",
-  indigo: "#00573D",
-  indigoDeep: "#003F2C",
-  violet: "#1F7A5A", // the lighter steel blue of the gradient
-  goldLight: "#E2C27D",
-  lavender: "#F0F6F3",
-  lavenderEdge: "#E2EFE9",
-  canvas: "#F8F6F0",
-  border: "#E6E1D4",
+  ink: "#17140F",
+  ink2: "#4F4A42",
+  ink3: "#6F695F",
+  indigo: "#1D2124",
+  indigoDeep: "#0F1113",
+  violet: "#3A4046", // the lighter steel blue of the gradient
+  goldLight: "#E0A77A",
+  lavender: "#F4F0E7",
+  lavenderEdge: "#ECE6DA",
+  canvas: "#F5F1EA",
+  border: "#DDD6C8",
   successBg: "#DCF2E7",
   successInk: "#0B6B49",
   warningBg: "#FDEED2",
@@ -48,7 +48,7 @@ export const escapeHtml = (s: string) =>
 /* ---------- shared building blocks: every email is made from these, so they all look like one family ---------- */
 // Gradients are a bonus: every gradient sits on a solid bgcolor, so mail apps that ignore them still show the brand colour.
 const GRAD = `linear-gradient(135deg,${C.indigo} 0%,${C.violet} 100%)`;
-const HERO = `linear-gradient(135deg,${C.ink} 0%,#003F2C 62%,#00573D 100%)`;
+const HERO = `linear-gradient(135deg,${C.ink} 0%,#0F1113 62%,#1D2124 100%)`;
 
 const initialOf = (name: string) => (name.match(/[\p{L}\p{N}]/u)?.[0] ?? "Q").toUpperCase();
 

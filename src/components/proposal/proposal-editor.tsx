@@ -17,7 +17,7 @@ import { ProposalPreview } from "./proposal-preview";
 type EditorSection = ProposalSection & { hint?: string };
 
 const inputClass =
-  "h-10 w-full rounded-sm border border-border bg-surface px-3 text-sm placeholder:text-ink-3 hover:border-[#cdc6b4]";
+  "h-10 w-full rounded-sm border border-border bg-surface px-3 text-sm placeholder:text-ink-3 hover:border-[#c4bcab]";
 
 const initialSections: EditorSection[] = DEFAULT_SECTIONS.map((s, i) => ({
   id: `section-${i + 1}`,

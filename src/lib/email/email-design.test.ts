@@ -40,8 +40,8 @@ describe("every email shares one premium brand frame", () => {
   });
   it("every gradient sits on a solid brand colour, so apps that ignore gradients still show the brand", () => {
     const html = emailFrame({ title: "t", preheader: "p", brand: "Biz", body: "", footer: "f" });
-    expect(html).toMatch(/bgcolor="#0C1F18"/);
-    expect(html).toMatch(/bgcolor="#00573D"/);
+    expect(html).toMatch(/bgcolor="#17140F"/);
+    expect(html).toMatch(/bgcolor="#1D2124"/);
   });
   it("the header shows the business initial and name for client emails", () => {
     const { html } = documentEmailMessage({ ...doc, businessName: "arista digital" });

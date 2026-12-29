@@ -16,7 +16,7 @@ export interface StatementPdfData {
   outstanding: { number: string; issueLabel: string; dueLabel: string; daysOverdue: number; balance: bigint }[];
 }
 
-const C = { ink: "#0C1F18", ink2: "#475A52", ink3: "#67776F", indigo: "#00573D", border: "#E6E1D4", canvas: "#F8F6F0", danger: "#9B1C1C" };
+const C = { ink: "#17140F", ink2: "#4F4A42", ink3: "#6F695F", indigo: "#1D2124", border: "#DDD6C8", canvas: "#F5F1EA", danger: "#9B1C1C" };
 
 const s = StyleSheet.create({
   page: { fontFamily: "Inter", fontSize: 9, color: C.ink, paddingTop: 44, paddingBottom: 60, paddingHorizontal: 40 },

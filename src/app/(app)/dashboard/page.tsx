@@ -94,22 +94,22 @@ export default async function DashboardPage() {
             }`}
             style={
               s.hero
-                ? { backgroundImage: "radial-gradient(260px 160px at 100% 0%, rgba(31,122,90,.5), transparent 70%)" }
+                ? { backgroundImage: "radial-gradient(260px 160px at 100% 0%, rgba(58,64,70,.5), transparent 70%)" }
                 : undefined
             }
           >
             <div className="flex items-center justify-between gap-2">
-              <div className={`text-xs font-semibold ${s.hero ? "text-[#b3c4bb]" : "text-ink-2"}`}>{s.label}</div>
+              <div className={`text-xs font-semibold ${s.hero ? "text-[#bdb6a8]" : "text-ink-2"}`}>{s.label}</div>
               <span
                 className={`grid size-8 shrink-0 place-items-center rounded-md ${
-                  s.hero ? "bg-white/10 text-[#e2c27d]" : "bg-lavender text-indigo"
+                  s.hero ? "bg-white/10 text-[#e0a77a]" : "bg-lavender text-indigo"
                 }`}
               >
                 <Icon className="size-4" aria-hidden />
               </span>
             </div>
             <div className="num mt-3 truncate font-display text-[26px] font-bold tracking-tight sm:text-[30px]">{s.value}</div>
-            <div className={`mt-1 text-xs ${s.hero ? "text-[#b3c4bb]" : "text-ink-3"}`}>{s.note}</div>
+            <div className={`mt-1 text-xs ${s.hero ? "text-[#bdb6a8]" : "text-ink-3"}`}>{s.note}</div>
           </div>
         ))}
       </section>

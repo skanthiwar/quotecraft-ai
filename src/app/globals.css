@@ -1,28 +1,28 @@
 @import "tailwindcss";
 
 /*
- * QuoteCraft AI design tokens. Brand: deep emerald + champagne gold on a warm ivory canvas.
- * (The token NAMES keep their old words, for example "indigo" is the primary emerald (#00573d) and "lavender" the pale green tint,
+ * QuoteCraft AI design tokens. Brand "editorial": warm charcoal and copper on paper, serif headings, sharp corners, flat surfaces (no gradients).
+ * (The token NAMES keep their old words, for example "indigo" is the primary charcoal (#1d2124) and "lavender" the warm stone tint,
  * so no component needed renaming; only the values changed.)
  * In Tailwind v4, every --color-* below automatically becomes utilities
  * such as bg-indigo, text-ink-2, border-border.
  */
 @theme {
   /* Colour */
-  --color-ink: #0c1f18;
-  --color-ink-2: #475a52;
-  --color-ink-3: #67776f;
-  --color-indigo: #00573d;
-  --color-indigo-hover: #003f2c;
-  --color-steel: #1f7a5a;
-  --color-gold: #b98a2e;
-  --color-gold-soft: #f6eedc;
-  --color-gold-ink: #7d5a14;
-  --color-lavender: #e2efe9;
-  --color-lavender-soft: #f0f6f3;
-  --color-canvas: #f8f6f0;
+  --color-ink: #17140f;
+  --color-ink-2: #4f4a42;
+  --color-ink-3: #6f695f;
+  --color-indigo: #1d2124;
+  --color-indigo-hover: #0f1113;
+  --color-steel: #3a4046;
+  --color-gold: #b4693a;
+  --color-gold-soft: #f6e7da;
+  --color-gold-ink: #7a4220;
+  --color-lavender: #ece6da;
+  --color-lavender-soft: #f4f0e7;
+  --color-canvas: #f5f1ea;
   --color-surface: #ffffff;
-  --color-border: #e6e1d4;
+  --color-border: #ddd6c8;
   --color-success: #0f8f63;
   --color-success-bg: #dcf2e7;
   --color-success-ink: #0b6b49;
@@ -35,16 +35,16 @@
 
   /* Fonts (variables are set in layout.tsx by next/font) */
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-jakarta), system-ui, sans-serif;
+  --font-display: var(--font-newsreader), Georgia, "Times New Roman", serif;
 
   /* Radius and shadow */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --shadow-sm: 0 1px 2px rgb(12 31 24 / 0.05);
-  --shadow-md: 0 4px 16px rgb(12 31 24 / 0.07);
-  --shadow-lg: 0 16px 48px rgb(12 31 24 / 0.12);
-  --shadow-glow: 0 24px 64px rgb(0 87 61 / 0.26);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-sm: 0 1px 0 rgb(23 20 15 / 0.04);
+  --shadow-md: 0 2px 8px rgb(23 20 15 / 0.06);
+  --shadow-lg: 0 12px 32px rgb(23 20 15 / 0.10);
+  --shadow-glow: 0 18px 44px rgb(23 20 15 / 0.14);
 
   /* Entrance animation. Disabled automatically for reduced-motion users (see below). */
   --animate-fade-up: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -80,36 +80,30 @@
   }
 }
 
-/* The emerald gradient: AI actions and the logo tile. */
+/* Flat charcoal: AI actions and the logo tile (the old names are kept so no component changed). */
 @utility bg-ai {
-  background-image: linear-gradient(135deg, #00573d, #1f7a5a);
+  background-color: #1d2124;
 }
 @utility text-ai {
-  background-image: linear-gradient(135deg, #00573d, #1f7a5a);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #1d2124;
 }
-/* The gold accent for a few headline words (large text only). */
+/* The copper accent for a few headline words (large text only). */
 @utility text-gold-grad {
-  background-image: linear-gradient(135deg, #8f6a1c, #c9a04a 55%, #8f6a1c);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #9a5a30;
 }
 
 /* Faint engineering-paper grid, fading out toward the edges. */
 @utility bg-grid {
   background-image:
-    linear-gradient(to right, rgb(0 87 61 / 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(0 87 61 / 0.06) 1px, transparent 1px);
+    linear-gradient(to right, rgb(29 33 36 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(29 33 36 / 0.06) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
 }
 
 /* Frosted-glass surface for the sticky navigation. */
 @utility glass {
-  background: rgb(250 248 243 / 0.78);
+  background: rgb(247 243 236 / 0.78);
   -webkit-backdrop-filter: saturate(180%) blur(14px);
   backdrop-filter: saturate(180%) blur(14px);
 }
@@ -138,7 +132,8 @@ body {
 h1,
 h2 {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
+  font-weight: 600;
 }
 
 :focus-visible {

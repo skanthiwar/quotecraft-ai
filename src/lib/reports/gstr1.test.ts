@@ -291,7 +291,7 @@ describe("GSTR-1 downloads and page", () => {
     const src = fs.readFileSync(path.join(process.cwd(), "src/components/reports/gstr1-view.tsx"), "utf8");
     expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(src).not.toMatch(/\b(?:bg|text|border|ring|fill|stroke)-\[/);
-    expect(src).not.toMatch(/\b(?:bg|text|border)-(?:red|green|blue|amber|yellow|orange|gray|slate|zinc|neutral|stone|emerald|sky|purple|violet|rose|pink)-\d/);
+    expect(src).not.toMatch(/\b(?:bg|text|border)-(?:red|green|blue|amber|yellow|orange|gray|slate|zinc|neutral|stone|charcoal|sky|purple|violet|rose|pink)-\d/);
     for (const token of ["bg-surface", "border-border", "bg-lavender-soft", "bg-indigo", "text-ink", "bg-warning-bg", "bg-danger-bg"]) expect(src).toContain(token);
   });
 });

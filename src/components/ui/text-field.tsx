@@ -1,5 +1,5 @@
 export const inputClass =
-  "h-10 w-full rounded-sm border bg-surface px-3 text-sm placeholder:text-ink-3 hover:border-[#cdc6b4]";
+  "h-10 w-full rounded-sm border bg-surface px-3 text-sm placeholder:text-ink-3 hover:border-[#c4bcab]";
 
 /** A labelled text input with an inline error or hint. Used by the settings and client forms. */
 export function Field({

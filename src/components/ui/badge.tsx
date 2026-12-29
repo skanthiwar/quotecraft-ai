@@ -16,13 +16,13 @@ export type DocumentStatus =
 /** "rejected" is shown to the user as "Declined". */
 
 const styles: Record<DocumentStatus, string> = {
-  draft: "bg-[#eeebe3] text-ink-2",
+  draft: "bg-[#ebe6db] text-ink-2",
   sent: "bg-lavender text-indigo-hover",
   accepted: "bg-success-bg text-success-ink",
   rejected: "bg-danger-bg text-danger-ink",
   expired: "bg-warning-bg text-warning-ink",
   paid: "bg-success-bg text-success-ink",
-  void: "bg-[#eeebe3] text-ink-3",
+  void: "bg-[#ebe6db] text-ink-3",
   overdue: "bg-danger-bg text-danger-ink",
   partial: "bg-warning-bg text-warning-ink",
 };

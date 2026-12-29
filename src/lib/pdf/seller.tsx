@@ -15,7 +15,7 @@ export interface SellerInfo {
 const s = StyleSheet.create({
   logo: { height: 42, width: 150, objectFit: "contain", objectPosition: "0% 50%", marginBottom: 8 },
   name: { fontSize: 18, fontWeight: 700 },
-  detail: { fontSize: 8.5, color: "#475A52", lineHeight: 1.5, marginTop: 1 },
+  detail: { fontSize: 8.5, color: "#4F4A42", lineHeight: 1.5, marginTop: 1 },
 });
 
 /** The left side of the document header: logo, business name and details. */

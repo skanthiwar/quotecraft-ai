@@ -2,9 +2,9 @@
  * Shared facts about the installable app: the brand colours (the same values as in globals.css, repeated here because
  * a manifest and a generated image cannot read CSS variables) and the list of app icons.
  */
-export const PWA_THEME = "#00573d"; // --color-indigo
-export const PWA_BACKGROUND = "#f8f6f0"; // --color-canvas
-export const PWA_GRADIENT = ["#00573d", "#1f7a5a"] as const; // the "bg-ai" gradient used by the logo tile
+export const PWA_THEME = "#1d2124"; // --color-indigo
+export const PWA_BACKGROUND = "#f5f1ea"; // --color-canvas
+export const PWA_GRADIENT = ["#1d2124", "#3a4046"] as const; // the "bg-ai" gradient used by the logo tile
 
 export interface PwaIcon {
   /** The file name served from /pwa-icons/. */

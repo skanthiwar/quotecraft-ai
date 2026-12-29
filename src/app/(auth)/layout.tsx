@@ -13,25 +13,20 @@ const points = [
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-      <aside
-        className="relative hidden flex-col justify-between overflow-hidden bg-ink p-12 text-white lg:flex"
-        style={{
-          backgroundImage:
-            "radial-gradient(600px 400px at 100% 0%, rgba(31,122,90,.5), transparent 60%), radial-gradient(500px 400px at 0% 100%, rgba(185,138,46,.28), transparent 60%)",
-        }}
-      >
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-ink p-12 text-white lg:flex">
         <Link href="/" aria-label="QuoteCraft AI home">
           <Logo light />
         </Link>
 
         <div className="max-w-md">
-          <h2 className="text-4xl font-extrabold leading-tight">
-            Quotes that look as professional as <span className="text-[#e2c27d]">your work</span>.
+          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.18em] text-[#e0a77a]">Quotations · Proposals · Invoices</p>
+          <h2 className="text-[44px] font-semibold leading-[1.08]">
+            Quotes that look as professional as <span className="text-[#e0a77a]">your work</span>.
           </h2>
           <ul className="mt-8 space-y-3.5">
             {points.map((p) => (
-              <li key={p} className="flex items-center gap-3 text-[#cfdcd5]">
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white/10 text-[#e2c27d]">
+              <li key={p} className="flex items-center gap-3 text-[#d8d2c6]">
+                <span className="grid size-6 shrink-0 place-items-center border border-white/20 text-[#e0a77a]">
                   <Check className="size-3.5" aria-hidden />
                 </span>
                 {p}
@@ -40,7 +35,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           </ul>
         </div>
 
-        <p className="text-sm text-[#8fa39a]">Totals and tax are calculated by tested code, never guessed by AI.</p>
+        <p className="text-sm text-[#978f80]">Totals and tax are calculated by tested code, never guessed by AI.</p>
       </aside>
 
       <main className="flex flex-col items-center justify-center bg-canvas px-4 py-10">

@@ -26,7 +26,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
     <div className="flex min-h-screen">
       <RegisterServiceWorker />
       {/* The nav reads the current URL (to highlight the active item), which is request-time data. */}
-      <Suspense fallback={<div className="hidden w-62 flex-none bg-ink md:block" aria-hidden />}>
+      <Suspense fallback={<div className="hidden w-62 flex-none border-r border-border bg-surface md:block" aria-hidden />}>
         <RoleSidebar />
       </Suspense>
       <div className="min-w-0 flex-1">

@@ -8,7 +8,7 @@ const variants: Record<Variant, string> = {
   primary: "bg-indigo text-white shadow-sm hover:bg-indigo-hover",
   secondary: "bg-surface text-ink border-border hover:bg-lavender-soft",
   ghost: "bg-transparent text-ink-2 hover:bg-lavender-soft hover:text-ink",
-  ai: "bg-ai text-white hover:brightness-110",
+  ai: "bg-gold-ink text-white hover:brightness-110",
   dark: "bg-ink text-white hover:bg-ink-2",
   // For use on dark backgrounds.
   light: "bg-white text-ink hover:bg-lavender",

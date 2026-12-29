@@ -29,7 +29,7 @@ export function trialEndingMessage(d: TrialEndingData): { subject: string; text:
     brand: "QuoteCraft",
     eyebrow: "YOUR FREE TRIAL",
     body: [
-      `<h1 style="margin:0 0 16px;font:800 24px/1.3 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;letter-spacing:-0.02em;color:#0C1F18;">Your free trial ends on ${escapeHtml(d.endsOnLabel)}</h1>`,
+      `<h1 style="margin:0 0 16px;font:800 24px/1.3 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;letter-spacing:-0.02em;color:#17140F;">Your free trial ends on ${escapeHtml(d.endsOnLabel)}</h1>`,
       ...paras.map((p) => para(p)),
       ctaButton("See plans", d.url),
       fineLines(["You get this once, because your free trial is about to end. We will not email you about it again."]),

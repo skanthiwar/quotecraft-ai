@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { PWA_THEME } from "@/lib/pwa";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, Newsreader } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -8,10 +8,10 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+// A refined serif for headings; Inter stays for body text, forms and numbers.
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -28,7 +28,7 @@ export const viewport: Viewport = { themeColor: PWA_THEME };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${jakarta.variable} h-full`}>
+    <html lang="en" className={`${inter.variable} ${newsreader.variable} h-full`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
