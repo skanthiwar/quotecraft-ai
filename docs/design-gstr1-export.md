@@ -58,3 +58,7 @@ Tested against sample data and the existing money engine. Never tested against t
 ## Update after building
 - Owner approved the proposals: no portal JSON in version 1, gaps listed for the accountant, goods lines without a unit flagged.
 - The large-invoice limit (Table 5) was confirmed from the GST portal's user guide and Tally's help as Rs 1,00,000 for periods from August 2024 (Rs 2,50,000 before). It is the named constant `B2CL_LIMIT_MINOR`; still confirm with an accountant.
+
+## Follow-up (2026-12): the portal JSON file is still NOT built
+The question came up again. Recommendation: do not build it from descriptions. The two reasons above have not changed: no official published schema that this project can test against, and a wrong file would look right to an accountant and could be uploaded. The CSV tables stay.
+What would change this: a real JSON file exported from the GST Offline Tool or portal for the same period (from the owner's accountant, GST numbers may be blanked), plus the tool version. With a real sample I could build the writer to match it field by field, add a test that compares the structure with the sample, and still label it "check on the portal before filing". Until then: no.
