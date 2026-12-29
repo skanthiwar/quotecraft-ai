@@ -48,7 +48,7 @@ function TextArea({
         placeholder={placeholder}
         maxLength={maxLength}
         aria-invalid={error ? true : undefined}
-        className={`min-h-24 w-full rounded-sm border bg-surface px-3 py-2.5 text-sm font-normal placeholder:text-ink-3 hover:border-[#c9cee0] ${error ? "border-danger" : "border-border"}`}
+        className={`min-h-24 w-full rounded-sm border bg-surface px-3 py-2.5 text-sm font-normal placeholder:text-ink-3 hover:border-[#cdc6b4] ${error ? "border-danger" : "border-border"}`}
       />
       {error ? <span className="font-medium text-danger">{error}</span> : hint ? <span className="font-normal text-ink-3">{hint}</span> : null}
     </label>

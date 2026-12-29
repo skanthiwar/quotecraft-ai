@@ -73,8 +73,8 @@ export default function Home() {
       <section className="relative isolate overflow-hidden bg-canvas">
         {/* Soft moving colour fields + paper grid */}
         <div aria-hidden className="absolute inset-0 -z-10">
-          <div className="absolute -right-24 -top-24 size-[520px] rounded-full bg-[#818cf8]/35 blur-3xl motion-safe:animate-drift" />
-          <div className="absolute -left-32 top-40 size-[460px] rounded-full bg-[#c4b5fd]/35 blur-3xl motion-safe:animate-drift [animation-delay:-8s]" />
+          <div className="absolute -right-24 -top-24 size-[520px] rounded-full bg-[#c9a04a]/25 blur-3xl motion-safe:animate-drift" />
+          <div className="absolute -left-32 top-40 size-[460px] rounded-full bg-[#3f9a7a]/25 blur-3xl motion-safe:animate-drift [animation-delay:-8s]" />
           <div className="absolute inset-0 bg-grid" />
           <div className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-b from-transparent to-white" />
         </div>
@@ -90,7 +90,7 @@ export default function Home() {
             <h1 className="mt-7 text-[46px] font-extrabold leading-[1.02] sm:text-[68px]">
               Client brief in.
               <br />
-              <span className="text-ai">GST-ready quote</span> out.
+              <span className="text-gold-grad">GST-ready quote</span> out.
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-ink-2">
               Create professional proposals and quotations with exact totals, correct GST and a polished, branded PDF,
@@ -205,7 +205,7 @@ export default function Home() {
             {/* AI */}
             <div
               className="reveal relative overflow-hidden rounded-xl p-7 text-white shadow-lg sm:col-span-2 lg:col-span-2"
-              style={{ background: "linear-gradient(150deg, #4F46E5 0%, #6D3FEA 60%, #7C3AED 100%)" }}
+              style={{ background: "linear-gradient(150deg, #003f2c 0%, #00573d 55%, #1f7a5a 100%)" }}
             >
               <div aria-hidden className="absolute -right-10 -top-10 size-44 rounded-full bg-white/15 blur-2xl" />
               <span className="relative rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-semibold">Free during beta</span>
@@ -292,12 +292,12 @@ export default function Home() {
 
       {/* Exact numbers */}
       <section id="exact" className="relative isolate scroll-mt-20 overflow-hidden bg-ink py-24 text-white">
-        <div aria-hidden className="absolute inset-0 -z-10" style={{ backgroundImage: "radial-gradient(700px 380px at 90% 0%, rgba(79,70,229,.45), transparent 60%), radial-gradient(500px 360px at 0% 100%, rgba(124,58,237,.3), transparent 60%)" }} />
+        <div aria-hidden className="absolute inset-0 -z-10" style={{ backgroundImage: "radial-gradient(700px 380px at 90% 0%, rgba(31,122,90,.45), transparent 60%), radial-gradient(500px 360px at 0% 100%, rgba(185,138,46,.22), transparent 60%)" }} />
         <div className="mx-auto grid max-w-280 items-center gap-12 px-6 lg:grid-cols-2">
           <div className="reveal">
-            <p className="text-sm font-semibold uppercase tracking-widest text-[#a5b4fc]">Exact numbers</p>
+            <p className="text-sm font-semibold uppercase tracking-widest text-[#e2c27d]">Exact numbers</p>
             <h2 className="mt-3 text-4xl font-bold leading-tight">AI writes the words. A tested engine does the maths.</h2>
-            <p className="mt-5 max-w-lg text-lg leading-relaxed text-[#aeb5cc]">
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-[#b3c4bb]">
               A wrong total or tax figure costs you credibility and money. In QuoteCraft AI, prices, discounts and GST are
               calculated by code that is automatically tested, and checked again on our server every time. AI is only
               ever asked to help with wording.
@@ -312,7 +312,7 @@ export default function Home() {
             ].map(([v, l]) => (
               <div key={l} className="rounded-lg border border-white/10 bg-white/5 p-5 backdrop-blur transition-colors hover:border-white/25">
                 <dt className="num font-display text-xl font-bold">{v}</dt>
-                <dd className="mt-1.5 text-sm text-[#aeb5cc]">{l}</dd>
+                <dd className="mt-1.5 text-sm text-[#b3c4bb]">{l}</dd>
               </div>
             ))}
           </dl>
@@ -342,10 +342,10 @@ export default function Home() {
       <section className="mx-auto max-w-280 px-6 py-24">
         <div
           className="reveal relative isolate overflow-hidden rounded-[28px] px-8 py-16 text-center text-white sm:px-16"
-          style={{ background: "linear-gradient(135deg, #4F46E5 0%, #6D3FEA 55%, #7C3AED 100%)" }}
+          style={{ background: "linear-gradient(135deg, #003f2c 0%, #00573d 55%, #1f7a5a 100%)" }}
         >
           <div aria-hidden className="absolute -left-20 -top-20 -z-10 size-72 rounded-full bg-white/15 blur-3xl motion-safe:animate-drift" />
-          <div aria-hidden className="absolute -bottom-24 -right-16 -z-10 size-80 rounded-full bg-[#c4b5fd]/30 blur-3xl motion-safe:animate-drift [animation-delay:-9s]" />
+          <div aria-hidden className="absolute -bottom-24 -right-16 -z-10 size-80 rounded-full bg-[#c9a04a]/30 blur-3xl motion-safe:animate-drift [animation-delay:-9s]" />
           <h2 className="mx-auto max-w-2xl text-4xl font-extrabold leading-tight sm:text-5xl">
             Spend your time on the work, not the paperwork
           </h2>

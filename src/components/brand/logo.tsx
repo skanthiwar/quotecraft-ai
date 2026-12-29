@@ -6,7 +6,7 @@ export function Logo({ light = false }: { light?: boolean }) {
       }`}
     >
       <span
-        className="grid size-7 place-items-center rounded-sm bg-ai text-[15px] text-white"
+        className="grid size-7 place-items-center rounded-sm bg-ai text-[15px] text-[#e2c27d] ring-1 ring-gold/40"
         aria-hidden
       >
         Q

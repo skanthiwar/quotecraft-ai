@@ -69,7 +69,7 @@ export function AiPanel({
   }
 
   return (
-    <section className="mb-6 rounded-lg border border-[#d9ddf5] bg-gradient-to-br from-[#EEF1FF] to-[#F5F0FF] p-4 shadow-sm sm:p-5">
+    <section className="mb-6 rounded-lg border border-[#e0d8c4] bg-gradient-to-br from-[#F0F6F3] to-[#F8F1E1] p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center gap-3">
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-indigo text-white">
           <Sparkles className="size-4" aria-hidden />

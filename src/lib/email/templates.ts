@@ -17,21 +17,22 @@ export interface EmailMessage {
 
 /** Brand palette, the same tokens as the app (see globals.css). Every email uses these. */
 export const C = {
-  ink: "#0B1020",
-  ink2: "#475069",
-  ink3: "#7A8299",
-  indigo: "#4F46E5",
-  indigoDeep: "#4338CA",
-  violet: "#7C3AED",
-  lavender: "#EEF1FF",
-  lavenderEdge: "#E0E7FF",
-  canvas: "#F7F8FC",
-  border: "#E3E6F0",
-  successBg: "#D1FAE5",
-  successInk: "#047857",
-  warningBg: "#FEF3C7",
-  warningInk: "#92400E",
-  dangerInk: "#B42318",
+  ink: "#0C1F18",
+  ink2: "#475A52",
+  ink3: "#67776F",
+  indigo: "#00573D",
+  indigoDeep: "#003F2C",
+  violet: "#1F7A5A", // the lighter steel blue of the gradient
+  goldLight: "#E2C27D",
+  lavender: "#F0F6F3",
+  lavenderEdge: "#E2EFE9",
+  canvas: "#F8F6F0",
+  border: "#E6E1D4",
+  successBg: "#DCF2E7",
+  successInk: "#0B6B49",
+  warningBg: "#FDEED2",
+  warningInk: "#8A4B08",
+  dangerInk: "#9B1C1C",
 };
 
 export const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -47,7 +48,7 @@ export const escapeHtml = (s: string) =>
 /* ---------- shared building blocks: every email is made from these, so they all look like one family ---------- */
 // Gradients are a bonus: every gradient sits on a solid bgcolor, so mail apps that ignore them still show the brand colour.
 const GRAD = `linear-gradient(135deg,${C.indigo} 0%,${C.violet} 100%)`;
-const HERO = `linear-gradient(135deg,${C.ink} 0%,#1E1B4B 62%,#312E81 100%)`;
+const HERO = `linear-gradient(135deg,${C.ink} 0%,#003F2C 62%,#00573D 100%)`;
 
 const initialOf = (name: string) => (name.match(/[\p{L}\p{N}]/u)?.[0] ?? "Q").toUpperCase();
 
@@ -88,7 +89,7 @@ export function emailFrame(i: FrameInput): string {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
         <td width="40" height="40" align="center" valign="middle" bgcolor="${C.indigo}" style="width:40px;height:40px;border-radius:11px;background-color:${C.indigo};background-image:${GRAD};font:800 19px/40px ${FONT};color:#FFFFFF;">${escapeHtml(initialOf(i.brand))}</td>
         <td valign="middle" style="padding-left:12px;font:800 18px/1.25 ${FONT};letter-spacing:-0.01em;color:#FFFFFF;">${brand}</td>
-        ${i.eyebrow ? `<td align="right" valign="middle" class="qc-hide" style="padding-left:12px;font:700 11px/1.3 ${FONT};letter-spacing:0.12em;color:#C7D2FE;">${escapeHtml(i.eyebrow)}</td>` : ""}
+        ${i.eyebrow ? `<td align="right" valign="middle" class="qc-hide" style="padding-left:12px;font:700 11px/1.3 ${FONT};letter-spacing:0.12em;color:${C.goldLight};">${escapeHtml(i.eyebrow)}</td>` : ""}
       </tr></table>
     </td></tr>
     <tr><td height="4" bgcolor="${C.indigo}" style="height:4px;line-height:4px;font-size:0;background-color:${C.indigo};background-image:${GRAD};">&nbsp;</td></tr>
@@ -130,7 +131,7 @@ const TONE: Record<Tone, { bg: string; ink: string }> = {
   neutral: { bg: C.lavenderEdge, ink: C.indigoDeep },
   good: { bg: C.successBg, ink: C.successInk },
   warn: { bg: C.warningBg, ink: C.warningInk },
-  danger: { bg: "#FEE2E2", ink: C.dangerInk },
+  danger: { bg: "#FBE4E4", ink: C.dangerInk },
 };
 
 /**

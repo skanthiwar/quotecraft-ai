@@ -1,32 +1,37 @@
 @import "tailwindcss";
 
 /*
- * QuoteCraft AI design tokens (source of truth: design/mockups/styles.css).
+ * QuoteCraft AI design tokens. Brand: deep emerald + champagne gold on a warm ivory canvas.
+ * (The token NAMES keep their old words, for example "indigo" is the primary emerald (#00573d) and "lavender" the pale green tint,
+ * so no component needed renaming; only the values changed.)
  * In Tailwind v4, every --color-* below automatically becomes utilities
  * such as bg-indigo, text-ink-2, border-border.
  */
 @theme {
   /* Colour */
-  --color-ink: #0b1020;
-  --color-ink-2: #475069;
-  --color-ink-3: #7a8299;
-  --color-indigo: #4f46e5;
-  --color-indigo-hover: #4338ca;
-  --color-violet: #7c3aed;
-  --color-lavender: #e0e7ff;
-  --color-lavender-soft: #eef1ff;
-  --color-canvas: #f7f8fc;
+  --color-ink: #0c1f18;
+  --color-ink-2: #475a52;
+  --color-ink-3: #67776f;
+  --color-indigo: #00573d;
+  --color-indigo-hover: #003f2c;
+  --color-steel: #1f7a5a;
+  --color-gold: #b98a2e;
+  --color-gold-soft: #f6eedc;
+  --color-gold-ink: #7d5a14;
+  --color-lavender: #e2efe9;
+  --color-lavender-soft: #f0f6f3;
+  --color-canvas: #f8f6f0;
   --color-surface: #ffffff;
-  --color-border: #e3e6f0;
-  --color-success: #10b981;
-  --color-success-bg: #d1fae5;
-  --color-success-ink: #047857;
-  --color-warning: #f59e0b;
-  --color-warning-bg: #fef3c7;
-  --color-warning-ink: #92400e;
-  --color-danger: #dc2626;
-  --color-danger-bg: #fee2e2;
-  --color-danger-ink: #991b1b;
+  --color-border: #e6e1d4;
+  --color-success: #0f8f63;
+  --color-success-bg: #dcf2e7;
+  --color-success-ink: #0b6b49;
+  --color-warning: #d97706;
+  --color-warning-bg: #fdeed2;
+  --color-warning-ink: #8a4b08;
+  --color-danger: #c62828;
+  --color-danger-bg: #fbe4e4;
+  --color-danger-ink: #9b1c1c;
 
   /* Fonts (variables are set in layout.tsx by next/font) */
   --font-sans: var(--font-inter), system-ui, sans-serif;
@@ -36,10 +41,10 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --shadow-sm: 0 1px 2px rgb(11 16 32 / 0.05);
-  --shadow-md: 0 4px 16px rgb(11 16 32 / 0.07);
-  --shadow-lg: 0 16px 48px rgb(11 16 32 / 0.12);
-  --shadow-glow: 0 24px 64px rgb(79 70 229 / 0.25);
+  --shadow-sm: 0 1px 2px rgb(12 31 24 / 0.05);
+  --shadow-md: 0 4px 16px rgb(12 31 24 / 0.07);
+  --shadow-lg: 0 16px 48px rgb(12 31 24 / 0.12);
+  --shadow-glow: 0 24px 64px rgb(0 87 61 / 0.26);
 
   /* Entrance animation. Disabled automatically for reduced-motion users (see below). */
   --animate-fade-up: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -75,12 +80,19 @@
   }
 }
 
-/* The AI gradient is reserved for AI actions only. */
+/* The emerald gradient: AI actions and the logo tile. */
 @utility bg-ai {
-  background-image: linear-gradient(135deg, #4f46e5, #7c3aed);
+  background-image: linear-gradient(135deg, #00573d, #1f7a5a);
 }
 @utility text-ai {
-  background-image: linear-gradient(135deg, #4f46e5, #7c3aed);
+  background-image: linear-gradient(135deg, #00573d, #1f7a5a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* The gold accent for a few headline words (large text only). */
+@utility text-gold-grad {
+  background-image: linear-gradient(135deg, #8f6a1c, #c9a04a 55%, #8f6a1c);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -89,15 +101,15 @@
 /* Faint engineering-paper grid, fading out toward the edges. */
 @utility bg-grid {
   background-image:
-    linear-gradient(to right, rgb(79 70 229 / 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(79 70 229 / 0.07) 1px, transparent 1px);
+    linear-gradient(to right, rgb(0 87 61 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(0 87 61 / 0.06) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
 }
 
 /* Frosted-glass surface for the sticky navigation. */
 @utility glass {
-  background: rgb(255 255 255 / 0.72);
+  background: rgb(250 248 243 / 0.78);
   -webkit-backdrop-filter: saturate(180%) blur(14px);
   backdrop-filter: saturate(180%) blur(14px);
 }
@@ -130,7 +142,7 @@ h2 {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-indigo);
+  outline: 2px solid var(--color-gold);
   outline-offset: 2px;
 }
 

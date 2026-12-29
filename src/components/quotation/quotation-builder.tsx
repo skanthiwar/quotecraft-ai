@@ -15,7 +15,7 @@ import { computeQuoteForm, inrValue, type LineForm, type QuoteForm } from "@/lib
 import { UNITS } from "@/lib/quotation/units";
 
 const inputClass =
-  "h-10 w-full rounded-sm border bg-surface px-3 text-sm placeholder:text-ink-3 hover:border-[#c9cee0]";
+  "h-10 w-full rounded-sm border bg-surface px-3 text-sm placeholder:text-ink-3 hover:border-[#cdc6b4]";
 
 function newLine(): LineForm {
   return { id: crypto.randomUUID(), description: "", quantity: "1", unitPrice: "" };

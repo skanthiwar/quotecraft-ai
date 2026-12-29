@@ -45,12 +45,12 @@ export interface QuotationPdfData {
 }
 
 const C = {
-  ink: "#0B1020",
-  ink2: "#475069",
-  ink3: "#7A8299",
-  indigo: "#4F46E5",
-  border: "#E3E6F0",
-  canvas: "#F7F8FC",
+  ink: "#0C1F18",
+  ink2: "#475A52",
+  ink3: "#67776F",
+  indigo: "#00573D",
+  border: "#E6E1D4",
+  canvas: "#F8F6F0",
 };
 
 const s = StyleSheet.create({

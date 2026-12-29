@@ -31,7 +31,7 @@ describe("the invitation email, part by part", () => {
   it("brand colours only, no images/scripts, mobile css, light-only", () => {
     expect(m.html).not.toMatch(/<script|<img|<link|javascript:|\son\w+="/i);
     const hex = new Set([...m.html.matchAll(/#[0-9A-Fa-f]{6}\b/g)].map((x) => x[0].toUpperCase()));
-    const allowed = new Set([...Object.values(C).map((c) => c.toUpperCase()), "#FFFFFF", "#C7D2FE", "#1E1B4B", "#312E81", "#FEE2E2"]);
+    const allowed = new Set([...Object.values(C).map((c) => c.toUpperCase()), "#FFFFFF", "#FBE4E4"]);
     expect([...hex].filter((h) => !allowed.has(h))).toEqual([]);
     expect(m.html).toContain('width="600"'); expect(m.html).toContain("max-width:480px");
     expect(m.html).toContain('<meta name="color-scheme" content="light">');

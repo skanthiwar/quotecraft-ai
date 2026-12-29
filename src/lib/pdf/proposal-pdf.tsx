@@ -12,7 +12,7 @@ export interface ProposalPdfData {
   sections: ProposalSection[]; // already filtered to printable sections
 }
 
-const C = { ink: "#0B1020", ink2: "#475069", ink3: "#7A8299", indigo: "#4F46E5", border: "#E3E6F0" };
+const C = { ink: "#0C1F18", ink2: "#475A52", ink3: "#67776F", indigo: "#00573D", border: "#E6E1D4" };
 
 const s = StyleSheet.create({
   page: { fontFamily: "Inter", fontSize: 10, color: C.ink, paddingTop: 48, paddingBottom: 64, paddingHorizontal: 48 },

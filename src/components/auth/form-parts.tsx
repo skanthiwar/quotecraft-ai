@@ -16,7 +16,7 @@ export function TextField({ label, ...props }: { label: string } & InputHTMLAttr
       {label}
       <input
         {...props}
-        className="h-10 w-full rounded-sm border border-border bg-surface px-3 text-sm font-normal text-ink placeholder:text-ink-3 hover:border-[#c9cee0]"
+        className="h-10 w-full rounded-sm border border-border bg-surface px-3 text-sm font-normal text-ink placeholder:text-ink-3 hover:border-[#cdc6b4]"
       />
     </label>
   );
