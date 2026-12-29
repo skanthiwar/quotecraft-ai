@@ -20,7 +20,15 @@ export const metadata: Metadata = {
     "Turn client briefs into professional, GST-ready proposals and quotations.",
   // iPhone home-screen app: full screen, with a name under the icon and the generated touch icon.
   appleWebApp: { capable: true, title: "QuoteCraft", statusBarStyle: "default" },
-  icons: { apple: [{ url: "/pwa-icons/apple-180.png", sizes: "180x180", type: "image/png" }] },
+  // Set explicitly: listing only the Apple icon made Next drop the file-based icon, so the page had no favicon link at all.
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/pwa-icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: [{ url: "/favicon.ico" }],
+    apple: [{ url: "/pwa-icons/apple-180.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 // The phone's address bar and status bar take the brand colour.
