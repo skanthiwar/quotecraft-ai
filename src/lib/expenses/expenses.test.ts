@@ -383,7 +383,7 @@ describe("expenses (real migrations, in-memory Postgres)", () => {
       expect(edit).toContain("Delete expense");
     });
     it("the list shows rows, totals and the cap note, and a plain empty state", () => {
-      const row = { id: "r1", spentOn: "2026-05-10", amountMinor: 118000n, gstMinor: 18000n, category: "software" as const, vendor: "Acme", vendorGstin: null, billNumber: "B-9", method: "upi" as const, note: "", clientId: null, clientName: "Northwind" };
+      const row = { id: "r1", spentOn: "2026-05-10", amountMinor: 118000n, gstMinor: 18000n, category: "software" as const, vendor: "Acme", vendorGstin: null, billNumber: "B-9", method: "upi" as const, note: "", clientId: null, clientName: "Northwind", hasBill: false, recurringId: null, originalCurrency: null, originalMinor: null };
       const filter = { from: "2026-05-01", to: "2026-05-31", category: null, clientId: null };
       const html = renderToStaticMarkup(createElement(ExpenseListView, { rows: [row], totals: { count: 600, amount: 118000n, gst: 18000n }, filter, clients: [], today: "2026-05-15" }));
       expect(html).toContain("₹1,180.00");

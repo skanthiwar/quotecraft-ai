@@ -49,6 +49,12 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
   const gatewayPaymentRows = await db.select().from(schema.gatewayPayments).where(eq(schema.gatewayPayments.workspaceId, workspaceId)).orderBy(asc(schema.gatewayPayments.createdAt));
   const einvoiceRows = await db.select().from(schema.einvoiceRecords).where(eq(schema.einvoiceRecords.workspaceId, workspaceId)).orderBy(asc(schema.einvoiceRecords.createdAt));
   const expenseRows = await db.select().from(schema.expenses).where(eq(schema.expenses.workspaceId, workspaceId)).orderBy(asc(schema.expenses.spentOn));
+  const billRows = await db
+    .select({ expenseId: schema.expenseBills.expenseId, fileName: schema.expenseBills.fileName, mime: schema.expenseBills.mime, sizeBytes: schema.expenseBills.sizeBytes, uploadedAt: schema.expenseBills.uploadedAt })
+    .from(schema.expenseBills)
+    .where(eq(schema.expenseBills.workspaceId, workspaceId))
+    .orderBy(asc(schema.expenseBills.uploadedAt));
+  const recurringExpenseRows = await db.select().from(schema.recurringExpenses).where(eq(schema.recurringExpenses.workspaceId, workspaceId)).orderBy(asc(schema.recurringExpenses.createdAt));
   const memberRows = await db
     .select({ name: schema.user.name, email: schema.user.email, role: schema.workspaceMembers.role, joinedAt: schema.workspaceMembers.createdAt })
     .from(schema.workspaceMembers)
@@ -88,7 +94,10 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     // The Razorpay keys and webhook secret are never part of an export.
     onlinePayments: gatewayRow ? { provider: "razorpay", mode: gatewayRow.mode, enabled: gatewayRow.enabled, keyId: gatewayRow.keyId } : null,
     gatewayPayments: gatewayPaymentRows.map(({ workspaceId: _g, shortUrl: _u, ...x }) => (void _g, void _u, { ...x, amountMinor: x.amountMinor.toString() })),
-    expenses: expenseRows.map(({ workspaceId: _x, createdByUserId: _u, amountMinor, gstMinor, ...x }) => (void _x, void _u, { ...x, amountMinor: amountMinor.toString(), gstMinor: gstMinor.toString() })),
+    expenses: expenseRows.map(({ workspaceId: _x, createdByUserId: _u, amountMinor, gstMinor, originalMinor, ...x }) => (void _x, void _u, { ...x, amountMinor: amountMinor.toString(), gstMinor: gstMinor.toString(), originalMinor: originalMinor === null ? null : originalMinor.toString() })),
+    // Bills are listed (name, type, size) but their bytes are not in this file: download them from each expense.
+    expenseBills: billRows,
+    recurringExpenses: recurringExpenseRows.map(({ workspaceId: _x, createdByUserId: _u, amountMinor, gstMinor, ...x }) => (void _x, void _u, { ...x, amountMinor: amountMinor.toString(), gstMinor: gstMinor.toString() })),
     einvoiceRecords: einvoiceRows.map(({ workspaceId: _w, enteredBy: _e, ...x }) => (void _w, void _e, x)),
     team: memberRows,
     reminderSchedules: reminderRows.map(({ workspaceId: _s, ...x }) => (void _s, x)),

@@ -22,6 +22,8 @@ export const RULES = {
   write: { limit: 60, windowSec: 60 },
   /** Logo uploads. */
   upload: { limit: 10, windowSec: 60 },
+  /** Bill photos and PDFs attached to expenses (an hour, because someone catching up adds many at once). */
+  bills: { limit: 30, windowSec: 3600 },
   /** AI drafting: each call costs real money. The monthly allowance (lib/ai/limits.ts) is the main cap. */
   ai: { limit: 10, windowSec: 60 },
   /** Downloading a full copy of your data: heavy, and needed only rarely. */

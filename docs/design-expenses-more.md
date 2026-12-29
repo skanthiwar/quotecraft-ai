@@ -1,4 +1,6 @@
-# Design note: recurring expenses, bill photos and foreign-currency bills (proposal, nothing built yet)
+# Design note: recurring expenses, bill photos and foreign-currency bills (approved and built, migration 0036)
+
+Approved with the recommended answers: a "due to add" list (no daily job), bills stored in the database (1 MB each, 100 MB per workspace), and the "billed as" reference on an expense. What was built and what is still to verify is in docs/decision-log.md.
 
 Follow-up to the expenses feature (`docs/design-expenses.md`, migration 0033). Three small additions, one migration (0036, additive).
 

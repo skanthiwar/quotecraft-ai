@@ -3,6 +3,7 @@ import { paymentMethods } from "@/db/schema/payments";
 import { isValidGstin } from "@/lib/business/gstin";
 import { addDays, isValidIsoDate, todayIst } from "@/lib/dates";
 import { MoneyError, parseMoney } from "@/lib/money";
+import { CURRENCY_CODES, isCurrencyCode } from "@/lib/money/currencies";
 import type { ExpenseCategory } from "@/db/schema/expenses";
 import type { PaymentMethod } from "@/db/schema/payments";
 
@@ -18,6 +19,9 @@ export interface ExpenseInput {
   method: unknown;
   note: unknown;
   clientId: unknown;
+  /** Optional: what the bill said when it was in another currency. Both or neither. */
+  originalCurrency?: unknown;
+  originalAmount?: unknown;
 }
 
 /** The checked expense, amounts already in paise. */
@@ -32,6 +36,9 @@ export interface ExpenseData {
   method: PaymentMethod;
   note: string;
   clientId: string | null;
+  /** The bill's own currency and amount (reference only, never added to a total). Both null, or both set. */
+  originalCurrency: string | null;
+  originalMinor: bigint | null;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -96,6 +103,31 @@ export function parseExpense(raw: unknown): { ok: true; data: ExpenseData } | { 
   const clientId = text(b.clientId);
   if (clientId && !UUID.test(clientId)) fields.clientId = "Choose a client from the list.";
 
+  // The bill's own currency is a reference note: the rupee amount above is what left the bank and is the only number that counts.
+  let originalCurrency: string | null = null;
+  let originalMinor: bigint | null = null;
+  const oc = text(b.originalCurrency).toUpperCase();
+  const oa = text(b.originalAmount);
+  if (oc || oa) {
+    if (!oc) fields.originalCurrency = "Choose the currency of the bill.";
+    else if (oc === "INR") fields.originalCurrency = "The amount above is already in rupees. Leave this empty.";
+    else if (!isCurrencyCode(oc)) fields.originalCurrency = `Choose one of: ${CURRENCY_CODES.filter((c) => c !== "INR").join(", ")}.`;
+    if (!oa) fields.originalAmount = "Enter the amount on the bill, or clear the currency.";
+    else if (!fields.originalCurrency) {
+      try {
+        const m = parseMoney(oa, oc);
+        if (m <= 0n) fields.originalAmount = "Enter an amount greater than zero.";
+        else {
+          originalCurrency = oc;
+          originalMinor = m;
+        }
+      } catch (err) {
+        if (!(err instanceof MoneyError)) throw err;
+        fields.originalAmount = "Use numbers only, with no commas or symbols. For example 24 or 24.50.";
+      }
+    }
+  }
+
   if (Object.keys(fields).length) return { ok: false, fields };
   return {
     ok: true,
@@ -110,6 +142,23 @@ export function parseExpense(raw: unknown): { ok: true; data: ExpenseData } | { 
       method: method as PaymentMethod,
       note,
       clientId: clientId || null,
+      originalCurrency,
+      originalMinor,
     },
   };
+}
+
+/** The fixed date an expense TEMPLATE is checked with (a repeat schedule has no date of its own yet). */
+const TEMPLATE_DATE = "2000-01-02";
+
+/** What a repeat schedule saves: the same fields as an expense, without a date and without the bill's own currency. */
+export type ExpenseTemplate = Omit<ExpenseData, "spentOn" | "billNumber" | "originalCurrency" | "originalMinor">;
+
+export function parseExpenseTemplate(raw: unknown): { ok: true; data: ExpenseTemplate } | { ok: false; fields: Record<string, string> } {
+  const b = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const r = parseExpense({ ...b, spentOn: TEMPLATE_DATE, billNumber: "", originalCurrency: "", originalAmount: "" });
+  if (!r.ok) return r;
+  const { spentOn: _d, billNumber: _b, originalCurrency: _c, originalMinor: _m, ...data } = r.data;
+  void _d; void _b; void _c; void _m;
+  return { ok: true, data };
 }

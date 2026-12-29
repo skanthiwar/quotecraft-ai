@@ -14,6 +14,10 @@ export const EXPENSE_LIST_CAP = 500;
 export interface ExpenseRow extends ExpenseData {
   id: string;
   clientName: string | null;
+  /** True when a bill (photo or PDF) is kept with this expense. */
+  hasBill: boolean;
+  /** Set when this expense was added from a repeat schedule. */
+  recurringId: string | null;
 }
 
 export interface ExpenseFilter {
@@ -38,6 +42,10 @@ const columns = {
   note: e.note,
   clientId: e.clientId,
   clientName: c.name,
+  originalCurrency: e.originalCurrency,
+  originalMinor: e.originalMinor,
+  recurringId: e.recurringId,
+  hasBill: sql<boolean>`exists (select 1 from expense_bills where expense_bills.expense_id = ${e.id})`,
 };
 
 const filterWhere = (workspaceId: string, f: ExpenseFilter) =>

@@ -253,6 +253,13 @@
       "when": 1798537054207,
       "tag": "0035_watery_living_tribunal",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798538797983,
+      "tag": "0036_cuddly_vision",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Download } from "lucide-react";
+import { Download, Paperclip, Repeat } from "lucide-react";
+import type { ReactNode } from "react";
 import { PageHeader } from "@/components/app/page-header";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/text-field";
@@ -7,11 +8,28 @@ import { expenseCategories } from "@/db/schema/expenses";
 import { addDays, formatIsoDate } from "@/lib/dates";
 import { categoryLabels } from "@/lib/expenses/categories";
 import { EXPENSE_LIST_CAP, type ExpenseFilter, type ExpenseRow, type ExpenseTotals } from "@/lib/expenses/repo";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, toPlainDecimal } from "@/lib/money";
 import { paymentMethodLabels } from "@/lib/payments/schemas";
 import { financialYearRange, monthRange } from "@/lib/reports/gst-register";
 
 const inr = (v: bigint) => formatMoney(v, "INR");
+
+/** "Billed as USD 24.00": what the bill said in its own currency. A reference only; the rupee amount is what counts. */
+const billedAs = (r: ExpenseRow) => (r.originalCurrency && r.originalMinor !== null ? `Billed as ${r.originalCurrency} ${toPlainDecimal(r.originalMinor, r.originalCurrency)}` : "");
+
+/** Small marks: a paper clip when a bill is kept, and "Repeating" when it was added from a repeat schedule. */
+function Marks({ r }: { r: ExpenseRow }) {
+  return (
+    <>
+      {r.hasBill && <Paperclip aria-label="Has a bill" role="img" className="ml-1.5 inline size-3.5 align-text-bottom text-ink-3" />}
+      {r.recurringId && (
+        <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-lavender-soft px-1.5 py-0.5 align-text-bottom text-[10px] font-semibold text-ink-2">
+          <Repeat aria-hidden className="size-2.5" /> Repeating
+        </span>
+      )}
+    </>
+  );
+}
 
 export function ExpenseListView({
   rows,
@@ -20,6 +38,7 @@ export function ExpenseListView({
   clients,
   today,
   canWrite = true,
+  dueCard = null,
 }: {
   rows: ExpenseRow[];
   totals: ExpenseTotals;
@@ -27,6 +46,8 @@ export function ExpenseListView({
   clients: { id: string; name: string }[];
   today: string;
   canWrite?: boolean;
+  /** The "repeating expenses are due" card, built by the page. */
+  dueCard?: ReactNode;
 }) {
   const { from, to, category, clientId } = filter;
   const thisMonth = monthRange(today);
@@ -48,6 +69,7 @@ export function ExpenseListView({
         actions={
           <>
             <ButtonLink href="/reports/profit" variant="secondary">Money in and out</ButtonLink>
+            <ButtonLink href="/expenses/recurring" variant="secondary">Repeating</ButtonLink>
             <a href={csvHref} download className={buttonClasses("secondary")}>
               <Download aria-hidden className="size-4" /> Download CSV
             </a>
@@ -55,6 +77,8 @@ export function ExpenseListView({
           </>
         }
       />
+
+      {dueCard}
 
       <section aria-label="Choose a period" className="mb-6 rounded-lg border border-border bg-surface p-4 shadow-sm">
         <div className="mb-3 flex flex-wrap gap-2">
@@ -127,13 +151,13 @@ export function ExpenseListView({
                 <Link href={`/expenses/${r.id}`} className="block rounded-lg border border-border bg-surface p-4 shadow-sm hover:border-indigo/40">
                   <div className="flex items-start justify-between gap-3">
                     <span className="min-w-0">
-                      <span className="block truncate font-semibold">{r.vendor || categoryLabels[r.category]}</span>
+                      <span className="block truncate font-semibold">{r.vendor || categoryLabels[r.category]} <Marks r={r} /></span>
                       <span className="block text-xs text-ink-3">{formatIsoDate(r.spentOn)} · {categoryLabels[r.category]}</span>
                     </span>
                     <span className="shrink-0 font-bold tabular-nums">{inr(r.amountMinor)}</span>
                   </div>
-                  {(r.clientName || r.billNumber) && (
-                    <p className="mt-2 break-words text-xs text-ink-2">{[r.clientName, r.billNumber && `Bill ${r.billNumber}`].filter(Boolean).join(" · ")}</p>
+                  {(r.clientName || r.billNumber || r.originalCurrency) && (
+                    <p className="mt-2 break-words text-xs text-ink-2">{[r.clientName, r.billNumber && `Bill ${r.billNumber}`, billedAs(r)].filter(Boolean).join(" · ")}</p>
                   )}
                 </Link>
               </li>
@@ -159,6 +183,8 @@ export function ExpenseListView({
                     <td className="max-w-[220px] truncate px-3 py-2">
                       <Link href={`/expenses/${r.id}`} className="font-semibold text-indigo hover:underline">{r.vendor || "Open"}</Link>
                       {r.billNumber && <span className="ml-1.5 text-xs text-ink-2">Bill {r.billNumber}</span>}
+                      <Marks r={r} />
+                      {billedAs(r) && <span className="ml-1.5 text-xs text-ink-2">{billedAs(r)}</span>}
                     </td>
                     <td className="px-3 py-2">{categoryLabels[r.category]}</td>
                     <td className="max-w-[160px] truncate px-3 py-2">{r.clientName ?? "–"}</td>

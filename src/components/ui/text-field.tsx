@@ -13,6 +13,7 @@ export function Field({
   className = "",
   inputMode,
   maxLength,
+  disabled,
 }: {
   label: string;
   name: string;
@@ -22,8 +23,9 @@ export function Field({
   hint?: string;
   placeholder?: string;
   className?: string;
-  inputMode?: "numeric" | "tel" | "email" | "url";
+  inputMode?: "numeric" | "decimal" | "tel" | "email" | "url";
   maxLength?: number;
+  disabled?: boolean;
 }) {
   return (
     <label className={`grid min-w-0 gap-1.5 text-xs font-semibold text-ink-2 ${className}`}>
@@ -35,6 +37,7 @@ export function Field({
         placeholder={placeholder}
         inputMode={inputMode}
         maxLength={maxLength}
+        disabled={disabled}
         aria-invalid={error ? true : undefined}
         className={`${inputClass} font-normal ${error ? "border-danger" : "border-border"}`}
       />

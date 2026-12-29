@@ -6,8 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/text-field";
 import { expenseCategories } from "@/db/schema/expenses";
 import { paymentMethods } from "@/db/schema/payments";
+import { CURRENCIES } from "@/lib/money/currencies";
 import { categoryLabels } from "@/lib/expenses/categories";
 import { paymentMethodLabels } from "@/lib/payments/schemas";
+import { BillBox, type BillSummary } from "./bill-box";
+import { uploadBill } from "./prepare-bill-file";
 
 export interface ExpenseValues {
   spentOn: string;
@@ -20,10 +23,13 @@ export interface ExpenseValues {
   method: string;
   note: string;
   clientId: string;
+  /** The bill's own currency and amount, when it was not in rupees. Reference only. */
+  originalCurrency: string;
+  originalAmount: string;
 }
 
 export const emptyExpense = (today: string): ExpenseValues => ({
-  spentOn: today, amount: "", gst: "", category: "software", vendor: "", vendorGstin: "", billNumber: "", method: "bank_transfer", note: "", clientId: "",
+  spentOn: today, amount: "", gst: "", category: "software", vendor: "", vendorGstin: "", billNumber: "", method: "bank_transfer", note: "", clientId: "", originalCurrency: "", originalAmount: "",
 });
 
 /** Add (no expenseId) or edit (expenseId given) one expense. The server checks every field again. */
@@ -34,6 +40,7 @@ export function ExpenseForm({
   today,
   viewOnly = false,
   canDelete = true,
+  bill = null,
 }: {
   expenseId?: string;
   initial: ExpenseValues;
@@ -43,6 +50,8 @@ export function ExpenseForm({
   viewOnly?: boolean;
   /** Deleting needs the "delete" permission: members can edit but not delete. */
   canDelete?: boolean;
+  /** The bill kept with this expense (edit only). */
+  bill?: BillSummary | null;
 }) {
   const router = useRouter();
   const [v, setV] = useState<ExpenseValues>(initial);
@@ -51,6 +60,7 @@ export function ExpenseForm({
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [pickedBill, setPickedBill] = useState<File | null>(null);
   const set = (k: keyof ExpenseValues) => (val: string) => setV((p) => ({ ...p, [k]: val }));
   const selectClass = (k: string) => `${inputClass} font-normal ${errors[k] ? "border-danger" : "border-border"}`;
   const err = (k: string) => (errors[k] ? <span role="alert" className="font-medium text-danger">{errors[k]}</span> : null);
@@ -72,7 +82,13 @@ export function ExpenseForm({
         setStatus({ kind: "error", text: data?.error ?? "Could not save. Please try again." });
         return;
       }
-      router.push("/expenses");
+      // A bill chosen on a NEW expense is sent now that the expense exists. If it fails, the expense is kept and the next page says so.
+      if (!expenseId && pickedBill && data?.id) {
+        const problem = await uploadBill(data.id, pickedBill);
+        router.push(problem ? `/expenses/${data.id}?bill=failed` : "/expenses");
+      } else {
+        router.push("/expenses");
+      }
       router.refresh();
     } catch {
       setStatus({ kind: "error", text: "Network problem. Please try again." });
@@ -129,6 +145,17 @@ export function ExpenseForm({
           </select>
           {err("method")}
         </label>
+        <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink-2">
+          Bill was in another currency?
+          <select name="originalCurrency" value={v.originalCurrency} onChange={(e) => set("originalCurrency")(e.target.value)} className={selectClass("originalCurrency")}>
+            <option value="">No, rupees</option>
+            {CURRENCIES.filter((c) => c.code !== "INR").map((c) => (
+              <option key={c.code} value={c.code}>{c.code} · {c.name}</option>
+            ))}
+          </select>
+          {err("originalCurrency") ?? <span className="font-normal text-ink-3">Optional note. The rupee amount above is what counts.</span>}
+        </label>
+        <Field label="Amount on the bill" name="originalAmount" value={v.originalAmount} onChange={set("originalAmount")} error={errors.originalAmount} inputMode="decimal" placeholder="e.g. 24.00" hint="In that currency. Never added to any total." maxLength={20} disabled={!v.originalCurrency} />
         <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink-2 @lg:col-span-2">
           For a client
           <select name="clientId" value={v.clientId} onChange={(e) => set("clientId")(e.target.value)} className={selectClass("clientId")}>
@@ -141,6 +168,10 @@ export function ExpenseForm({
         </label>
         <Field label="Note" name="note" value={v.note} onChange={set("note")} error={errors.note} placeholder="Optional" className="@lg:col-span-2" maxLength={200} />
       </fieldset>
+
+      <div className="mt-4 grid @lg:grid-cols-2">
+        <BillBox expenseId={expenseId} bill={bill} canWrite={!viewOnly} canDelete={canDelete} picked={pickedBill} onPick={setPickedBill} />
+      </div>
 
       {!viewOnly && <div className="mt-6 flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={saving || deleting}>

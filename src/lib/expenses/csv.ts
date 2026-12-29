@@ -1,4 +1,5 @@
 import { expenseCategories, type ExpenseCategory } from "@/db/schema/expenses";
+import { toPlainDecimal } from "@/lib/money";
 import { paymentMethodLabels } from "@/lib/payments/schemas";
 import { money, parseRange, textCell } from "@/lib/reports/gst-register";
 import { categoryLabels } from "./categories";
@@ -21,7 +22,7 @@ export function parseExpenseFilter(q: URLSearchParams, today: string): ExpenseFi
 
 /** The expense list as a CSV file. Amounts are plain rupees; free text is made safe against spreadsheet formulas. */
 export function expensesCsv(rows: ExpenseRow[]): string {
-  const head = ["Date", "Category", "Vendor", "Vendor GSTIN", "Bill number", "Paid by", "Amount", "GST included", "Client", "Note"];
+  const head = ["Date", "Category", "Vendor", "Vendor GSTIN", "Bill number", "Paid by", "Amount", "GST included", "Client", "Note", "Billed as"];
   const lines = [head.join(",")];
   let amount = 0n;
   let gst = 0n;
@@ -29,9 +30,9 @@ export function expensesCsv(rows: ExpenseRow[]): string {
     amount += r.amountMinor;
     gst += r.gstMinor;
     lines.push(
-      [r.spentOn, textCell(categoryLabels[r.category]), textCell(r.vendor), textCell(r.vendorGstin ?? ""), textCell(r.billNumber), paymentMethodLabels[r.method], money(r.amountMinor), money(r.gstMinor), textCell(r.clientName ?? ""), textCell(r.note)].join(","),
+      [r.spentOn, textCell(categoryLabels[r.category]), textCell(r.vendor), textCell(r.vendorGstin ?? ""), textCell(r.billNumber), paymentMethodLabels[r.method], money(r.amountMinor), money(r.gstMinor), textCell(r.clientName ?? ""), textCell(r.note), r.originalCurrency && r.originalMinor !== null ? `${r.originalCurrency} ${toPlainDecimal(r.originalMinor, r.originalCurrency)}` : ""].join(","),
     );
   }
-  lines.push(["", "", "", "", "", "Total", money(amount), money(gst), "", ""].join(","));
+  lines.push(["", "", "", "", "", "Total", money(amount), money(gst), "", "", ""].join(","));
   return "﻿" + lines.join("\r\n") + "\r\n";
 }
