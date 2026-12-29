@@ -47,6 +47,7 @@ export async function sendCombinedReminder(
   const items: (CombinedReminderItem & { invoiceId: string; balanceMinor: bigint })[] = [];
   let clientName = "";
   let businessName = "";
+  let accent: string | undefined;
   let currency: string | null = null;
   let clientId: string | null | undefined;
   const base = input.baseUrl.replace(/\/+$/, "");
@@ -105,6 +106,7 @@ export async function sendCombinedReminder(
     const dueIso = parsed.success && parsed.data.dueDate ? parsed.data.dueDate : null;
     clientName = doc.clientName;
     businessName = pub.pdf.seller.name;
+    accent = pub.pdf.seller.accent;
     items.push({
       invoiceId: id,
       balanceMinor: pub.balanceMinor,
@@ -122,7 +124,7 @@ export async function sendCombinedReminder(
   }
 
   const total = items.reduce((sum, x) => sum + x.balanceMinor, 0n);
-  const mail = combinedReminderMessage({ businessName, clientName, items, total: formatMoney(total, currency!), replyTo: input.replyTo });
+  const mail = combinedReminderMessage({ businessName, accent, clientName, items, total: formatMoney(total, currency!), replyTo: input.replyTo });
   const sent = await sendDocumentMail({ to: input.to, replyTo: input.replyTo, fromName: businessName, subject: mail.subject, text: mail.text, html: mail.html });
 
   const at = new Date();

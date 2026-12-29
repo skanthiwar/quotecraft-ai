@@ -1,6 +1,6 @@
 import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatMoney, percentLabel, type QuoteResult } from "@/lib/money";
-import { SellerBlock, type SellerInfo } from "./seller";
+import { SellerBlock, pdfAccent, type SellerInfo } from "./seller";
 
 export interface QuotationPdfData {
   seller: SellerInfo;
@@ -114,10 +114,10 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
   return (
     <Document title={data.title || "Quotation"} author={data.seller.name} creator="QuoteCraft AI">
       <Page size="A4" style={s.page}>
-        <View style={s.head}>
+        <View style={[s.head, { borderBottomColor: pdfAccent(data.seller) }]}>
           <SellerBlock seller={data.seller} />
           <View>
-            <Text style={s.docLabel}>{data.docLabel ?? "Quotation"}</Text>
+            <Text style={[s.docLabel, { color: pdfAccent(data.seller) }]}>{data.docLabel ?? "Quotation"}</Text>
             <Text style={s.meta}>
               {[
                 data.number ? `No. ${data.number}` : null,
@@ -196,8 +196,8 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
         </View>
 
         {data.accepted ? (
-          <View style={{ marginTop: 14, padding: 10, borderWidth: 1, borderColor: C.indigo, backgroundColor: C.canvas }} wrap={false}>
-            <Text style={[s.small, { color: C.indigo }]}>Accepted</Text>
+          <View style={{ marginTop: 14, padding: 10, borderWidth: 1, borderColor: pdfAccent(data.seller), backgroundColor: C.canvas }} wrap={false}>
+            <Text style={[s.small, { color: pdfAccent(data.seller) }]}>Accepted</Text>
             <Text style={{ fontSize: 10, fontWeight: 600 }}>Accepted online by {data.accepted.name} on {data.accepted.date}</Text>
             {data.accepted.total ? <Text style={s.notes}>Total accepted: {data.accepted.total}</Text> : null}
             {data.accepted.editedAfter ? <Text style={[s.notes, { marginTop: 3 }]}>This quotation was edited after it was accepted. The figures above are the current ones.</Text> : null}

@@ -72,6 +72,7 @@ export default async function Page() {
           paymentDetails: p.paymentDetails ?? "",
           upiId: p.upiId ?? "",
           defaultTerms: p.defaultTerms ?? "",
+          accentColor: p.accentColor ?? "",
         }}
         hasLogo={p.hasLogo}
         logoVersion={p.logoUpdatedAt?.getTime() ?? 0}

@@ -3,9 +3,10 @@
  *
  * Email clients are far more primitive than browsers: many ignore <style>
  * blocks, flexbox, web fonts and gradients. So the layout uses nested tables
- * and inline styles only, with a system-font fallback stack. This file has no
- * imports on purpose, so a preview script can run it directly.
+ * and inline styles only, with a system-font fallback stack. This file imports only
+ * the plain colour helper (itself import-free), so a preview script can run it directly.
  */
+import { DEFAULT_ACCENT, accentOrDefault } from "../brand/accent";
 
 export interface EmailMessage {
   to: string;
@@ -53,7 +54,24 @@ const HERO = `linear-gradient(135deg,${C.ink} 0%,#0F1113 62%,#1D2124 100%)`;
 
 const initialOf = (name: string) => (name.match(/[\p{L}\p{N}]/u)?.[0] ?? "Q").toUpperCase();
 
+/**
+ * A business's own accent colour for the emails it sends to ITS clients. Missing or the default = exactly the QuoteCraft look
+ * (charcoal with a soft gradient); a custom colour is used as a plain solid, which every mail app shows the same.
+ */
+const customAccent = (a?: string | null): string | null => {
+  const hex = accentOrDefault(a);
+  return hex === DEFAULT_ACCENT ? null : hex;
+};
+/** The colour for a text link in an email: the business's own accent, or the QuoteCraft copper. */
+export const accentLink = (a?: string | null): string => customAccent(a) ?? C.link;
+const fillFor = (a?: string | null) => {
+  const c = customAccent(a);
+  return c ? { bg: c, image: "none" } : { bg: C.indigo, image: GRAD };
+};
+
 export interface FrameInput {
+  /** The sender's own accent colour ("#RRGGBB") for the header tile and the line under the header. Client emails only. */
+  accent?: string | null;
   /** The <title>, usually the subject. */
   title: string;
   /** Grey preview text next to the subject in the inbox list. */
@@ -71,6 +89,7 @@ export interface FrameInput {
 /** The common shell: centred 600px column, dark brand header with a gradient accent line, white card, quiet footer. */
 export function emailFrame(i: FrameInput): string {
   const brand = escapeHtml(i.brand);
+  const fill = fillFor(i.accent);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -88,12 +107,12 @@ export function emailFrame(i: FrameInput): string {
   <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
     <tr><td bgcolor="${C.ink}" style="background-color:${C.ink};background-image:${HERO};border-radius:16px 16px 0 0;padding:22px 28px;" class="qc-h">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-        <td width="40" height="40" align="center" valign="middle" bgcolor="${C.indigo}" style="width:40px;height:40px;border-radius:11px;background-color:${C.indigo};background-image:${GRAD};font:800 19px/40px ${FONT};color:#FFFFFF;">${escapeHtml(initialOf(i.brand))}</td>
+        <td width="40" height="40" align="center" valign="middle" bgcolor="${fill.bg}" style="width:40px;height:40px;border-radius:11px;background-color:${fill.bg};background-image:${fill.image};font:800 19px/40px ${FONT};color:#FFFFFF;">${escapeHtml(initialOf(i.brand))}</td>
         <td valign="middle" style="padding-left:12px;font:800 18px/1.25 ${FONT};letter-spacing:-0.01em;color:#FFFFFF;">${brand}</td>
         ${i.eyebrow ? `<td align="right" valign="middle" class="qc-hide" style="padding-left:12px;font:700 11px/1.3 ${FONT};letter-spacing:0.12em;color:${C.goldLight};">${escapeHtml(i.eyebrow)}</td>` : ""}
       </tr></table>
     </td></tr>
-    <tr><td height="4" bgcolor="${C.indigo}" style="height:4px;line-height:4px;font-size:0;background-color:${C.indigo};background-image:${GRAD};">&nbsp;</td></tr>
+    <tr><td height="4" bgcolor="${fill.bg}" style="height:4px;line-height:4px;font-size:0;background-color:${fill.bg};background-image:${fill.image};">&nbsp;</td></tr>
     <tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid ${C.border};border-top:0;border-radius:0 0 16px 16px;padding:34px 32px 28px;" class="qc-b">
 ${i.body}
     </td></tr>
@@ -112,8 +131,9 @@ export function para(text: string, tone: "lead" | "body" | "small" = "body", mb 
 }
 
 /** The sender's own words, in a soft quote box. */
-export function quoteBox(text: string): string {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr><td bgcolor="${C.lavender}" style="background:${C.lavender};border-left:3px solid ${C.indigo};border-radius:0 10px 10px 0;padding:13px 16px;font:400 15px/1.6 ${FONT};color:${C.ink};white-space:pre-line;">${escapeHtml(text)}</td></tr></table>`;
+export function quoteBox(text: string, accent?: string | null): string {
+  const edge = customAccent(accent) ?? C.indigo;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr><td bgcolor="${C.lavender}" style="background:${C.lavender};border-left:3px solid ${edge};border-radius:0 10px 10px 0;padding:13px 16px;font:400 15px/1.6 ${FONT};color:${C.ink};white-space:pre-line;">${escapeHtml(text)}</td></tr></table>`;
 }
 
 /** A hairline-separated list of label / value rows. */
@@ -155,19 +175,21 @@ export function amountCard(o: { eyebrow: string; amount: string; amountLabel: st
 }
 
 /** The main button. Solid brand colour with a gradient on top; always a real link with the full address shown below it. */
-export function ctaButton(label: string, url: string): string {
+export function ctaButton(label: string, url: string, accent?: string | null): string {
+  const fill = fillFor(accent);
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr>
-        <td bgcolor="${C.indigo}" style="border-radius:12px;background-color:${C.indigo};background-image:${GRAD};">
+        <td bgcolor="${fill.bg}" style="border-radius:12px;background-color:${fill.bg};background-image:${fill.image};">
           <a href="${escapeHtml(url)}" target="_blank" class="qc-cta" style="display:inline-block;padding:15px 30px;font:700 15px/1 ${FONT};color:#FFFFFF;text-decoration:none;border-radius:12px;">${escapeHtml(label)}</a>
         </td>
       </tr></table>`;
 }
 
 /** "Button not working?" box showing the full address, so a reader can see where a link really goes. */
-export function linkFallback(url: string): string {
+export function linkFallback(url: string, accent?: string | null): string {
   const u = escapeHtml(url);
+  const link = customAccent(accent) ?? C.link;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.canvas}" style="background:${C.canvas};border:1px solid ${C.border};border-radius:10px;margin:0 0 22px;"><tr>
-        <td style="padding:12px 14px;font:400 12px/1.6 ${FONT};color:${C.ink2};">Button not working? Copy and paste this link into your browser:<br><a href="${u}" target="_blank" style="color:${C.link};word-break:break-all;text-decoration:underline;">${u}</a></td>
+        <td style="padding:12px 14px;font:400 12px/1.6 ${FONT};color:${C.ink2};">Button not working? Copy and paste this link into your browser:<br><a href="${u}" target="_blank" style="color:${link};word-break:break-all;text-decoration:underline;">${u}</a></td>
       </tr></table>`;
 }
 

@@ -37,5 +37,7 @@ export const businessProfiles = pgTable("business_profiles", {
   logoUpdatedAt: timestamp("logo_updated_at", { withTimezone: true }),
   // Shows the e-invoice (IRN) tools. Off unless the business says it must issue e-invoices (usually turnover above Rs 5 crore).
   einvoiceEnabled: boolean("einvoice_enabled").notNull().default(false),
+  // The business's own colour on what its clients see (PDFs, shared pages, emails to clients), "#RRGGBB". Null = the QuoteCraft charcoal.
+  accentColor: text("accent_color"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });

@@ -1,7 +1,7 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatMoney } from "@/lib/money";
 import type { Statement } from "@/lib/statements/statement";
-import { SellerBlock, type SellerInfo } from "./seller";
+import { SellerBlock, pdfAccent, type SellerInfo } from "./seller";
 
 export interface StatementPdfData {
   seller: SellerInfo;
@@ -60,10 +60,10 @@ export function StatementPdf({ data }: { data: StatementPdfData }) {
   return (
     <Document title={`Statement ${data.clientName}`} author={data.seller.name} creator="QuoteCraft AI">
       <Page size="A4" style={s.page}>
-        <View style={s.head}>
+        <View style={[s.head, { borderBottomColor: pdfAccent(data.seller) }]}>
           <SellerBlock seller={data.seller} />
           <View>
-            <Text style={s.label}>Statement of account</Text>
+            <Text style={[s.label, { color: pdfAccent(data.seller) }]}>Statement of account</Text>
             <Text style={s.meta}>{[`${data.fromLabel} to ${data.toLabel}`, `Prepared ${data.generatedLabel}`, `All amounts in ${c}`].join("\n")}</Text>
           </View>
         </View>

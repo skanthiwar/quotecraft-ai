@@ -1,5 +1,5 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-import { SellerBlock, type SellerInfo } from "./seller";
+import { SellerBlock, pdfAccent, type SellerInfo } from "./seller";
 import { parseBody, type ProposalSection } from "@/lib/proposal/sections";
 
 export interface ProposalPdfData {
@@ -36,10 +36,10 @@ export function ProposalPdf({ data }: { data: ProposalPdfData }) {
   return (
     <Document title={data.title || "Proposal"} author={data.seller.name} creator="QuoteCraft AI">
       <Page size="A4" style={s.page}>
-        <View style={s.head}>
+        <View style={[s.head, { borderBottomColor: pdfAccent(data.seller) }]}>
           <SellerBlock seller={data.seller} />
           <View>
-            <Text style={s.docLabel}>Proposal</Text>
+            <Text style={[s.docLabel, { color: pdfAccent(data.seller) }]}>Proposal</Text>
             <Text style={s.meta}>{data.issueDate}</Text>
           </View>
         </View>

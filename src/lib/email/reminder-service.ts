@@ -105,6 +105,7 @@ export async function sendInvoiceReminder(
   const url = `${input.baseUrl.replace(/\/+$/, "")}/share/${link.token}`;
   const mail = reminderEmailMessage({
     businessName: p.seller.name,
+    accent: p.seller.accent,
     docLabel: p.docLabel ?? "Invoice",
     number: p.number ?? null,
     clientName: p.clientName,

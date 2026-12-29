@@ -62,6 +62,7 @@ export async function emailReceipt(
   const money = (v: bigint) => formatMoney(v, r.currency);
   const mail = receiptEmailMessage({
     businessName: r.seller.name,
+    accent: r.seller.accent,
     clientName: r.clientName,
     receiptNumber: r.receiptNumber,
     invoiceLabel: r.invoiceNumber ? `Invoice ${r.invoiceNumber}` : "your invoice",

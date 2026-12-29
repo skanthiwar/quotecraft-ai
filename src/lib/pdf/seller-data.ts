@@ -1,6 +1,7 @@
 import { getDb } from "@/db";
 import { sniffLogo } from "@/lib/business/logo";
 import { getBusinessProfile, getLogo, type BusinessProfile } from "@/lib/business/profile";
+import { accentOrDefault } from "@/lib/brand/accent";
 import type { SellerInfo } from "./seller";
 
 /** Turns a stored profile into the printable lines under the business name. */
@@ -34,5 +35,6 @@ export async function loadSeller(workspaceId: string, fallbackName: string | und
     details: sellerDetails(profile),
     paymentDetails: profile.paymentDetails ?? undefined,
     terms: profile.defaultTerms ?? undefined,
+    accent: accentOrDefault(profile.accentColor),
   };
 }

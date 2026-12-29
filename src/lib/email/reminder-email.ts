@@ -24,6 +24,8 @@ export interface ReminderEmailInput {
   message: string;
   url: string;
   replyTo: string;
+  /** The business's own accent colour ("#RRGGBB"); missing = the QuoteCraft default look. */
+  accent?: string | null;
   /**
    * Which automatic reminder this is (1, 2 or 3). Only the automatic schedule sets it: 1 is the friendly first
    * reminder, 2 is firmer, 3 is the last one. Manual and batch reminders leave it out and keep the usual wording.
@@ -74,6 +76,7 @@ export function reminderEmailMessage(i: ReminderEmailInput): { subject: string; 
   });
 
   const html = emailFrame({
+    accent: i.accent,
     title: subject,
     preheader: intro,
     brand: business,
@@ -81,10 +84,10 @@ export function reminderEmailMessage(i: ReminderEmailInput): { subject: string; 
     body: [
       para(greeting, "lead", 10),
       para(intro, "body", 20),
-      personal ? quoteBox(personal) : "",
+      personal ? quoteBox(personal, i.accent) : "",
       bill,
-      ctaButton("View " + what, i.url),
-      linkFallback(i.url),
+      ctaButton("View " + what, i.url, i.accent),
+      linkFallback(i.url, i.accent),
       para(ignore, "body", 16),
       fineLines([replyLine, trustLine]),
     ].join("\n      "),

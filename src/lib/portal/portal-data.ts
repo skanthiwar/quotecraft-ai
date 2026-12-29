@@ -1,3 +1,4 @@
+import { accentProblem } from "@/lib/brand/accent";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { getBusinessProfile } from "@/lib/business/profile";
@@ -39,6 +40,8 @@ export interface PortalTotal {
 
 export interface PublicPortal {
   business: string;
+  /** The business's own accent colour ("#RRGGBB") for the page, or null for the default. */
+  accent: string | null;
   clientName: string;
   todayLabel: string;
   totals: PortalTotal[];
@@ -143,6 +146,7 @@ export async function loadPublicPortal(shared: SharedPortal, today: string = tod
 
   return {
     business: profile.businessName || "Your supplier",
+    accent: profile.accentColor && accentProblem(profile.accentColor) === null ? profile.accentColor.toUpperCase() : null,
     clientName: client.name,
     todayLabel: formatIsoDate(today),
     totals: [...totals.entries()]

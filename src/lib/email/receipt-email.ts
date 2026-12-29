@@ -22,6 +22,8 @@ export interface ReceiptEmailInput {
   /** The sender's own words, optional. */
   message: string;
   replyTo: string;
+  /** The business's own accent colour ("#RRGGBB"); missing = the QuoteCraft default look. */
+  accent?: string | null;
 }
 
 export function receiptEmailMessage(i: ReceiptEmailInput): { subject: string; text: string; html: string } {
@@ -45,6 +47,7 @@ export function receiptEmailMessage(i: ReceiptEmailInput): { subject: string; te
   });
 
   const html = emailFrame({
+    accent: i.accent,
     title: subject,
     preheader: intro,
     brand: business,
@@ -53,7 +56,7 @@ export function receiptEmailMessage(i: ReceiptEmailInput): { subject: string; te
       para(greeting, "lead", 10),
       para(intro, "body", 8),
       para(status, "body", 20),
-      personal ? quoteBox(personal) : "",
+      personal ? quoteBox(personal, i.accent) : "",
       bill,
       fineLines([replyLine, "The receipt PDF is attached to this email."]),
     ].join("\n      "),

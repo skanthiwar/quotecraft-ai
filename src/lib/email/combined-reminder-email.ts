@@ -1,5 +1,5 @@
 import { oneLine } from "./document-email";
-import { amountCard, C, emailFrame, escapeHtml, FONT, fineLines, para } from "./templates";
+import { accentLink, amountCard, C, emailFrame, escapeHtml, FONT, fineLines, para } from "./templates";
 
 /**
  * ONE reminder to a client that lists ALL their unpaid invoices in one currency: each with its due date and balance and its
@@ -26,6 +26,8 @@ export interface CombinedReminderInput {
   /** Everything still owed across these invoices, already formatted. */
   total: string;
   replyTo: string;
+  /** The business's own accent colour ("#RRGGBB"); missing = the QuoteCraft default look. */
+  accent?: string | null;
 }
 
 /** From this many days late, the oldest invoice makes the whole reminder firmer (still polite). */
@@ -76,7 +78,7 @@ export function combinedReminderMessage(i: CombinedReminderInput): { subject: st
       const url = escapeHtml(x.url);
       const late = x.daysOverdue > 0 && !!x.dueLabel;
       return `<tr>
-        <td style="padding:12px 0;${n ? `border-top:1px solid ${C.border};` : ""}font:700 14px/1.4 ${FONT};color:${C.ink};"><a href="${url}" target="_blank" style="color:${C.link};text-decoration:none;">${escapeHtml(oneLine(x.label, 60))}</a><br><span style="font:400 13px/1.4 ${FONT};color:${late ? C.warningInk : C.ink3};">${escapeHtml(timing(x))}</span></td>
+        <td style="padding:12px 0;${n ? `border-top:1px solid ${C.border};` : ""}font:700 14px/1.4 ${FONT};color:${C.ink};"><a href="${url}" target="_blank" style="color:${accentLink(i.accent)};text-decoration:none;">${escapeHtml(oneLine(x.label, 60))}</a><br><span style="font:400 13px/1.4 ${FONT};color:${late ? C.warningInk : C.ink3};">${escapeHtml(timing(x))}</span></td>
         <td align="right" valign="top" style="padding:12px 0 12px 12px;${n ? `border-top:1px solid ${C.border};` : ""}font:700 15px/1.4 ${FONT};color:${C.ink};">${escapeHtml(x.balance)}</td>
       </tr>`;
     })
@@ -84,6 +86,7 @@ export function combinedReminderMessage(i: CombinedReminderInput): { subject: st
   const total = amountCard({ eyebrow: `${i.items.length} unpaid invoices`, amount: i.total, amountLabel: "Total still to be paid" });
 
   const html = emailFrame({
+    accent: i.accent,
     title: subject,
     preheader: intro,
     brand: business,

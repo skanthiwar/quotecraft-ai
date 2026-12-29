@@ -72,7 +72,7 @@ export async function emailStatement(
     { label: "Period", value: `${formatIsoDate(st.from)} to ${formatIsoDate(st.to)}` },
     { label: "Balance due", value: formatMoney(st.closing, st.currency) },
   ];
-  const mail = documentEmailMessage({ businessName: pub.pdf.seller.name, docLabel: "Statement of account", number: null, clientName: pub.pdf.clientName, facts, message: input.message, url, replyTo: input.replyTo, hasPdf: true });
+  const mail = documentEmailMessage({ businessName: pub.pdf.seller.name, accent: pub.pdf.seller.accent, docLabel: "Statement of account", number: null, clientName: pub.pdf.clientName, facts, message: input.message, url, replyTo: input.replyTo, hasPdf: true });
   const safe = pub.pdf.clientName.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "client";
 
   const sent = await sendDocumentMail({

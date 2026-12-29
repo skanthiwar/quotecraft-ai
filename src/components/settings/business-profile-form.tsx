@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/text-field";
+import { ACCENT_PRESETS, DEFAULT_ACCENT, accentOrDefault, accentProblem } from "@/lib/brand/accent";
 
 export interface ProfileValues {
   businessName: string;
@@ -19,6 +20,8 @@ export interface ProfileValues {
   paymentDetails: string;
   upiId: string;
   defaultTerms: string;
+  /** "" = the QuoteCraft charcoal, otherwise "#RRGGBB". */
+  accentColor: string;
 }
 
 const MAX_BYTES = 256 * 1024;
@@ -52,6 +55,72 @@ function TextArea({
       />
       {error ? <span className="font-medium text-danger">{error}</span> : hint ? <span className="font-normal text-ink-3">{hint}</span> : null}
     </label>
+  );
+}
+
+/**
+ * The business's own colour for what its clients see. Six curated choices (native radio buttons, so the keyboard and screen
+ * readers work), a custom colour, and a small preview. Charcoal is the default and is saved as "no colour chosen".
+ */
+function AccentPicker({ value, onChange, error, businessName }: { value: string; onChange: (v: string) => void; error?: string; businessName: string }) {
+  const current = value === "" ? DEFAULT_ACCENT : value.toUpperCase();
+  const isPreset = ACCENT_PRESETS.some((p) => p.hex === current);
+  const [custom, setCustom] = useState(isPreset ? "" : value);
+  const customProblem = custom.trim() === "" ? null : accentProblem(custom.trim());
+  const shown = accentOrDefault(value);
+  return (
+    <fieldset className="min-w-0 @lg:col-span-2">
+      <legend className="text-xs font-semibold text-ink-2">Colour on your documents</legend>
+      <p className="mt-1 text-xs text-ink-3">Used for the title and lines on your PDFs, on the pages you share and on emails to your clients. QuoteCraft&apos;s own screens keep their colours.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {ACCENT_PRESETS.map((p) => (
+          <label key={p.id} className="relative cursor-pointer">
+            <input
+              type="radio"
+              name="accent"
+              className="peer sr-only"
+              checked={current === p.hex}
+              onChange={() => {
+                setCustom("");
+                onChange(p.hex === DEFAULT_ACCENT ? "" : p.hex);
+              }}
+            />
+            <span className="flex min-h-10 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-sm font-medium text-ink-2 peer-checked:border-ink peer-checked:text-ink peer-checked:ring-1 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold">
+              <span aria-hidden className="size-5 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: p.hex }} />
+              {p.name}
+            </span>
+          </label>
+        ))}
+      </div>
+      <div className="mt-3 grid max-w-xs gap-1.5">
+        <label htmlFor="accent-custom" className="text-xs font-semibold text-ink-2">Or your own colour</label>
+        <input
+          id="accent-custom"
+          value={custom}
+          maxLength={7}
+          placeholder="#1D2124"
+          autoCapitalize="characters"
+          spellCheck={false}
+          aria-invalid={customProblem || error ? true : undefined}
+          onChange={(e) => {
+            const next = e.target.value.trim();
+            setCustom(next);
+            // Always pass it on: a value that cannot be used is refused by the server with a message, never saved silently.
+            onChange(next.toUpperCase());
+          }}
+          className={`h-10 w-full rounded-sm border bg-surface px-3 text-sm font-normal placeholder:text-ink-3 hover:border-[#c4bcab] ${customProblem || error ? "border-danger" : "border-border"}`}
+        />
+        {customProblem || error ? <span className="text-xs font-medium text-danger">{customProblem ?? error}</span> : <span className="text-xs text-ink-3">A # and six letters or numbers. Dark colours read best on paper.</span>}
+      </div>
+      <div aria-hidden className="mt-4 max-w-sm rounded-sm border border-border bg-canvas p-3">
+        <div className="flex items-start justify-between gap-3 border-b-2 pb-2" style={{ borderBottomColor: shown }}>
+          <span className="min-w-0 truncate text-sm font-bold">{businessName.trim() || "Your business"}</span>
+          <span className="font-display text-base font-bold" style={{ color: shown }}>Quotation</span>
+        </div>
+        <span className="mt-3 inline-block rounded-sm px-3 py-1.5 text-xs font-semibold text-white" style={{ backgroundColor: shown }}>View quotation</span>
+      </div>
+      <p className="mt-1 text-[11px] text-ink-3">Preview of how the colour appears.</p>
+    </fieldset>
   );
 }
 
@@ -208,6 +277,7 @@ export function BusinessProfileForm({
           <Field label="Business email" name="email" value={v.email} onChange={set("email")} error={errors.email} inputMode="email" maxLength={160} />
           <Field label="Website" name="website" value={v.website} onChange={set("website")} error={errors.website} inputMode="url" placeholder="yourdomain.com" maxLength={120} />
           <Field label="UPI ID" name="upiId" value={v.upiId} onChange={set("upiId")} error={errors.upiId} placeholder="name@bank" hint="Optional. Shows a Pay by UPI button and QR on your shared invoices, filled with the balance due. You record the payment yourself once it arrives." className="@lg:col-span-2" maxLength={100} />
+          <AccentPicker value={v.accentColor} onChange={set("accentColor")} error={errors.accentColor} businessName={v.businessName} />
           <TextArea
             label="Payment details"
             value={v.paymentDetails}

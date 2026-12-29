@@ -1,3 +1,4 @@
+import { accentStyle } from "@/lib/brand/accent";
 import { ViewBeacon } from "@/components/share/view-beacon";
 import type { PortalRow, PortalTone, PublicPortal } from "@/lib/portal/portal-data";
 
@@ -37,7 +38,7 @@ function Row({ row, token }: { row: PortalRow; token: string }) {
 export function PublicPortalView({ portal, token, beacon = true }: { portal: PublicPortal; token: string; beacon?: boolean }) {
   const empty = portal.open.length === 0 && portal.recent.length === 0;
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12" style={accentStyle(portal.accent)}>
       {beacon && <ViewBeacon token={token} endpoint={`/api/portal/${token}/view`} />}
       <header className="mb-6">
         <p className="text-sm font-semibold text-ink-2">{portal.business}</p>

@@ -1,4 +1,5 @@
 import { Image, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { accentOrDefault } from "@/lib/brand/accent";
 
 export interface SellerInfo {
   name: string;
@@ -10,7 +11,12 @@ export interface SellerInfo {
   /** Printed on quotations: bank/UPI details and standard terms from the business profile. */
   paymentDetails?: string;
   terms?: string;
+  /** The business's own accent colour ("#RRGGBB") for the title and the header rule. Missing or unusable = the QuoteCraft charcoal. */
+  accent?: string;
 }
+
+/** The colour to print, always a usable one. */
+export const pdfAccent = (seller: Pick<SellerInfo, "accent">): string => accentOrDefault(seller.accent);
 
 const s = StyleSheet.create({
   logo: { height: 42, width: 150, objectFit: "contain", objectPosition: "0% 50%", marginBottom: 8 },

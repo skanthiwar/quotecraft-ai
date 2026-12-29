@@ -1,3 +1,4 @@
+import { accentStyle } from "@/lib/brand/accent";
 import { Download } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
 import { formatIsoDate } from "@/lib/dates";
@@ -25,7 +26,7 @@ export function PublicStatementView({ doc, token, beacon = true }: { doc: Public
   const aging: [string, bigint][] = [["Not yet due", a.notDue], ["1 to 30 days", a.d1to30], ["31 to 60 days", a.d31to60], ["61 to 90 days", a.d61to90], ["Over 90 days", a.over90]];
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12">
+    <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12" style={accentStyle(p.seller.accent)}>
       {beacon && <ViewBeacon token={token} endpoint={`/api/share/statement/${token}/view`} />}
       <header className="mb-6">
         <p className="text-sm font-semibold text-ink-2">{p.seller.name}</p>

@@ -1,4 +1,5 @@
 import { Download, Smartphone } from "lucide-react";
+import { accentStyle } from "@/lib/brand/accent";
 import { StatusBadge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { formatMoney, percentLabel } from "@/lib/money";
@@ -21,7 +22,7 @@ export function PublicDocumentView({ doc, token, beacon = true }: { doc: PublicD
   const credited = p.creditedMinor ?? 0n;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12" style={accentStyle(p.seller.accent)}>
       {beacon && <ViewBeacon token={token} />}
       <header className="mb-6">
         <p className="text-sm font-semibold text-ink-2">{p.seller.name}</p>

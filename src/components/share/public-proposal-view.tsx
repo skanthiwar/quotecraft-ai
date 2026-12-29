@@ -1,3 +1,4 @@
+import { accentStyle } from "@/lib/brand/accent";
 import { Download } from "lucide-react";
 import { StatusBadge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { ViewBeacon } from "./view-beacon";
 export function PublicProposalView({ doc, token, beacon = true }: { doc: PublicProposal; token: string; beacon?: boolean }) {
   const p = doc.pdf;
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12" style={accentStyle(p.seller.accent)}>
       {beacon && <ViewBeacon token={token} />}
       <header className="mb-6">
         <p className="text-sm font-semibold text-ink-2">{p.seller.name}</p>

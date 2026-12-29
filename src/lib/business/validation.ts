@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { accentProblem } from "@/lib/brand/accent";
 import { isValidUpiId } from "@/lib/payments/upi";
 import { isValidGstin } from "./gstin";
 
@@ -49,6 +50,17 @@ export const profileSchema = z.object({
     .transform((v) => (v === "" ? null : v))
     .refine((v) => v === null || isValidUpiId(v), "Enter a UPI ID like name@bank."),
   defaultTerms: optional(1500),
+  // Blank = the QuoteCraft charcoal. Otherwise a readable #RRGGBB (see lib/brand/accent.ts), stored in capitals.
+  accentColor: z
+    .string()
+    .trim()
+    .max(7)
+    .default("")
+    .transform((v) => (v === "" ? null : v.toUpperCase()))
+    .superRefine((v, ctx) => {
+      const problem = v === null ? null : accentProblem(v);
+      if (problem) ctx.addIssue({ code: "custom", message: problem });
+    }),
 });
 
 export type ProfileInput = z.input<typeof profileSchema>;

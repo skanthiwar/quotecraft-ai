@@ -21,6 +21,8 @@ export interface DocumentEmailInput {
   url: string;
   /** Where replies will go, so the client knows who they are writing to. */
   replyTo: string;
+  /** The business's own accent colour ("#RRGGBB"); missing = the QuoteCraft default look. */
+  accent?: string | null;
   /** True when a PDF is attached. */
   hasPdf: boolean;
 }
@@ -68,6 +70,7 @@ export function documentEmailMessage(i: DocumentEmailInput): { subject: string; 
   const bill = primary ? amountCard({ eyebrow: what, amount: primary.value, amountLabel: primary.label, rows: rest }) : "";
 
   const html = emailFrame({
+    accent: i.accent,
     title: subject,
     preheader: intro,
     brand: business,
@@ -75,11 +78,11 @@ export function documentEmailMessage(i: DocumentEmailInput): { subject: string; 
     body: [
       para(greeting, "lead", 10),
       para(intro, "body", 20),
-      personal ? quoteBox(personal) : "",
+      personal ? quoteBox(personal, i.accent) : "",
       bill,
       para(pdfLine, "body", 18),
-      ctaButton("View " + what, i.url),
-      linkFallback(i.url),
+      ctaButton("View " + what, i.url, i.accent),
+      linkFallback(i.url, i.accent),
       fineLines([replyLine, trustLine]),
     ].join("\n      "),
     footer: small,

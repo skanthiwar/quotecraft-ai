@@ -1,6 +1,6 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatMoney } from "@/lib/money";
-import { SellerBlock, type SellerInfo } from "./seller";
+import { SellerBlock, pdfAccent, type SellerInfo } from "./seller";
 
 export interface ReceiptPdfData {
   seller: SellerInfo;
@@ -56,10 +56,10 @@ export function ReceiptPdf({ data }: { data: ReceiptPdfData }) {
   return (
     <Document title={`Receipt ${data.receiptNumber}`} author={data.seller.name} creator="QuoteCraft AI">
       <Page size="A4" style={s.page}>
-        <View style={s.head}>
+        <View style={[s.head, { borderBottomColor: pdfAccent(data.seller) }]}>
           <SellerBlock seller={data.seller} />
           <View>
-            <Text style={s.label}>Payment receipt</Text>
+            <Text style={[s.label, { color: pdfAccent(data.seller) }]}>Payment receipt</Text>
             <Text style={s.meta}>{[`No. ${data.receiptNumber}`, `Date ${data.paidOn}`].join("\n")}</Text>
           </View>
         </View>
