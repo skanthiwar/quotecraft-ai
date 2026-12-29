@@ -263,10 +263,13 @@ export function resetPasswordEmail(opts: { to: string; name: string; url: string
   });
 }
 
+/** A person's or workspace's name, safe for a subject line: one line, no control characters, not endless. */
+const subjectPart = (s: string, max = 60) => s.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+
 export function invitationEmail(opts: { to: string; workspaceName: string; inviterName: string; roleLabel: string; url: string; days: number }): EmailMessage {
   return actionEmail({
     to: opts.to,
-    subject: `${opts.inviterName} invited you to ${opts.workspaceName} on QuoteCraft AI`,
+    subject: `${subjectPart(opts.inviterName) || "Someone"} invited you to ${subjectPart(opts.workspaceName) || "a workspace"} on QuoteCraft AI`,
     preheader: `You have been invited as ${opts.roleLabel}. The link works for ${opts.days} days.`,
     heading: "You have been invited",
     paragraphs: [

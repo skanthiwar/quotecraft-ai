@@ -596,6 +596,44 @@ describe("teams (real migrations, in-memory Postgres)", () => {
       expect(html).not.toContain("<script>");
       expect(html).not.toContain('<b onclick="x">');
     });
+    it("invite: with Resend set up it makes exactly one request, to the lowercased address, from the configured sender, with a link that joins", async () => {
+      const t = await team();
+      asRole(t.ws, "owner", t.owner);
+      vi.stubEnv("RESEND_API_KEY", "re_SECRETKEY"); vi.stubEnv("EMAIL_FROM", "QuoteCraft <no-reply@example.com>");
+      const f = vi.fn().mockResolvedValue({ ok: true, status: 200, text: async () => "" }); vi.stubGlobal("fetch", f);
+      try {
+        const res = await inviteRoute(j("POST", { email: "  Guest2@Example.COM ", role: "member" }));
+        expect(res.status).toBe(201);
+        expect(f).toHaveBeenCalledTimes(1);
+        const body = JSON.parse(f.mock.calls[0][1].body);
+        expect(body.to).toBe("guest2@example.com");
+        expect(body.from).toBe("QuoteCraft <no-reply@example.com>");
+        expect(body.subject).toContain("invited you to");
+        expect(body.html).toContain("as Member");
+        const token = /https:\/\/app\.example\.com\/join\/([A-Za-z0-9_-]+)/.exec(body.text)?.[1];
+        expect(token).toBeTruthy();
+        expect(await previewInvite(db, token!)).toMatchObject({ email: "guest2@example.com", role: "member" });
+        expect(JSON.stringify(await res.clone().json())).not.toContain("re_SECRETKEY");
+      } finally { vi.unstubAllEnvs(); vi.unstubAllGlobals(); }
+    });
+    it("invite: if the mail service refuses (for example an unverified domain), the invitation is kept and the owner gets the link, not a crash", async () => {
+      const t = await team();
+      asRole(t.ws, "owner", t.owner);
+      vi.stubEnv("RESEND_API_KEY", "re_SECRETKEY"); vi.stubEnv("EMAIL_FROM", "x@unverified.example");
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 403, text: async () => '{"message":"domain is not verified"}' }));
+      try {
+        const res = await inviteRoute(j("POST", { email: "later@example.com", role: "accountant" }));
+        expect(res.status).toBe(202);
+        const data = await res.json();
+        expect(data).toMatchObject({ emailSent: false });
+        expect(data.error).toMatch(/could not be sent/);
+        const token = /\/join\/([A-Za-z0-9_-]+)$/.exec(data.link)?.[1];
+        expect(token).toBeTruthy();
+        expect(JSON.stringify(data)).not.toContain("re_SECRETKEY");
+        expect(JSON.stringify(data)).not.toContain("not verified"); // the provider's raw message stays on the server
+        expect(await previewInvite(db, token!)).toMatchObject({ email: "later@example.com", role: "accountant" });
+      } finally { vi.unstubAllEnvs(); vi.unstubAllGlobals(); }
+    });
     it("invite: plain refusals for a member, a bad role, an existing member, and a full team", async () => {
       const t = await team(["member"]);
       asRole(t.ws, "member", t.members[0]);

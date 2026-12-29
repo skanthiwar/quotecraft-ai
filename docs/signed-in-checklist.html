@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuoteCraft AI: signed-in test checklist</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; color: #1a1d2e; max-width: 780px; margin: 24px auto; padding: 0 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 28px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #1a1d2e; break-after: avoid; }
+  p.meta { color: #555; margin: 0 0 12px; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid #ddd; break-inside: avoid; }
+  li::before { content: ""; flex: 0 0 16px; height: 16px; margin-top: 3px; border: 2px solid #1a1d2e; border-radius: 3px; }
+  .exp { color: #555; display: block; font-size: 13px; }
+  .note { border: 1px solid #999; padding: 8px 12px; margin: 12px 0; font-size: 13px; }
+  .write { display: block; border-bottom: 1px dotted #888; height: 18px; margin-top: 4px; }
+  @media print { body { margin: 0; max-width: none; font-size: 12px; } }
+</style>
+</head>
+<body>
+<h1>QuoteCraft AI: signed-in test checklist</h1>
+<p class="meta">Site: https://quotecraft-ai-ten.vercel.app &nbsp;|&nbsp; Date: ____________ &nbsp;|&nbsp; Tester: ____________ &nbsp;|&nbsp; Device / browser: ____________</p>
+
+<div class="note">
+<strong>Before you start.</strong> Local and live share one database, so everything you create here is real data. Use clearly named test records (for example "TEST client") and delete them afterwards. You need two email addresses you can open: your owner account, and a second one for the invited person. Never paste passwords or keys anywhere.
+Invitation emails only arrive once a sender domain is verified in Resend. If it is not verified, the "invitation sent" step may fail or the email may not arrive: note that as the result, it is not a code bug.
+</div>
+
+<h2>1. Team section (owner)</h2>
+<ul>
+<li><span>Settings shows a Team section with you listed first as Owner.</span></li>
+<li><span>The invite form offers Admin, Member and Accountant, and never Owner.</span></li>
+<li><span>A badly typed email (for example "abc") is refused with a plain message.</span></li>
+<li><span>Invite the second email as <strong>Accountant</strong>. A pending invitation appears in the list.</span></li>
+<li><span>Inviting the same email again replaces the pending one (still one row).</span></li>
+<li><span>Cancel a pending invitation: it disappears. Invite again for the next section.</span></li>
+</ul>
+
+<h2>2. Invitation email and accepting (second account)</h2>
+<ul>
+<li><span>The invitation email arrives, names the workspace and the role, and has a working button.<span class="exp">If it does not arrive, write "no sender domain" below.</span></span></li>
+<li><span>Open the link while signed out: it asks you to sign in or sign up, then returns to the invite.</span></li>
+<li><span>Open the link signed in with a <em>different</em> email than invited: it is refused.</span></li>
+<li><span>Open the link signed in as the invited email: you join with the Accountant role.</span></li>
+<li><span>Open the same link again: it says the link is not valid (single use).</span></li>
+<li><span>A made-up link such as /join/abc123 says "not valid" and shows no workspace name.</span></li>
+</ul>
+
+<h2>3. Switching workspaces (second account)</h2>
+<ul>
+<li><span>The top bar shows a workspace switcher with your own workspace and the owner's.</span></li>
+<li><span>Switching to the owner's workspace shows the owner's documents and clients.</span></li>
+<li><span>Switching back shows your own again. Reload the page: the choice is kept.</span></li>
+</ul>
+
+<h2>4. Accountant view-only (second account, in the owner's workspace)</h2>
+<ul>
+<li><span>The menu leaves out Proposals and Templates.</span></li>
+<li><span>No "+ New" buttons on Invoices, Quotations, Clients or Expenses.</span></li>
+<li><span>Open an invoice: fields are locked, Save is hidden, Download PDF still works.</span></li>
+<li><span>Open an expense and a client: fields locked, no Save, no Delete.</span></li>
+<li><span>Reports and the profit view open and show numbers.</span></li>
+<li><span>Settings shows no business profile, gateway or billing sections.</span></li>
+<li><span>Typing /proposals/new in the address bar shows a "not allowed" page naming your role, with a way back.</span></li>
+<li><span>No billing or trial banner is shown.</span></li>
+</ul>
+
+<h2>5. Role changes and removal (owner)</h2>
+<ul>
+<li><span>Change the second person to Member: after a reload on their side they can create and edit, but cannot delete.</span></li>
+<li><span>Change to Admin: they can invite members and accountants, but not another admin.</span></li>
+<li><span>An admin cannot remove or change the owner.</span></li>
+<li><span>Remove the second person: on their next click they lose access to the owner's workspace and land in their own.</span></li>
+<li><span>The owner has no Leave button and cannot be removed.</span></li>
+</ul>
+
+<h2>6. Expenses (owner)</h2>
+<ul>
+<li><span>Add an expense with a category, amount and GST amount. It appears in the list.</span></li>
+<li><span>GST larger than the amount is refused.</span></li>
+<li><span>Edit it, then delete it. It disappears.</span></li>
+<li><span>Filter by month and category: the list and totals change to match.</span></li>
+<li><span>Download the CSV: opens in a spreadsheet with the right rows and amounts.</span></li>
+<li><span>The dashboard card "Spent in this month" matches your expenses.</span></li>
+<li><span>Invoices, "Money in and out": Received, Spent and Kept add up by hand. Month rows show.</span></li>
+</ul>
+
+<h2>7. Numbering when issued (owner)</h2>
+<ul>
+<li><span>Save a new invoice as a draft: it has no number yet.</span></li>
+<li><span>Issue it: it gets the next number now (check Settings, Document numbers for the style).</span></li>
+<li><span>Issue a second invoice: its number is exactly one higher.</span></li>
+<li><span>An issued invoice cannot be deleted, only cancelled.</span></li>
+<li><span>Recording a payment or a credit note on a draft invoice is refused.</span></li>
+<li><span>Delete the test drafts, clients and expenses when done.</span></li>
+</ul>
+
+<h2>8. Real phone</h2>
+<ul>
+<li><span>Do sections 1, 4, 6 and 7 on a real phone. Nothing is cut off at the sides, nothing needs sideways scrolling.</span></li>
+<li><span>The bottom tab bar shows 7 tabs and every tab can be tapped easily.</span></li>
+<li><span>The workspace switcher opens and picks a workspace with a thumb.</span></li>
+<li><span>Forms: the keyboard does not hide the field you type in; amounts bring up a number keypad.</span></li>
+<li><span>Download PDF opens or saves on the phone, and the amounts on it are right.</span></li>
+<li><span>Add to home screen works and the app opens full screen.</span></li>
+</ul>
+
+<h2>Problems found</h2>
+<p>Write the section number and what you saw (a screenshot helps).</p>
+<span class="write"></span><span class="write"></span><span class="write"></span><span class="write"></span><span class="write"></span><span class="write"></span>
+</body>
+</html>
