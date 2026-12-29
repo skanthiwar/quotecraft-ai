@@ -53,6 +53,8 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 - Sign-up with email verification, sign-in, password reset, a personal workspace for every user, a full data export and account deletion.
 - **Team and roles:** invite people by email (up to 5 per workspace) as admin, member or read-only accountant; the owner keeps billing, online payments, the daily summary and the data export. Every API route checks the role on the server, and a person with several workspaces switches between them in the top bar. The invitation email only reaches real inboxes once a sender domain is verified; until then the owner gets the link to pass on. The owner can hand the workspace to another member: an offer they must accept (7 days), the old owner becomes admin, saved online-payment keys and the daily summary are switched off, and it is blocked while a paid subscription runs.
 - **Installable app (PWA):** add it to a phone's home screen. It still needs a connection: nothing private is cached.
+- **Owner handover:** the owner can offer the workspace to a teammate (an email with a link, valid for 7 days); on acceptance ownership moves and the old owner becomes an admin. Every step is checked on the server and the offer can be withdrawn. Table: `ownership_transfers` (migration 0037).
+- **Free trial:** once billing is on, every new workspace gets a 30-day trial counted from sign-up, with a banner and an ending-soon email. After it the account stays, with all its data, on the Free plan (10 documents a month, 5 AI drafts, 1 schedule) and is asked to subscribe; export stays open. Addresses in `FULL_ACCESS_EMAILS` (the product owner's own workspace) never have a trial or limits.
 - Plans and billing: Free and Pro, with limits enforced on the server, and Razorpay subscriptions confirmed by signed webhooks. Until all four Razorpay variables are set, everyone is on an unlimited "beta" plan.
 - Search, dashboard, a recent-activity log (short list with filters, day groups and folded repeats), rate limits, a strict Content-Security-Policy, a health check and structured logs ([docs/monitoring.md](docs/monitoring.md)).
 
@@ -149,11 +151,13 @@ src/lib/share/           Share links, the public document, client acceptance
 src/lib/email/           Emailing documents, reminders (single, batch, combined, automatic), scheduled sending
 src/lib/billing/         Plans, limits, Razorpay
 src/lib/pdf/             PDF layouts (@react-pdf/renderer)
+src/lib/brand/           The per-business accent colour: presets, contrast rule, CSS variables
 design/mockups/          Static HTML design mockups (reference only)
 docs/                    Decision log, monitoring guide, research notes
 ```
 
 Design tokens live in `src/app/globals.css`. Change colours and fonts there, not in individual components.
+The look is editorial: warm charcoal (`#1D2124`) and copper (`#B4693A`) on warm paper (`#F5F1EA`), serif headings (Newsreader), Inter for text, flat surfaces, links in dark copper (`#8F5129`). The same palette is used in the emails (`src/lib/email/templates.ts`), the PDFs (`src/lib/pdf/`), the app manifest and the icons (`src/app/icon.svg`, `favicon.ico`, `/pwa-icons/`). A business can recolour only what its own clients see (see "Your own colour" above); QuoteCraft's own screens and emails never change. Token names such as `indigo` are historical: they now hold the charcoal. Looks are kept as git tags (`design-v1-indigo`, `design-v2-emerald`, `design-v3-editorial` is the current one).
 The pages are built to work from 320px wide phones up to large desktops.
 
 ## Environment variables
