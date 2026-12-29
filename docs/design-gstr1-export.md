@@ -1,4 +1,4 @@
-# Design: GSTR-1 preparation and export (proposal, not built yet)
+# Design: GSTR-1 preparation and export (approved and built, no migration)
 
 ## What it is, and what it is not
 A page that turns the issued invoices and credit notes for a month or a quarter into the tables of Form GSTR-1, checks them for problems, and lets the owner or their accountant download each table. It is **working data for filing, not filing**: QuoteCraft never talks to the GST portal, never files, and the page says so. An accountant should look at it before anything is filed.
@@ -54,3 +54,7 @@ Tested against sample data and the existing money engine. Never tested against t
 1. Version 1 without the portal JSON (tables and CSVs only, JSON later once someone can test an upload): agree?
 2. Table 13: show the gaps for the accountant now (proposed), and decide separately whether to number invoices only when issued?
 3. Units: flag goods lines that have no unit now (proposed), and add an optional unit box to lines as a later small step?
+
+## Update after building
+- Owner approved the proposals: no portal JSON in version 1, gaps listed for the accountant, goods lines without a unit flagged.
+- The large-invoice limit (Table 5) was confirmed from the GST portal's user guide and Tally's help as Rs 1,00,000 for periods from August 2024 (Rs 2,50,000 before). It is the named constant `B2CL_LIMIT_MINOR`; still confirm with an accountant.

@@ -42,9 +42,12 @@ export function GstRegisterView({ reg, today }: { reg: GstRegister; today: strin
         title="GST sales register"
         description="Every issued invoice and credit note in a period with its taxable value and GST, ready to hand to your accountant."
         actions={
-          <a href={csvHref} download className={buttonClasses("secondary")}>
-            <Download aria-hidden className="size-4" /> Download CSV
-          </a>
+          <>
+            <Link href="/reports/gstr1" className={buttonClasses("secondary")}>GSTR-1 preparation</Link>
+            <a href={csvHref} download className={buttonClasses("secondary")}>
+              <Download aria-hidden className="size-4" /> Download CSV
+            </a>
+          </>
         }
       />
 

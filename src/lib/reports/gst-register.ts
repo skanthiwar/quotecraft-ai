@@ -274,7 +274,7 @@ export async function gstRegister(db: AppDb, workspaceId: string, from: string, 
 }
 
 /** A cell of text that a spreadsheet must never run as a formula (a client could be named "=HYPERLINK(...)"). */
-function textCell(v: string): string {
+export function textCell(v: string): string {
   const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
