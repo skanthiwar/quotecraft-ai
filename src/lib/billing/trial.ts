@@ -56,13 +56,11 @@ export function trialState(input: {
   return { phase: "expired", endedOn: endsOn };
 }
 
-/** When the person who owns this workspace signed up. */
-export async function ownerSignedUpAt(db: Pick<AppDb, "select">, workspaceId: string): Promise<Date | null> {
-  const [row] = await db
-    .select({ at: schema.user.createdAt })
-    .from(schema.workspaces)
-    .innerJoin(schema.user, eq(schema.user.id, schema.workspaces.ownerUserId))
-    .where(eq(schema.workspaces.id, workspaceId))
-    .limit(1);
+/**
+ * When the trial starts counting for this workspace: when the workspace was created. For every account this is the moment of
+ * sign-up (the workspace is made at sign-up), and unlike the owner's sign-up date it does not change when ownership is handed to someone else.
+ */
+export async function workspaceStartedAt(db: Pick<AppDb, "select">, workspaceId: string): Promise<Date | null> {
+  const [row] = await db.select({ at: schema.workspaces.createdAt }).from(schema.workspaces).where(eq(schema.workspaces.id, workspaceId)).limit(1);
   return row?.at ?? null;
 }

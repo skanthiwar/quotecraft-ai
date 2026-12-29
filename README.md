@@ -50,7 +50,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 
 **Account and platform**
 - Sign-up with email verification, sign-in, password reset, a personal workspace for every user, a full data export and account deletion.
-- **Team and roles:** invite people by email (up to 5 per workspace) as admin, member or read-only accountant; the owner keeps billing, online payments, the daily summary and the data export. Every API route checks the role on the server, and a person with several workspaces switches between them in the top bar. The invitation email only reaches real inboxes once a sender domain is verified; until then the owner gets the link to pass on.
+- **Team and roles:** invite people by email (up to 5 per workspace) as admin, member or read-only accountant; the owner keeps billing, online payments, the daily summary and the data export. Every API route checks the role on the server, and a person with several workspaces switches between them in the top bar. The invitation email only reaches real inboxes once a sender domain is verified; until then the owner gets the link to pass on. The owner can hand the workspace to another member: an offer they must accept (7 days), the old owner becomes admin, saved online-payment keys and the daily summary are switched off, and it is blocked while a paid subscription runs.
 - **Installable app (PWA):** add it to a phone's home screen. It still needs a connection: nothing private is cached.
 - Plans and billing: Free and Pro, with limits enforced on the server, and Razorpay subscriptions confirmed by signed webhooks. Until all four Razorpay variables are set, everyone is on an unlimited "beta" plan.
 - Search, dashboard, a recent-activity log (short list with filters, day groups and folded repeats), rate limits, a strict Content-Security-Policy, a health check and structured logs ([docs/monitoring.md](docs/monitoring.md)).
@@ -60,7 +60,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 - Taking payments online for your invoices (a payment gateway). Pay by UPI is a shortcut only: you record the payment yourself.
 - Emailing to real clients needs a verified sender domain in Resend; until then every email only reaches your own address.
 - E-invoicing through the government API. The by-hand route is built; sending straight to the portal needs an approved provider (GSP).
-- Team: handing the owner role to someone else, per-seat pricing. Expenses: foreign-currency totals, reading bills with AI. GSTR-1: the portal JSON file, exports, SEZ and reverse charge.
+- Team: per-seat pricing. Expenses: foreign-currency totals, reading bills with AI. GSTR-1: the portal JSON file, exports, SEZ and reverse charge.
 - A real browser, phone and portal run of the newest features: they are tested in code, not clicked through on a device.
 - Error tracking (Sentry), an uptime monitor and CAPTCHA keys. They need accounts the app cannot create.
 

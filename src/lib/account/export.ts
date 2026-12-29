@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import { schema, type AppDb } from "@/db";
 
 export const EXPORT_FORMAT = "quotecraft-export-v1";
@@ -55,6 +55,14 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     .where(eq(schema.expenseBills.workspaceId, workspaceId))
     .orderBy(asc(schema.expenseBills.uploadedAt));
   const recurringExpenseRows = await db.select().from(schema.recurringExpenses).where(eq(schema.recurringExpenses.workspaceId, workspaceId)).orderBy(asc(schema.recurringExpenses.createdAt));
+  const handoverRows = await db
+    .select({ status: schema.ownershipTransfers.status, createdAt: schema.ownershipTransfers.createdAt, expiresAt: schema.ownershipTransfers.expiresAt, resolvedAt: schema.ownershipTransfers.resolvedAt, fromUserId: schema.ownershipTransfers.fromUserId, toUserId: schema.ownershipTransfers.toUserId })
+    .from(schema.ownershipTransfers)
+    .where(eq(schema.ownershipTransfers.workspaceId, workspaceId))
+    .orderBy(asc(schema.ownershipTransfers.createdAt));
+  const handoverIds = [...new Set(handoverRows.flatMap((h) => [h.fromUserId, h.toUserId]))];
+  const handoverNames = new Map((handoverIds.length ? await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, handoverIds)) : []).map((r) => [r.id, r.name] as const));
+  const nameOf = (id: string) => handoverNames.get(id) ?? "Unknown";
   const memberRows = await db
     .select({ name: schema.user.name, email: schema.user.email, role: schema.workspaceMembers.role, joinedAt: schema.workspaceMembers.createdAt })
     .from(schema.workspaceMembers)
@@ -100,6 +108,8 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     recurringExpenses: recurringExpenseRows.map(({ workspaceId: _x, createdByUserId: _u, amountMinor, gstMinor, ...x }) => (void _x, void _u, { ...x, amountMinor: amountMinor.toString(), gstMinor: gstMinor.toString() })),
     einvoiceRecords: einvoiceRows.map(({ workspaceId: _w, enteredBy: _e, ...x }) => (void _w, void _e, x)),
     team: memberRows,
+    // Who offered the workspace to whom (names, never ids).
+    ownershipOffers: handoverRows.map((h) => ({ status: h.status, offeredAt: h.createdAt, expiresAt: h.expiresAt, resolvedAt: h.resolvedAt, from: nameOf(h.fromUserId), to: nameOf(h.toUserId) })),
     reminderSchedules: reminderRows.map(({ workspaceId: _s, ...x }) => (void _s, x)),
     recurringInvoices: schedules.map(({ workspaceId: _r, ...s }) => (void _r, s)),
     templates: templates.map(({ workspaceId: _t, createdByUserId: _u, ...t }) => (void _t, void _u, t)),

@@ -15,12 +15,13 @@ import type { WorkspaceRole } from "@/db/schema/workspace";
  *  digest      the owner's daily email summary
  *  billing     plan and subscription
  *  data_export download everything, delete the account
+ *  ownership   offer the workspace to another member (accepting is the other person's own choice and needs only "view")
  */
-export const actions = ["view", "write", "delete", "automation", "settings", "activity", "team", "gateway", "digest", "billing", "data_export"] as const;
+export const actions = ["view", "write", "delete", "automation", "settings", "activity", "team", "gateway", "digest", "billing", "data_export", "ownership"] as const;
 export type Action = (typeof actions)[number];
 
 const ALL: readonly Action[] = actions;
-const OWNER_ONLY: readonly Action[] = ["gateway", "digest", "billing", "data_export"];
+const OWNER_ONLY: readonly Action[] = ["gateway", "digest", "billing", "data_export", "ownership"];
 
 export const PERMISSIONS: Record<WorkspaceRole, readonly Action[]> = {
   owner: ALL,

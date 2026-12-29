@@ -10,6 +10,7 @@ import { logEvent } from "@/lib/log";
 import { clearFailures, lockMessage, lockStatus, recordFailure } from "./lockout";
 import { sendEmail, type EmailSender } from "@/lib/email/send-email";
 import { resetPasswordEmail, verificationEmail } from "@/lib/email/templates";
+import { hasOpenOfferFrom } from "@/lib/team/ownership";
 import { hasOtherMembers } from "@/lib/team/repo";
 import { resolveAppUrls } from "./urls";
 
@@ -75,6 +76,9 @@ export function createAuth({ db, baseURL, secret, sendEmail, trustedOrigins, wit
           // An owner with teammates would wipe the whole team's data by deleting the account, so they must remove the team first.
           const owned = await db.select({ id: schema.workspaces.id }).from(schema.workspaces).where(eq(schema.workspaces.ownerUserId, u.id));
           for (const w of owned) {
+            if (await hasOpenOfferFrom(db, u.id)) {
+              throw new APIError("BAD_REQUEST", { code: "OWNERSHIP_OFFER_OPEN", message: "You have offered this workspace to someone and they have not answered yet. Cancel the offer in Settings, then delete your account." });
+            }
             if (await hasOtherMembers(db, w.id)) {
               throw new APIError("BAD_REQUEST", { code: "TEAM_EXISTS", message: "Your workspace still has team members. Remove them in Settings, then delete your account." });
             }

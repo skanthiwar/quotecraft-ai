@@ -5,7 +5,7 @@ import { getSubscription } from "@/lib/billing/repo";
 import { planFor } from "@/lib/billing/entitlement";
 import { PRO_PRICE_INR_PER_MONTH } from "@/lib/billing/plans";
 import { billingEnabled } from "@/lib/billing/razorpay";
-import { ownerSignedUpAt, trialState } from "@/lib/billing/trial";
+import { workspaceStartedAt, trialState } from "@/lib/billing/trial";
 import { todayIst } from "@/lib/dates";
 import { TrialBanner } from "./trial-banner";
 import { TrialEndedPopup } from "./trial-ended-popup";
@@ -17,7 +17,7 @@ export async function TrialNotice() {
   // The trial and the plan are the owner's business: teammates are not shown (or asked to pay for) them.
   if (!can(session.role, "billing")) return null;
   const db = getDb();
-  const [sub, at] = await Promise.all([getSubscription(db, session.workspaceId), ownerSignedUpAt(db, session.workspaceId)]);
+  const [sub, at] = await Promise.all([getSubscription(db, session.workspaceId), workspaceStartedAt(db, session.workspaceId)]);
   if (!at) return null;
   const state = trialState({ signedUpAt: at, billingOn: true, subscribed: planFor(sub, true) === "pro" });
   if (state.phase === "trial") return <TrialBanner state={state} />;

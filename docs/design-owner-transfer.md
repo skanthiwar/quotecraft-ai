@@ -1,4 +1,6 @@
-# Design note: handing the owner role to someone else (proposal, nothing built yet)
+# Design note: handing the owner role to someone else (approved and built; migration 0037)
+
+Built as recommended: two-step offer the other person must accept, old owner becomes admin, online-payment keys and the owner daily summary are removed on handover, blocked while a paid subscription runs, trial counts from workspace creation, offer lasts 7 days, one open offer per workspace. The migration drafted below as 0036 is actually **0037** (table `ownership_transfers`).
 
 Follow-up to team roles (`docs/design-team-roles.md`, migration 0034). Today the owner can never change: "the owner role is never handed out" and the owner cannot leave. A freelancer who sells the business, or hands it to a partner, has no way out.
 

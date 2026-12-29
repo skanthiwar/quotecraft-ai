@@ -92,7 +92,7 @@ describe("billing in the database (real migrations, in-memory Postgres)", () => 
     db = pg as unknown as AppDb;
     for (let i = 0; i < 2; i++) {
       await db.insert(schema.user).values({ id: `bl${i}`, name: "U", email: `bl${i}@example.com`, emailVerified: true, createdAt: new Date("2020-01-01T00:00:00Z") }); // long past any trial
-      const [w] = await db.insert(schema.workspaces).values({ name: "W", ownerUserId: `bl${i}` }).returning();
+      const [w] = await db.insert(schema.workspaces).values({ name: "W", ownerUserId: `bl${i}`, createdAt: new Date("2020-01-01T00:00:00Z") }).returning();
       ws.push(w.id);
       users.push(`bl${i}`);
     }
@@ -170,7 +170,7 @@ describe("billing in the database (real migrations, in-memory Postgres)", () => 
     billingOn();
     const provider = { draft: async () => ({}) } as never;
     const task = async () => ({ inputTokens: 1, outputTokens: 1 });
-    const fresh = (await db.insert(schema.workspaces).values({ name: "W3", ownerUserId: users[0] }).returning())[0].id;
+    const fresh = (await db.insert(schema.workspaces).values({ name: "W3", ownerUserId: users[0], createdAt: new Date("2020-01-01T00:00:00Z") }).returning())[0].id;
     for (let i = 0; i < 5; i++) expect(await runAi({ db, provider, workspaceId: fresh, today }, task)).toMatchObject({ ok: true });
     const r = await runAi({ db, provider, workspaceId: fresh, today }, task);
     expect(r).toMatchObject({ ok: false, reason: "limit" });
@@ -179,7 +179,7 @@ describe("billing in the database (real migrations, in-memory Postgres)", () => 
 
   it("repeating invoices follow the plan's allowance", async () => {
     billingOn();
-    const fresh = (await db.insert(schema.workspaces).values({ name: "W4", ownerUserId: users[1] }).returning())[0].id;
+    const fresh = (await db.insert(schema.workspaces).values({ name: "W4", ownerUserId: users[1], createdAt: new Date("2020-01-01T00:00:00Z") }).returning())[0].id;
     const mk = async () => {
       const p = prepareDocument({ type: "invoice", clientName: "A", title: "T", notes: "", form: { currency: "INR", lines: [{ id: "a", description: "x", quantity: "1", unitPrice: "100" }], discountKind: "none", discountValue: "", taxKind: "none", gstRatePercent: "18" } });
       if (!p.ok) throw new Error("bad");

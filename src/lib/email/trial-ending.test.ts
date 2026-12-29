@@ -25,7 +25,7 @@ describe("trial ending email (real migrations, in-memory Postgres, stubbed Resen
     n += 1;
     const id = `te${n}`;
     await db.insert(schema.user).values({ id, name: "Owner", email: `${id}@example.com`, emailVerified: o.verified ?? true, createdAt: at(signedUp) });
-    const [w] = await db.insert(schema.workspaces).values({ name: "W", ownerUserId: id }).returning();
+    const [w] = await db.insert(schema.workspaces).values({ name: "W", ownerUserId: id, createdAt: at(signedUp) }).returning();
     return { id, workspaceId: w.id, email: `${id}@example.com` };
   }
 

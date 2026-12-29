@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { index, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 
@@ -66,4 +67,36 @@ export const workspaceInvites = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [uniqueIndex("workspace_invites_token_uniq").on(t.tokenHash), index("workspace_invites_workspace_idx").on(t.workspaceId)],
+);
+
+export const ownershipStatuses = ["pending", "accepted", "declined", "cancelled"] as const;
+export type OwnershipStatus = (typeof ownershipStatuses)[number];
+
+/**
+ * An offer to hand a workspace to another member. Nothing changes until that member accepts. At most ONE offer is open (pending) per
+ * workspace (a partial unique index). An offer that has passed `expires_at`, or whose person is no longer a member, is simply not valid
+ * (it is closed the next time someone makes an offer). Deleting the workspace or either person deletes the row.
+ */
+export const ownershipTransfers = pgTable(
+  "ownership_transfers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    fromUserId: text("from_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    toUserId: text("to_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ownershipStatuses }).notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("ownership_transfers_one_open_idx").on(t.workspaceId).where(sql`status = 'pending'`),
+    index("ownership_transfers_to_user_idx").on(t.toUserId),
+  ],
 );

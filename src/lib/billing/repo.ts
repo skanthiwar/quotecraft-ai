@@ -3,7 +3,7 @@ import { schema, type AppDb } from "@/db";
 import { planFor } from "./entitlement";
 import { PLANS, type PlanId, type PlanLimits } from "./plans";
 import { billingEnabled, type RzpSubscription } from "./razorpay";
-import { ownerSignedUpAt, trialState } from "./trial";
+import { workspaceStartedAt, trialState } from "./trial";
 
 const { subscriptions: s, billingEvents: ev, documents: d, recurringInvoices: ri } = schema;
 
@@ -20,7 +20,7 @@ export async function planOf(db: Pick<AppDb, "select">, workspaceId: string, bil
   let id = planFor(await getSubscription(db, workspaceId), true, now);
   if (id === "free") {
     // Never paid (or lapsed): the free introductory period counts for accounts that have not finished it.
-    const at = await ownerSignedUpAt(db, workspaceId);
+    const at = await workspaceStartedAt(db, workspaceId);
     if (at && trialState({ signedUpAt: at, billingOn: true, subscribed: false, now }).phase === "trial") id = "trial";
   }
   return { id, limits: PLANS[id] };

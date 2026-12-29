@@ -6,12 +6,20 @@ import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/text-field";
 import type { WorkspaceRole } from "@/db/schema/workspace";
 import { assignableRoles, canManage, roleDescriptions, roleLabels } from "@/lib/auth/permissions";
+import { handoverConsequences, receiveConsequences } from "@/lib/team/ownership-text";
 
 export interface TeamMemberView {
   userId: string;
   name: string;
   email: string;
   role: WorkspaceRole;
+}
+/** The workspace offered to someone, waiting for their answer. */
+export interface OwnershipOfferView {
+  fromName: string;
+  toUserId: string;
+  toName: string;
+  expiresLabel: string;
 }
 export interface TeamInviteView {
   id: string;
@@ -29,6 +37,8 @@ export function TeamPanel({
   invites,
   maxMembers,
   canManageTeam,
+  offer = null,
+  handoverBlockedReason = null,
 }: {
   workspaceName: string;
   myUserId: string;
@@ -37,6 +47,10 @@ export function TeamPanel({
   invites: TeamInviteView[];
   maxMembers: number;
   canManageTeam: boolean;
+  /** The open offer to hand the workspace over, if any. */
+  offer?: OwnershipOfferView | null;
+  /** Why the owner cannot hand over right now (a paid subscription), or null. */
+  handoverBlockedReason?: string | null;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -47,6 +61,9 @@ export function TeamPanel({
   const [link, setLink] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [handing, setHanding] = useState(false);
+  const [handTo, setHandTo] = useState("");
+  const [handName, setHandName] = useState("");
 
   async function call(url: string, method: string, body?: unknown): Promise<{ ok: boolean; data: { error?: string; link?: string; emailSent?: boolean } | null }> {
     setBusy(true);
@@ -97,7 +114,35 @@ export function TeamPanel({
     window.location.assign("/dashboard");
   }
 
+  async function offerWorkspace(e: React.FormEvent) {
+    e.preventDefault();
+    const r = await call("/api/team/ownership", "POST", { userId: handTo, confirmName: handName });
+    if (!r.ok) return setStatus({ kind: "error", text: r.data?.error ?? "Could not send the offer." });
+    setHanding(false);
+    setHandTo("");
+    setHandName("");
+    setStatus({ kind: "ok", text: "Offer sent. Nothing changes until they accept it." });
+    router.refresh();
+  }
+  async function cancelOffer() {
+    const r = await call("/api/team/ownership", "DELETE");
+    setStatus(r.ok ? { kind: "ok", text: "Offer cancelled." } : { kind: "error", text: r.data?.error ?? "Could not cancel the offer." });
+    router.refresh();
+  }
+  async function respond(decision: "accept" | "decline") {
+    const r = await call("/api/team/ownership/respond", "POST", { decision });
+    if (!r.ok) {
+      setStatus({ kind: "error", text: r.data?.error ?? "Could not send your answer." });
+      return router.refresh();
+    }
+    // A full page load on purpose: the server must see the new role.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/settings");
+  }
+
   const seatsUsed = members.length + invites.length;
+  const candidates = members.filter((m) => m.userId !== myUserId);
+  const nameMatches = handName.trim() === workspaceName.trim();
 
   return (
     <section aria-label="Team" className="mt-8 rounded-lg border border-border bg-surface p-5 shadow-sm">
@@ -181,6 +226,73 @@ export function TeamPanel({
             {roleDescriptions[role as WorkspaceRole]} Up to {maxMembers} people, counting invitations that are waiting ({seatsUsed} used). The person must sign in or sign up with this exact email address.
           </p>
         </form>
+      )}
+
+      {offer && offer.toUserId === myUserId && (
+        <div role="region" aria-label="Offer of ownership" className="mt-5 rounded-md border border-warning-ink/20 bg-warning-bg p-4">
+          <h3 className="text-sm font-bold text-warning-ink">{offer.fromName} offers you ownership of {workspaceName}</h3>
+          <p className="mt-1 text-xs text-warning-ink">Open until {offer.expiresLabel}. Nothing changes unless you accept. If you accept:</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-warning-ink">
+            {receiveConsequences.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button size="sm" disabled={busy} onClick={() => respond("accept")}>Accept ownership</Button>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => respond("decline")}>Decline</Button>
+          </div>
+        </div>
+      )}
+
+      {myRole === "owner" && (
+        <div className="mt-5 border-t border-border pt-5">
+          <h3 className="text-sm font-bold">Hand over ownership</h3>
+          {offer ? (
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <p className="min-w-0 flex-1 text-sm text-ink-2">Waiting for {offer.toName} to answer. The offer is open until {offer.expiresLabel}. Nothing has changed yet.</p>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={cancelOffer}>Cancel offer</Button>
+            </div>
+          ) : handoverBlockedReason ? (
+            <p className="mt-2 text-sm text-ink-2">{handoverBlockedReason}</p>
+          ) : candidates.length === 0 ? (
+            <p className="mt-2 text-xs text-ink-3">To hand this workspace to someone, first invite them and let them join as a member or admin. Then you can offer it here.</p>
+          ) : !handing ? (
+            <>
+              <p className="mt-1 text-xs text-ink-3">Offer this workspace to a person who is already in it. They have to accept before anything changes.</p>
+              <div className="mt-3">
+                <Button variant="secondary" size="sm" onClick={() => setHanding(true)}>Hand over ownership…</Button>
+              </div>
+            </>
+          ) : (
+            <form onSubmit={offerWorkspace} noValidate className="mt-3 grid gap-3">
+              <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink-2">
+                Who should own it
+                <select value={handTo} onChange={(e) => setHandTo(e.target.value)} className={`${inputClass} border-border font-normal`}>
+                  <option value="">Choose a person</option>
+                  {candidates.map((c) => (
+                    <option key={c.userId} value={c.userId}>{c.name} ({roleLabels[c.role]})</option>
+                  ))}
+                </select>
+              </label>
+              <div>
+                <p className="text-xs font-semibold text-ink-2">If they accept:</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-ink-2">
+                  {handoverConsequences.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              </div>
+              <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink-2">
+                Type the workspace name to confirm: <span className="break-words font-bold text-ink">{workspaceName}</span>
+                <input value={handName} onChange={(e) => setHandName(e.target.value)} maxLength={200} autoComplete="off" className={`${inputClass} border-border font-normal`} />
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="submit" size="sm" disabled={busy || !handTo || !nameMatches}>Send the offer</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setHanding(false)}>Cancel</Button>
+              </div>
+            </form>
+          )}
+        </div>
       )}
 
       {link && (

@@ -80,7 +80,7 @@ describe("the permission table", () => {
     for (const r of ROLES) expect([...PERMISSIONS[r]].sort(), r).toEqual([...expected[r]].sort());
   });
   it("only the owner has the owner-only actions", () => {
-    for (const a of ["gateway", "digest", "billing", "data_export"] as const) {
+    for (const a of ["gateway", "digest", "billing", "data_export", "ownership"] as const) {
       expect(ROLES.filter((r) => can(r, a)), a).toEqual(["owner"]);
     }
   });

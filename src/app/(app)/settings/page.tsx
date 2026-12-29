@@ -14,6 +14,7 @@ import { listAudit } from "@/lib/audit";
 import { TeamPanel } from "@/components/settings/team-panel";
 import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
+import { getOpenOffer, handoverBlock } from "@/lib/team/ownership";
 import { MAX_MEMBERS, listMembers, listMyWorkspaces, listPendingInvites } from "@/lib/team/repo";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { formatIsoDate, todayIst } from "@/lib/dates";
@@ -30,7 +31,7 @@ export default async function Page() {
   const role = session.role;
   const ws = session.workspaceId;
   // Each part of the page loads only for a role that may see it. The server checks the matching actions again.
-  const [p, activity, digest, gateway, numberStyle, nextFinancial, nextCalendar, members, invites, mine, einvoiceOn] = await Promise.all([
+  const [p, activity, digest, gateway, numberStyle, nextFinancial, nextCalendar, members, invites, mine, einvoiceOn, offer, blocked] = await Promise.all([
     can(role, "settings") ? getBusinessProfile(db, ws) : null,
     can(role, "activity") ? listAudit(db, ws, 100) : null,
     can(role, "digest") ? getDigestSetting(db, ws) : null,
@@ -42,6 +43,8 @@ export default async function Page() {
     can(role, "team") ? listPendingInvites(db, ws) : [],
     listMyWorkspaces(db, session.user.id),
     can(role, "settings") ? getEinvoiceEnabled(db, ws) : null,
+    getOpenOffer(db, ws),
+    can(role, "ownership") ? handoverBlock(db, ws) : null,
   ]);
   const workspaceName = mine.find((m) => m.id === ws)?.name ?? "Your workspace";
   const today = todayIst();
@@ -87,6 +90,8 @@ export default async function Page() {
         invites={invites.map((i) => ({ id: i.id, email: i.email, role: i.role, expiresLabel: formatIsoDate(todayIst(i.expiresAt)) }))}
         maxMembers={MAX_MEMBERS}
         canManageTeam={can(role, "team")}
+        offer={offer ? { fromName: offer.fromName, toUserId: offer.toUserId, toName: offer.toName, expiresLabel: formatIsoDate(todayIst(offer.expiresAt)) } : null}
+        handoverBlockedReason={blocked}
       />
       <InstallApp />
       {activity && <ActivityLog now={new Date().toISOString()} rows={activity.map((r) => ({ id: r.id, action: r.action, summary: r.summary, ip: r.ip, createdAt: r.createdAt.toISOString() }))} />}

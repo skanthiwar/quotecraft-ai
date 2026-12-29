@@ -284,3 +284,21 @@ export function invitationEmail(opts: { to: string; workspaceName: string; invit
     ],
   });
 }
+
+/** Tells a member that the owner has offered them the workspace. Nothing changes until they accept it in Settings. */
+export function ownershipOfferEmail(opts: { to: string; workspaceName: string; fromName: string; days: number; url: string }): EmailMessage {
+  return actionEmail({
+    to: opts.to,
+    subject: `${subjectPart(opts.fromName) || "The owner"} wants to hand ${subjectPart(opts.workspaceName) || "a workspace"} over to you`,
+    preheader: `Open Settings to accept or decline. The offer is open for ${opts.days} days.`,
+    heading: "You have been offered a workspace",
+    paragraphs: [
+      `${opts.fromName} has offered to make you the owner of ${opts.workspaceName} on QuoteCraft AI.`,
+      "As owner you would manage billing and online payments, and could delete the account. Online-payment keys saved by the current owner are removed, so Pay now stays off until you connect your own.",
+      "Nothing changes unless you accept. Open Settings, then Team, to read what changes and to accept or decline.",
+    ],
+    buttonLabel: "Open Settings",
+    url: opts.url,
+    notes: [`The offer is open for ${opts.days} days.`, "If you were not expecting this, decline it or ignore this email."],
+  });
+}

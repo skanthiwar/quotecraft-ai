@@ -47,12 +47,12 @@ export async function runTrialEndingNotices(
   const latestSignup = new Date(`${addDays(today, ENDING_SOON_DAYS - days)}T23:59:59+05:30`);
 
   const candidates = await db
-    .select({ workspaceId: w.id, userId: schema.user.id, email: schema.user.email, signedUpAt: schema.user.createdAt, status: s.status, currentPeriodEnd: s.currentPeriodEnd })
+    .select({ workspaceId: w.id, userId: schema.user.id, email: schema.user.email, signedUpAt: w.createdAt, status: s.status, currentPeriodEnd: s.currentPeriodEnd })
     .from(w)
     .innerJoin(schema.user, eq(schema.user.id, w.ownerUserId))
     .leftJoin(s, eq(s.workspaceId, w.id))
     .leftJoin(n, eq(n.workspaceId, w.id))
-    .where(and(isNull(n.workspaceId), eq(schema.user.emailVerified, true), lte(schema.user.createdAt, latestSignup)))
+    .where(and(isNull(n.workspaceId), eq(schema.user.emailVerified, true), lte(w.createdAt, latestSignup)))
     .limit(MAX_PER_RUN);
 
   for (const c of candidates) {

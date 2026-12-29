@@ -11,7 +11,7 @@ import { documentsThisMonth, getSubscription, planOf, schedulesRunning } from "@
 import { PRO_PRICE_INR_PER_MONTH, PLANS } from "@/lib/billing/plans";
 import { billingEnabled } from "@/lib/billing/razorpay";
 import { formatIsoDate, todayIst } from "@/lib/dates";
-import { ownerSignedUpAt, trialState } from "@/lib/billing/trial";
+import { workspaceStartedAt, trialState } from "@/lib/billing/trial";
 
 export const metadata = { title: "Plan & billing · QuoteCraft AI" };
 
@@ -28,7 +28,7 @@ export default async function Page() {
     getUsage(db, session.workspaceId, monthOf(today)),
     schedulesRunning(db, session.workspaceId),
   ]);
-  const at = on && plan.id !== "pro" ? await ownerSignedUpAt(db, session.workspaceId) : null;
+  const at = on && plan.id !== "pro" ? await workspaceStartedAt(db, session.workspaceId) : null;
   const trial = at ? trialState({ signedUpAt: at, billingOn: true, subscribed: false }) : null;
   const aiLimit = plan.limits.aiDraftsPerMonth;
   const state = !on ? "off" : plan.id === "pro" ? (sub?.cancelAtPeriodEnd ? "pro_cancelling" : "pro") : plan.id === "trial" ? "trial" : sub && (sub.status === "created" || sub.status === "authenticated") ? "pending" : "free";
