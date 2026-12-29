@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/app/page-header";
 import { StatusControl } from "@/components/documents/status-control";
 import { QuotationBuilder } from "@/components/quotation/quotation-builder";
 import { getDb } from "@/db";
+import { ViewOnlyBanner } from "@/components/app/not-allowed";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
@@ -29,6 +31,16 @@ export default async function Page({ params }: PageProps<"/credit-notes/[id]">) 
   if (!doc || !content?.success) notFound();
   const invoice = await getDocument(db, session.workspaceId, content.data.invoiceId, "invoice");
   const today = todayIst(doc.createdAt);
+
+  if (!can(session.role, "write")) {
+    return (
+      <>
+        <PageHeader title={doc.title || "Untitled credit note"} description={doc.number ?? "No number yet"} />
+        <ViewOnlyBanner />
+        <QuotationBuilder kind="credit_note" viewOnly profileName={profile.businessName} sellerGstin={profile.gstin} documentId={doc.id} number={doc.number} currencyLocked saved={{ ...content.data, clientId: doc.clientId }} clients={clients} defaultDates={{ issueDate: today, validUntil: today }} />
+      </>
+    );
+  }
 
   return (
     <>

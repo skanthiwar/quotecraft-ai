@@ -3,6 +3,7 @@ import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
 import { ExpenseForm } from "@/components/expenses/expense-form";
 import { getDb } from "@/db";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { listClientOptions } from "@/lib/clients/repo";
 import { todayIst } from "@/lib/dates";
@@ -24,6 +25,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <div className="max-w-3xl">
         <ExpenseForm
           expenseId={x.id}
+          viewOnly={!can(session.role, "write")}
+          canDelete={can(session.role, "delete")}
           today={todayIst()}
           clients={clients.map((c) => ({ id: c.id, name: c.name }))}
           initial={{

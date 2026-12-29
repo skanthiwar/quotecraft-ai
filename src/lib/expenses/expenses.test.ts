@@ -15,7 +15,7 @@ vi.mock("@/db", async (orig) => ({ ...(await orig<typeof import("@/db")>()), get
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
 vi.mock("next/link", () => ({ default: (p: { href: string; children: unknown; className?: string }) => createElement("a", { href: p.href, className: p.className }, p.children as never) }));
 vi.mock("@/lib/auth/session", () => ({
-  getSessionFromRequest: async () => (sessionWorkspace ? { user: { id: sessionUser, name: "U", email: "u@example.com" }, workspaceId: sessionWorkspace } : null),
+  getSessionFromRequest: async () => (sessionWorkspace ? { user: { id: sessionUser, name: "U", email: "u@example.com" }, workspaceId: sessionWorkspace, role: "owner" } : null),
   unauthorized: () => Response.json({ error: "Your session has ended." }, { status: 401 }),
 }));
 

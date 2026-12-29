@@ -12,6 +12,8 @@ import { PaymentsPanel } from "@/components/invoices/payments-panel";
 import { QuotationBuilder } from "@/components/quotation/quotation-builder";
 import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/db";
+import { ViewOnlyBanner } from "@/components/app/not-allowed";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
@@ -49,6 +51,16 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
   const [receiptClient, receiptProfile, receiptsSent, sentToday] = await Promise.all([doc.clientId ? getClient(db, session.workspaceId, doc.clientId) : null, getBusinessProfile(db, session.workspaceId), listSentReceipts(db, session.workspaceId, doc.id), emailsSentToday(db, session.workspaceId)]);
   const credited = creditNotes.filter((c) => c.status === "sent").reduce((a, c) => a + (c.totalMinor ?? 0n), 0n);
   const shown = invoiceDisplayStatus(doc.status, content.data.dueDate ?? null, todayIst(), { paid: sumPayments(payments), credited, total: doc.totalMinor });
+
+  if (!can(session.role, "write")) {
+    return (
+      <>
+        <PageHeader title={doc.title || "Untitled invoice"} description={doc.number ?? "No number yet"} />
+        <ViewOnlyBanner />
+        <QuotationBuilder kind="invoice" viewOnly profileName={profile.businessName} sellerGstin={profile.gstin} documentId={doc.id} number={doc.number} currencyLocked saved={{ ...content.data, clientId: doc.clientId }} clients={clients} defaultDates={defaultDates} />
+      </>
+    );
+  }
 
   return (
     <>

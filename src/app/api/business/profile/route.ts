@@ -1,5 +1,6 @@
 import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { saveBusinessProfile } from "@/lib/business/profile";
 import { fieldErrors } from "@/lib/validation/field-errors";
 import { profileSchema } from "@/lib/business/validation";
@@ -12,6 +13,8 @@ import { audit } from "@/lib/audit";
 export async function PUT(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "settings");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
 

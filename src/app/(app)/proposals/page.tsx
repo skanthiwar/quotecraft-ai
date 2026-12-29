@@ -3,6 +3,7 @@ import { StatusFilter } from "@/components/documents/status-filter";
 import { PageHeader } from "@/components/app/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/db";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { listDocuments } from "@/lib/documents/repo";
 import { isStoredStatus } from "@/lib/documents/status";
@@ -19,7 +20,7 @@ export default async function Page({ searchParams }: PageProps<"/proposals">) {
       <PageHeader
         title="Proposals"
         description="Structured proposals for your clients."
-        actions={<ButtonLink href="/proposals/new">+ New proposal</ButtonLink>}
+        actions={can(session.role, "write") ? <ButtonLink href="/proposals/new">+ New proposal</ButtonLink> : undefined}
       />
       {(docs.length > 0 || status) && <StatusFilter base="/proposals" type="proposal" active={status} />}
       {docs.length ? (

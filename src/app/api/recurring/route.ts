@@ -1,6 +1,7 @@
 import { getDb } from "@/db";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { readJson } from "@/lib/http";
 import { rateLimited } from "@/lib/rate-limit";
 import { createSchedule, MAX_SCHEDULES_PER_WORKSPACE } from "@/lib/recurring/repo";
@@ -10,6 +11,8 @@ import { earliestStart, newScheduleSchema } from "@/lib/recurring/schemas";
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "automation");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
 

@@ -6,6 +6,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { ProposalEditor } from "@/components/proposal/proposal-editor";
 import { getDb } from "@/db";
 import { getAiStatus } from "@/lib/ai/status";
+import { NotAllowed } from "@/components/app/not-allowed";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { listClientOptions } from "@/lib/clients/repo";
 import { getBusinessProfile } from "@/lib/business/profile";
@@ -21,6 +23,7 @@ export default async function Page({ params }: PageProps<"/proposals/[id]">) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const session = await requireSession();
+  if (!can(session.role, "write")) return <NotAllowed role={session.role} what="open proposals" />;
   const db = getDb();
   const [doc, profile, clients] = await Promise.all([
     getDocument(db, session.workspaceId, id, "proposal"),

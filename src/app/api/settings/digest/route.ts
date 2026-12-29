@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { setDigestEnabled } from "@/lib/email/owner-digest";
 import { readJson } from "@/lib/http";
 import { rateLimited } from "@/lib/rate-limit";
@@ -12,6 +13,8 @@ const bodySchema = z.object({ enabled: z.boolean() });
 export async function PUT(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "digest");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   let json: unknown;

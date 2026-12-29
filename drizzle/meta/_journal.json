@@ -239,6 +239,13 @@
       "when": 1798531632192,
       "tag": "0033_powerful_risque",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798532904228,
+      "tag": "0034_red_supreme_intelligence",
+      "breakpoints": true
     }
   ]
 }

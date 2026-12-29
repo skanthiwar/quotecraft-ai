@@ -5,6 +5,7 @@ import { draftProposal, MAX_BRIEF, MIN_BRIEF } from "@/lib/ai/draft";
 import { getProvider } from "@/lib/ai/provider";
 import { runAi } from "@/lib/ai/service";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { todayIst } from "@/lib/dates";
 import { readJson } from "@/lib/http";
 import { rateLimited } from "@/lib/rate-limit";
@@ -22,6 +23,8 @@ const bodySchema = z.object({
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "write");
+  if (denied) return denied;
   const limited = await rateLimited(session, "ai");
   if (limited) return limited;
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { deleteExpense, updateExpense } from "@/lib/expenses/repo";
 import { parseExpense } from "@/lib/expenses/schemas";
 import { readJson } from "@/lib/http";
@@ -14,6 +15,8 @@ const notFound = () => Response.json({ error: "Expense not found" }, { status: 4
 export async function PUT(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "write");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   const id = idSchema.safeParse((await ctx.params).id);
@@ -33,6 +36,8 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
 export async function DELETE(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "delete");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   const id = idSchema.safeParse((await ctx.params).id);

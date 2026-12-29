@@ -32,11 +32,17 @@ export function ExpenseForm({
   initial,
   clients,
   today,
+  viewOnly = false,
+  canDelete = true,
 }: {
   expenseId?: string;
   initial: ExpenseValues;
   clients: { id: string; name: string }[];
   today: string;
+  /** A role that may read but not change: inputs are disabled and the buttons are hidden. The server refuses writes too. */
+  viewOnly?: boolean;
+  /** Deleting needs the "delete" permission: members can edit but not delete. */
+  canDelete?: boolean;
 }) {
   const router = useRouter();
   const [v, setV] = useState<ExpenseValues>(initial);
@@ -94,7 +100,7 @@ export function ExpenseForm({
       <h2 className="text-lg font-bold">{expenseId ? "Expense details" : "New expense"}</h2>
       <p className="mt-1 text-xs text-ink-3">Rupees only. Enter what left your account, and the GST part from the bill if it shows one.</p>
 
-      <div className="mt-5 grid gap-4 @lg:grid-cols-2">
+      <fieldset disabled={viewOnly} className="m-0 mt-5 grid min-w-0 gap-4 border-0 p-0 @lg:grid-cols-2">
         <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink-2">
           Date *
           <input type="date" name="spentOn" value={v.spentOn} max={today} onChange={(e) => set("spentOn")(e.target.value)} aria-invalid={errors.spentOn ? true : undefined} className={selectClass("spentOn")} />
@@ -134,9 +140,9 @@ export function ExpenseForm({
           {err("clientId") ?? <span className="font-normal text-ink-3">Optional. Use it for a cost that belongs to one client&apos;s job.</span>}
         </label>
         <Field label="Note" name="note" value={v.note} onChange={set("note")} error={errors.note} placeholder="Optional" className="@lg:col-span-2" maxLength={200} />
-      </div>
+      </fieldset>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
+      {!viewOnly && <div className="mt-6 flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={saving || deleting}>
           {saving ? "Saving…" : expenseId ? "Save changes" : "Add expense"}
         </Button>
@@ -145,7 +151,7 @@ export function ExpenseForm({
             {status.text}
           </p>
         )}
-        {expenseId && (
+        {expenseId && canDelete && (
           <span className="ml-auto flex flex-wrap items-center gap-2">
             {confirming ? (
               <>
@@ -164,7 +170,7 @@ export function ExpenseForm({
             )}
           </span>
         )}
-      </div>
+      </div>}
     </form>
   );
 }

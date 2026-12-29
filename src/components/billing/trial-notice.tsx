@@ -1,4 +1,5 @@
 import { getDb } from "@/db";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { getSubscription } from "@/lib/billing/repo";
 import { planFor } from "@/lib/billing/entitlement";
@@ -13,6 +14,8 @@ import { TrialEndedPopup } from "./trial-ended-popup";
 export async function TrialNotice() {
   if (!billingEnabled()) return null;
   const session = await requireSession();
+  // The trial and the plan are the owner's business: teammates are not shown (or asked to pay for) them.
+  if (!can(session.role, "billing")) return null;
   const db = getDb();
   const [sub, at] = await Promise.all([getSubscription(db, session.workspaceId), ownerSignedUpAt(db, session.workspaceId)]);
   if (!at) return null;

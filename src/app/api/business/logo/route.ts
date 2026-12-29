@@ -1,5 +1,6 @@
 import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { checkLogo, MAX_LOGO_BYTES } from "@/lib/business/logo";
 import { getLogo, removeLogo, saveLogo } from "@/lib/business/profile";
 import { rateLimited } from "@/lib/rate-limit";
@@ -10,6 +11,8 @@ import { audit } from "@/lib/audit";
 export async function GET(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "view");
+  if (denied) return denied;
   const logo = await getLogo(getDb(), session.workspaceId);
   if (!logo) return new Response(null, { status: 404 });
   return new Response(new Uint8Array(logo.bytes), {
@@ -24,6 +27,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "settings");
+  if (denied) return denied;
   const limited = await rateLimited(session, "upload");
   if (limited) return limited;
 
@@ -53,6 +58,8 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "settings");
+  if (denied) return denied;
   const limited = await rateLimited(session, "upload");
   if (limited) return limited;
   await removeLogo(getDb(), session.workspaceId);

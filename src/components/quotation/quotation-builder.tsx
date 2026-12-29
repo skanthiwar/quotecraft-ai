@@ -59,6 +59,7 @@ export function QuotationBuilder({
   ai,
   kind = "quotation",
   currencyLocked = false,
+  viewOnly = false,
 }: {
   profileName?: string;
   documentId?: string;
@@ -79,6 +80,8 @@ export function QuotationBuilder({
   kind?: "quotation" | "invoice" | "credit_note";
   /** A saved document that has been sent: its currency can no longer change (the server enforces this too). */
   currencyLocked?: boolean;
+  /** A role that may read but not change: every input is disabled and Save is hidden. Download PDF stays. The server refuses writes too. */
+  viewOnly?: boolean;
 }) {
   const isCredit = kind === "credit_note";
   // Credit notes share the invoice wording and layout, minus the due date.
@@ -217,7 +220,7 @@ export function QuotationBuilder({
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
+      <fieldset disabled={viewOnly} className="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 border-0 p-0">
         {/* Details */}
         <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
           <h2 className="text-lg font-bold">Details</h2>
@@ -491,10 +494,11 @@ export function QuotationBuilder({
             />
           </label>
         </section>
-      </div>
+      </fieldset>
 
       {/* Settings + totals */}
       <aside className="grid gap-6 xl:sticky xl:top-24">
+        <fieldset disabled={viewOnly} className="m-0 grid min-w-0 gap-6 border-0 p-0">
         <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
           <h2 className="text-lg font-bold">Discount &amp; tax</h2>
           <div className="mt-4 grid gap-4">
@@ -623,6 +627,7 @@ export function QuotationBuilder({
           </div>
         </section>
 
+        </fieldset>
         <section className="rounded-lg border border-border bg-surface p-5 shadow-sm" aria-live="polite">
           <h2 className="text-lg font-bold">Summary</h2>
           {outcome.ok ? (
@@ -650,7 +655,7 @@ export function QuotationBuilder({
               <p className="mt-3 inline-flex items-center gap-1.5 rounded-sm bg-success-bg px-2 py-1 text-[11px] font-semibold text-success-ink">
                 <ShieldCheck className="size-3.5" aria-hidden /> Preview. Re-verified by the server on save
               </p>
-              <SaveControls state={saveState} className="mt-4" />
+              {!viewOnly && <SaveControls state={saveState} className="mt-4" />}
               <Button
                 variant="primary"
                 className="mt-3 w-full justify-center"

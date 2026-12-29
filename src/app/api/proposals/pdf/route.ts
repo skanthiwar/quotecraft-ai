@@ -1,6 +1,7 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { z } from "zod";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { getDb } from "@/db";
 import { getClient } from "@/lib/clients/repo";
 import { proposalSectionsSchema } from "@/lib/documents/schemas";
@@ -29,6 +30,8 @@ function fileName(clientName: string) {
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "view");
+  if (denied) return denied;
   const limited = await rateLimited(session, "pdf");
   if (limited) return limited;
 

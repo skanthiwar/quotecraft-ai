@@ -25,7 +25,7 @@ export const emptyClient: ClientValues = {
 };
 
 /** Create (no clientId) or edit (clientId given) a client. */
-export function ClientForm({ clientId, initial }: { clientId?: string; initial: ClientValues }) {
+export function ClientForm({ clientId, initial, viewOnly = false, canDelete = true }: { clientId?: string; initial: ClientValues; viewOnly?: boolean; canDelete?: boolean }) {
   const router = useRouter();
   const [v, setV] = useState<ClientValues>(initial);
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
@@ -85,7 +85,7 @@ export function ClientForm({ clientId, initial }: { clientId?: string; initial: 
       <h2 className="text-lg font-bold">{clientId ? "Client details" : "New client"}</h2>
       <p className="mt-1 text-xs text-ink-3">Their address and GSTIN can appear on your quotations and proposals.</p>
 
-      <div className="mt-5 grid gap-4 @lg:grid-cols-2">
+      <fieldset disabled={viewOnly} className="m-0 mt-5 grid min-w-0 gap-4 border-0 p-0 @lg:grid-cols-2">
         <Field label="Client or company name *" name="name" value={v.name} onChange={set("name")} error={errors.name} placeholder="e.g. Northwind Retail Pvt. Ltd." className="@lg:col-span-2" maxLength={120} />
         <Field label="Email" name="email" value={v.email} onChange={set("email")} error={errors.email} inputMode="email" maxLength={160} />
         <Field label="Phone" name="phone" value={v.phone} onChange={set("phone")} error={errors.phone} inputMode="tel" maxLength={20} />
@@ -117,9 +117,9 @@ export function ClientForm({ clientId, initial }: { clientId?: string; initial: 
             className={`${inputClass} min-h-20 border-border py-2.5 font-normal`}
           />
         </label>
-      </div>
+      </fieldset>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
+      {!viewOnly && <div className="mt-6 flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={saving || deleting}>
           {saving ? "Saving…" : clientId ? "Save changes" : "Add client"}
         </Button>
@@ -128,7 +128,7 @@ export function ClientForm({ clientId, initial }: { clientId?: string; initial: 
             {status.text}
           </p>
         )}
-        {clientId && (
+        {clientId && canDelete && (
           <span className="ml-auto flex items-center gap-2">
             {confirming ? (
               <>
@@ -147,7 +147,7 @@ export function ClientForm({ clientId, initial }: { clientId?: string; initial: 
             )}
           </span>
         )}
-      </div>
+      </div>}
     </form>
   );
 }

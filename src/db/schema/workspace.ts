@@ -1,4 +1,4 @@
-import { index, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 
 /**
@@ -22,7 +22,8 @@ export const workspaces = pgTable("workspaces", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const workspaceRoles = ["owner", "admin", "member"] as const;
+// "accountant" is read-only. The column is plain text (no database constraint), so adding a role needs no migration.
+export const workspaceRoles = ["owner", "admin", "member", "accountant"] as const;
 export type WorkspaceRole = (typeof workspaceRoles)[number];
 
 export const workspaceMembers = pgTable(
@@ -38,4 +39,31 @@ export const workspaceMembers = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [primaryKey({ columns: [t.workspaceId, t.userId] }), index("workspace_members_user_idx").on(t.userId)],
+);
+
+export const inviteRoles = ["admin", "member", "accountant"] as const;
+export type InviteRole = (typeof inviteRoles)[number];
+
+/**
+ * An invitation to join a workspace. The link's secret is never stored: only its SHA-256 hash, so a database
+ * leak cannot be turned into working links. Single use (`accepted_at`), expiring (`expires_at`), and the owner
+ * or an admin can cancel it (`cancelled_at`). Deleting the workspace deletes its invitations.
+ */
+export const workspaceInvites = pgTable(
+  "workspace_invites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    role: text("role", { enum: inviteRoles }).notNull(),
+    tokenHash: text("token_hash").notNull(),
+    invitedByUserId: text("invited_by_user_id").references(() => user.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("workspace_invites_token_uniq").on(t.tokenHash), index("workspace_invites_workspace_idx").on(t.workspaceId)],
 );

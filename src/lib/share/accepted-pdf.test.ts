@@ -15,7 +15,7 @@ let db: AppDb;
 let sessionWorkspace: string | null = null;
 vi.mock("@/db", async (orig) => ({ ...(await orig<typeof import("@/db")>()), getDb: () => db }));
 vi.mock("@/lib/auth/session", () => ({
-  getSessionFromRequest: async () => (sessionWorkspace ? { user: { id: "ap0", name: "U", email: "ap0@example.com" }, workspaceId: sessionWorkspace } : null),
+  getSessionFromRequest: async () => (sessionWorkspace ? { user: { id: "ap0", name: "U", email: "ap0@example.com" }, workspaceId: sessionWorkspace, role: "owner" } : null),
   unauthorized: () => Response.json({ error: "x" }, { status: 401 }),
 }));
 

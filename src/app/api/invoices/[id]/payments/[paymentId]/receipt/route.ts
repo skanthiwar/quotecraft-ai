@@ -2,6 +2,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { registerPdfFonts } from "@/lib/pdf/fonts";
 import { ReceiptPdf } from "@/lib/pdf/receipt-pdf";
 import { loadReceiptData } from "@/lib/payments/receipt-data";
@@ -13,6 +14,8 @@ const idSchema = z.uuid();
 export async function GET(request: Request, ctx: { params: Promise<{ id: string; paymentId: string }> }) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "view");
+  if (denied) return denied;
   const limited = await rateLimited(session, "pdf");
   if (limited) return limited;
   const { id, paymentId } = await ctx.params;

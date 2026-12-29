@@ -4,6 +4,8 @@ import { Meter } from "@/components/settings/usage-meter";
 import { BillingActions } from "@/components/settings/billing-actions";
 import { getDb } from "@/db";
 import { getUsage, monthOf } from "@/lib/ai/limits";
+import { NotAllowed } from "@/components/app/not-allowed";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { documentsThisMonth, getSubscription, planOf, schedulesRunning } from "@/lib/billing/repo";
 import { PRO_PRICE_INR_PER_MONTH, PLANS } from "@/lib/billing/plans";
@@ -15,6 +17,7 @@ export const metadata = { title: "Plan & billing · QuoteCraft AI" };
 
 export default async function Page() {
   const session = await requireSession();
+  if (!can(session.role, "billing")) return <NotAllowed role={session.role} what="see plan and billing" />;
   const db = getDb();
   const today = todayIst();
   const on = billingEnabled();

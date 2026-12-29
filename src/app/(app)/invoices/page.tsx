@@ -3,6 +3,7 @@ import { StatusFilter } from "@/components/documents/status-filter";
 import { PageHeader } from "@/components/app/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/db";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { listDocuments } from "@/lib/documents/repo";
 import { listSchedules } from "@/lib/recurring/repo";
@@ -29,7 +30,7 @@ export default async function Page({ searchParams }: PageProps<"/invoices">) {
             <ButtonLink href="/reports/gst" variant="secondary">GST sales register</ButtonLink>
             <ButtonLink href="/reports/gstr1" variant="secondary">GSTR-1 preparation</ButtonLink>
             <ButtonLink href="/reports/profit" variant="secondary">Money in and out</ButtonLink>
-            <ButtonLink href="/invoices/new">+ New invoice</ButtonLink>
+            {can(session.role, "write") && <ButtonLink href="/invoices/new">+ New invoice</ButtonLink>}
           </>
         }
       />

@@ -2,6 +2,8 @@ import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
 import { QuotationBuilder, type SavedQuotation } from "@/components/quotation/quotation-builder";
 import { getDb } from "@/db";
+import { NotAllowed } from "@/components/app/not-allowed";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
@@ -17,6 +19,7 @@ const DEFAULT_DUE_DAYS = 15;
 
 export default async function NewInvoicePage({ searchParams }: PageProps<"/invoices/new">) {
   const session = await requireSession();
+  if (!can(session.role, "write")) return <NotAllowed role={session.role} what="create invoices" />;
   const db = getDb();
   const [profile, clients, query] = await Promise.all([
     getBusinessProfile(db, session.workspaceId),

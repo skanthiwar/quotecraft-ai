@@ -1,6 +1,7 @@
 import { getDb } from "@/db";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { MAX_EXPENSES_PER_WORKSPACE, createExpense } from "@/lib/expenses/repo";
 import { parseExpense } from "@/lib/expenses/schemas";
 import { readJson } from "@/lib/http";
@@ -11,6 +12,8 @@ import { rateLimited } from "@/lib/rate-limit";
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "write");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
 

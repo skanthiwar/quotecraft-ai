@@ -1,9 +1,8 @@
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
-import { MobileNav } from "@/components/app/mobile-nav";
+import { RoleMobileNav, RoleSidebar } from "@/components/app/role-nav";
 import { RegisterServiceWorker } from "@/components/app/register-sw";
-import { Sidebar } from "@/components/app/sidebar";
 import { Topbar } from "@/components/app/topbar";
 import { TrialNotice } from "@/components/billing/trial-notice";
 import { requireSession } from "@/lib/auth/session";
@@ -28,7 +27,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <RegisterServiceWorker />
       {/* The nav reads the current URL (to highlight the active item), which is request-time data. */}
       <Suspense fallback={<div className="hidden w-62 flex-none bg-ink md:block" aria-hidden />}>
-        <Sidebar />
+        <RoleSidebar />
       </Suspense>
       <div className="min-w-0 flex-1">
         <Topbar />
@@ -42,7 +41,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </main>
       </div>
       <Suspense fallback={null}>
-        <MobileNav />
+        <RoleMobileNav />
       </Suspense>
     </div>
   );

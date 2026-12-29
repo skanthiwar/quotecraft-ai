@@ -1,5 +1,6 @@
 import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { prepareDocument } from "@/lib/documents/prepare";
 import { createDocument, MAX_DOCUMENTS_PER_WORKSPACE } from "@/lib/documents/repo";
 import { creditMessage, seriesFullMessage } from "@/lib/documents/credit";
@@ -11,6 +12,8 @@ import { audit } from "@/lib/audit";
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "write");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
 

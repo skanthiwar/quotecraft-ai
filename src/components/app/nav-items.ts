@@ -10,6 +10,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type { WorkspaceRole } from "@/db/schema/workspace";
+
 export interface NavItem {
   href: string;
   label: string;
@@ -32,3 +34,9 @@ export const navItems: NavItem[] = [
   { href: "/templates", label: "Templates", shortLabel: "Templates", icon: LayoutTemplate },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
+
+/** Which links a role sees. Strings only, so a server component can hand them to the client-side menus. An accountant has no use for proposals or templates. */
+export function allowedNavHrefs(role: WorkspaceRole): string[] {
+  const hidden = role === "accountant" ? ["/proposals", "/templates"] : [];
+  return navItems.map((n) => n.href).filter((h) => !hidden.includes(h));
+}

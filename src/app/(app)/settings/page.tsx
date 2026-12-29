@@ -9,7 +9,10 @@ import { ActivityLog } from "@/components/settings/activity-log";
 import { InstallApp } from "@/components/settings/install-app";
 import { YourData } from "@/components/settings/your-data";
 import { listAudit } from "@/lib/audit";
+import { TeamPanel } from "@/components/settings/team-panel";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
+import { MAX_MEMBERS, listMembers, listMyWorkspaces, listPendingInvites } from "@/lib/team/repo";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { formatIsoDate, todayIst } from "@/lib/dates";
 import { getNumberStyle, peekNextNumber, yearLabel } from "@/lib/documents/numbers";
@@ -21,22 +24,34 @@ export const metadata = { title: "Settings · QuoteCraft AI" };
 
 export default async function Page() {
   const session = await requireSession();
-  const [p, activity, digest, gateway, numberStyle, nextFinancial, nextCalendar] = await Promise.all([
-    getBusinessProfile(getDb(), session.workspaceId),
-    listAudit(getDb(), session.workspaceId, 30),
-    getDigestSetting(getDb(), session.workspaceId),
-    getGatewayStatus(getDb(), session.workspaceId),
-    getNumberStyle(getDb(), session.workspaceId),
-    peekNextNumber(getDb(), session.workspaceId, "financial"),
-    peekNextNumber(getDb(), session.workspaceId, "calendar"),
+  const db = getDb();
+  const role = session.role;
+  const ws = session.workspaceId;
+  // Each part of the page loads only for a role that may see it. The server checks the matching actions again.
+  const [p, activity, digest, gateway, numberStyle, nextFinancial, nextCalendar, members, invites, mine] = await Promise.all([
+    can(role, "settings") ? getBusinessProfile(db, ws) : null,
+    can(role, "activity") ? listAudit(db, ws, 30) : null,
+    can(role, "digest") ? getDigestSetting(db, ws) : null,
+    can(role, "gateway") ? getGatewayStatus(db, ws) : null,
+    can(role, "settings") ? getNumberStyle(db, ws) : null,
+    can(role, "settings") ? peekNextNumber(db, ws, "financial") : null,
+    can(role, "settings") ? peekNextNumber(db, ws, "calendar") : null,
+    listMembers(db, ws),
+    can(role, "team") ? listPendingInvites(db, ws) : [],
+    listMyWorkspaces(db, session.user.id),
   ]);
+  const workspaceName = mine.find((m) => m.id === ws)?.name ?? "Your workspace";
   const today = todayIst();
   return (
     <>
-      <PageHeader title="Settings" description="Your business profile and logo, used on every quotation and proposal." />
-      <p className="mb-4 text-sm text-ink-2">
-        Your plan, usage and payments: <Link href="/settings/billing" className="font-semibold text-indigo hover:underline">Plan &amp; billing</Link>
-      </p>
+      <PageHeader title="Settings" description={can(role, "settings") ? "Your business profile and logo, used on every quotation and proposal." : "Your access to this workspace. Business settings are managed by the owner."} />
+      {can(role, "billing") && (
+        <p className="mb-4 text-sm text-ink-2">
+          Your plan, usage and payments: <Link href="/settings/billing" className="font-semibold text-indigo hover:underline">Plan &amp; billing</Link>
+        </p>
+      )}
+      {p && numberStyle && nextFinancial && nextCalendar && (
+      <>
       <BusinessProfileForm
         initial={{
           businessName: p.businessName,
@@ -56,11 +71,22 @@ export default async function Page() {
         logoVersion={p.logoUpdatedAt?.getTime() ?? 0}
       />
       <NumberingForm style={numberStyle} examples={{ financial: nextFinancial, calendar: nextCalendar }} yearLabels={{ financial: yearLabel("financial", today), calendar: yearLabel("calendar", today) }} />
-      <GatewayForm status={gateway} />
-      <OwnerDigestForm enabled={digest.enabled} configured={emailConfigured()} email={session.user.email} lastSentLabel={digest.lastSentOn ? formatIsoDate(digest.lastSentOn) : null} />
+      </>
+      )}
+      {gateway && <GatewayForm status={gateway} />}
+      {digest && <OwnerDigestForm enabled={digest.enabled} configured={emailConfigured()} email={session.user.email} lastSentLabel={digest.lastSentOn ? formatIsoDate(digest.lastSentOn) : null} />}
+      <TeamPanel
+        workspaceName={workspaceName}
+        myUserId={session.user.id}
+        myRole={role}
+        members={members.map((m) => ({ userId: m.userId, name: m.name, email: m.email, role: m.role }))}
+        invites={invites.map((i) => ({ id: i.id, email: i.email, role: i.role, expiresLabel: formatIsoDate(todayIst(i.expiresAt)) }))}
+        maxMembers={MAX_MEMBERS}
+        canManageTeam={can(role, "team")}
+      />
       <InstallApp />
-      <ActivityLog rows={activity} />
-      <YourData />
+      {activity && <ActivityLog rows={activity} />}
+      {can(role, "data_export") && <YourData />}
     </>
   );
 }

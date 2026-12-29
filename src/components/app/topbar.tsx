@@ -1,7 +1,7 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ButtonLink } from "@/components/ui/button";
+import { TeamBar } from "./team-bar";
 import { UserMenu } from "./user-menu";
 
 export function Topbar() {
@@ -26,11 +26,9 @@ export function Topbar() {
       >
         <Search className="size-5" aria-hidden />
       </Link>
-      <ButtonLink href="/quotations/new" size="sm">
-        <span>
-          + New<span className="max-sm:hidden"> quotation</span>
-        </span>
-      </ButtonLink>
+      <Suspense fallback={null}>
+        <TeamBar />
+      </Suspense>
       <Suspense fallback={<div className="size-8.5 rounded-full bg-lavender" aria-hidden />}>
         <UserMenu />
       </Suspense>

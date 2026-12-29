@@ -1,6 +1,7 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { z } from "zod";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { getDb } from "@/db";
 import { getClient } from "@/lib/clients/repo";
 import { addDays, formatIsoDate, isValidIsoDate, todayIst } from "@/lib/dates";
@@ -52,6 +53,8 @@ function fileName(kind: QuoteKind, clientName: string, number?: string | null) {
 export async function handleQuotePdf(request: Request, kind: QuoteKind) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "view");
+  if (denied) return denied;
   const limited = await rateLimited(session, "pdf");
   if (limited) return limited;
 

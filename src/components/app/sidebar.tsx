@@ -7,7 +7,7 @@ import { navItems } from "./nav-items";
 
 // Client component only because it needs the current URL to highlight
 // the active item. Everything else in the shell stays a server component.
-export function Sidebar() {
+export function Sidebar({ allowed }: { allowed?: string[] }) {
   const pathname = usePathname();
 
   return (
@@ -17,7 +17,7 @@ export function Sidebar() {
       </div>
 
       <nav aria-label="Main" className="flex flex-col gap-1">
-        {navItems.map(({ href, label, icon: Icon }) => {
+        {navItems.filter((n) => !allowed || allowed.includes(n.href)).map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link

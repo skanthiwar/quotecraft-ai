@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { disableClientRule, enableClientRule } from "@/lib/email/client-reminder-rules";
 import { DEFAULT_PLAN, planSchema } from "@/lib/email/reminder-plan";
 import { readJson } from "@/lib/http";
@@ -21,6 +22,8 @@ const STATUS: Record<string, number> = { not_found: 404, not_configured: 503 };
 export async function PUT(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "automation");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   const id = idSchema.safeParse((await ctx.params).id);
@@ -50,6 +53,8 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
 export async function DELETE(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "automation");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   const id = idSchema.safeParse((await ctx.params).id);

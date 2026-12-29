@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { paymentMethods } from "@/db/schema/payments";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { readJson } from "@/lib/http";
 import { dismissClaim, recordClaim } from "@/lib/payments/claims";
 import { rateLimited } from "@/lib/rate-limit";
@@ -17,6 +18,8 @@ const bodySchema = z.discriminatedUnion("action", [
 export async function POST(request: Request, ctx: { params: Promise<{ id: string; claimId: string }> }) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "write");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   const params = await ctx.params;

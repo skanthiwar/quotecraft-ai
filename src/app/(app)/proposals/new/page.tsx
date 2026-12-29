@@ -3,6 +3,8 @@ import { PageHeader } from "@/components/app/page-header";
 import { ProposalEditor, type SavedProposal } from "@/components/proposal/proposal-editor";
 import { getDb } from "@/db";
 import { getAiStatus } from "@/lib/ai/status";
+import { NotAllowed } from "@/components/app/not-allowed";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
@@ -15,6 +17,7 @@ export const metadata = { title: "New proposal · QuoteCraft AI" };
 
 export default async function NewProposalPage({ searchParams }: PageProps<"/proposals/new">) {
   const session = await requireSession();
+  if (!can(session.role, "write")) return <NotAllowed role={session.role} what="write proposals" />;
   const db = getDb();
   const [profile, clients, query] = await Promise.all([
     getBusinessProfile(db, session.workspaceId),

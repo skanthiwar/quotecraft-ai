@@ -1,6 +1,7 @@
 import { getDb } from "@/db";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { todayIst } from "@/lib/dates";
 import { rateLimited } from "@/lib/rate-limit";
 import { GSTR1_TABLES, gstr1, gstr1Csv, parseGstr1Range, type Gstr1Table } from "@/lib/reports/gstr1";
@@ -9,6 +10,8 @@ import { GSTR1_TABLES, gstr1, gstr1Csv, parseGstr1Range, type Gstr1Table } from 
 export async function GET(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "view");
+  if (denied) return denied;
   const limited = await rateLimited(session, "export");
   if (limited) return limited;
 

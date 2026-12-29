@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { EmptyDocuments } from "@/components/documents/document-list";
 import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/db";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { listClients } from "@/lib/clients/repo";
 
@@ -20,7 +21,7 @@ export default async function Page() {
       <PageHeader
         title="Clients"
         description="Your clients and the documents you have written for them."
-        actions={<ButtonLink href="/clients/new">+ New client</ButtonLink>}
+        actions={can(session.role, "write") ? <ButtonLink href="/clients/new">+ New client</ButtonLink> : undefined}
       />
       {clients.length ? (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

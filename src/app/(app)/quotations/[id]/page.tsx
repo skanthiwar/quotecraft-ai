@@ -7,6 +7,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { QuotationBuilder } from "@/components/quotation/quotation-builder";
 import { getDb } from "@/db";
 import { getAiStatus } from "@/lib/ai/status";
+import { ViewOnlyBanner } from "@/components/app/not-allowed";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
@@ -37,6 +39,16 @@ export default async function Page({ params }: PageProps<"/quotations/[id]">) {
   const defaultDates = { issueDate: created, validUntil: addDays(created, 30) };
 
   const shown = displayStatus(doc.status, content.data.validUntil ?? defaultDates.validUntil, todayIst());
+
+  if (!can(session.role, "write")) {
+    return (
+      <>
+        <PageHeader title={doc.title || "Untitled quotation"} description={doc.number ?? "Not numbered yet"} />
+        <ViewOnlyBanner />
+        <QuotationBuilder viewOnly profileName={profile.businessName} sellerGstin={profile.gstin} documentId={doc.id} number={doc.number} currencyLocked saved={{ ...content.data, clientId: doc.clientId }} clients={clients} defaultDates={defaultDates} />
+      </>
+    );
+  }
 
   return (
     <>

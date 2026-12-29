@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { getDocument } from "@/lib/documents/repo";
 import { readJson } from "@/lib/http";
 import { formatMoney } from "@/lib/money";
@@ -15,6 +16,8 @@ const idSchema = z.uuid();
 export async function POST(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "write");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   const id = idSchema.safeParse((await ctx.params).id);

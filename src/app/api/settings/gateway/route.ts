@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { readJson } from "@/lib/http";
 import { connectGateway, disconnectGateway, setGatewayAutoReceipt, setGatewayEnabled } from "@/lib/payments/gateway";
 import { consume, rateLimited } from "@/lib/rate-limit";
@@ -15,6 +16,8 @@ const unreadable = () => Response.json({ error: "We could not read that request.
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "gateway");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   // Guessing keys is the only abuse here: allow only a few tries an hour per account.
@@ -38,6 +41,8 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "gateway");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   let json: unknown;
@@ -62,6 +67,8 @@ export async function PUT(request: Request) {
 export async function DELETE(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "gateway");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   await disconnectGateway(getDb(), session.workspaceId);

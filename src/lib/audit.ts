@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
 import { getDb, schema, type AppDb } from "@/db";
 import type { AppSession } from "@/lib/auth/session";
 import { logEvent } from "@/lib/log";
@@ -30,6 +30,12 @@ export type AuditAction =
   | "expense.create"
   | "expense.update"
   | "expense.delete"
+  | "team.invite"
+  | "team.invite_cancel"
+  | "team.join"
+  | "team.role"
+  | "team.remove"
+  | "team.leave"
   | "recurring.create"
   | "recurring.update"
   | "recurring.delete"
@@ -111,10 +117,12 @@ export async function recordAuditForUser(
   ip?: string | null,
 ): Promise<void> {
   try {
+    // The workspace they own first (their own), then the oldest: a sign-in is recorded where the person's own account lives.
     const [m] = await db
       .select({ workspaceId: schema.workspaceMembers.workspaceId })
       .from(schema.workspaceMembers)
       .where(eq(schema.workspaceMembers.userId, userId))
+      .orderBy(desc(sql`${schema.workspaceMembers.role} = 'owner'`), asc(schema.workspaceMembers.createdAt))
       .limit(1);
     if (m) await recordAudit(db, { workspaceId: m.workspaceId, userId, action, summary, ip });
   } catch (e) {

@@ -16,7 +16,7 @@ let db: AppDb;
 let sessionWorkspace = "";
 vi.mock("@/db", async (orig) => ({ ...(await orig<typeof import("@/db")>()), getDb: () => db }));
 vi.mock("@/lib/auth/session", () => ({
-  getSessionFromRequest: async () => (sessionWorkspace ? { user: { id: "pt0", name: "U", email: "pt0@example.com" }, workspaceId: sessionWorkspace } : null),
+  getSessionFromRequest: async () => (sessionWorkspace ? { user: { id: "pt0", name: "U", email: "pt0@example.com" }, workspaceId: sessionWorkspace, role: "owner" } : null),
   unauthorized: () => Response.json({ error: "Your session has ended." }, { status: 401 }),
 }));
 

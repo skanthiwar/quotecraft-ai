@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/app/page-header";
 import { QuotationBuilder } from "@/components/quotation/quotation-builder";
 import { getDb } from "@/db";
+import { NotAllowed } from "@/components/app/not-allowed";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
@@ -14,6 +16,7 @@ export const metadata = { title: "New credit note · QuoteCraft AI" };
 
 export default async function NewCreditNotePage({ searchParams }: PageProps<"/credit-notes/new">) {
   const session = await requireSession();
+  if (!can(session.role, "write")) return <NotAllowed role={session.role} what="create credit notes" />;
   const db = getDb();
   const query = await searchParams;
   // A credit note always belongs to an invoice, so it is only started from one.

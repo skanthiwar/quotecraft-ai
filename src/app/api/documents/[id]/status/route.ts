@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { seriesFullMessage } from "@/lib/documents/credit";
 import { changeDocumentStatus } from "@/lib/documents/repo";
 import { documentStatuses } from "@/lib/documents/status";
@@ -16,6 +17,8 @@ const bodySchema = z.object({ status: z.enum(documentStatuses) });
 export async function PUT(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "write");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   const id = idSchema.safeParse((await ctx.params).id);

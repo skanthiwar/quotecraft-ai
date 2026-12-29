@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { readJson } from "@/lib/http";
 import { rateLimited } from "@/lib/rate-limit";
 import { deleteSchedule, setScheduleActive } from "@/lib/recurring/repo";
@@ -14,6 +15,8 @@ const notFound = () => Response.json({ error: "Schedule not found" }, { status: 
 export async function PATCH(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "automation");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   const id = idSchema.safeParse((await ctx.params).id);
@@ -29,6 +32,8 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
 export async function DELETE(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "automation");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   const id = idSchema.safeParse((await ctx.params).id);

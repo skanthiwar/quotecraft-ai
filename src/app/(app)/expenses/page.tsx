@@ -1,5 +1,6 @@
 import { ExpenseListView } from "@/components/expenses/expense-list-view";
 import { getDb } from "@/db";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { listClientOptions } from "@/lib/clients/repo";
 import { todayIst } from "@/lib/dates";
@@ -24,5 +25,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     expenseTotals(db, session.workspaceId, filter),
     listClientOptions(db, session.workspaceId),
   ]);
-  return <ExpenseListView rows={rows} totals={totals} filter={filter} clients={clients.map((c) => ({ id: c.id, name: c.name }))} today={today} />;
+  return <ExpenseListView rows={rows} totals={totals} filter={filter} clients={clients.map((c) => ({ id: c.id, name: c.name }))} today={today} canWrite={can(session.role, "write")} />;
 }

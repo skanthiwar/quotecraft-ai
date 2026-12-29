@@ -262,3 +262,22 @@ export function resetPasswordEmail(opts: { to: string; name: string; url: string
     ],
   });
 }
+
+export function invitationEmail(opts: { to: string; workspaceName: string; inviterName: string; roleLabel: string; url: string; days: number }): EmailMessage {
+  return actionEmail({
+    to: opts.to,
+    subject: `${opts.inviterName} invited you to ${opts.workspaceName} on QuoteCraft AI`,
+    preheader: `You have been invited as ${opts.roleLabel}. The link works for ${opts.days} days.`,
+    heading: "You have been invited",
+    paragraphs: [
+      `${opts.inviterName} invited you to join ${opts.workspaceName} on QuoteCraft AI as ${opts.roleLabel}.`,
+      "Open the link below, sign in or create an account with this same email address, and accept.",
+    ],
+    buttonLabel: "Accept the invitation",
+    url: opts.url,
+    notes: [
+      `This link works for ${opts.days} days and can be used once.`,
+      "If you were not expecting this invitation, you can ignore this email. Nothing happens unless you accept.",
+    ],
+  });
+}

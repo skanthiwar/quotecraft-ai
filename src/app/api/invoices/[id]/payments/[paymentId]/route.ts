@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { deletePayment } from "@/lib/payments/repo";
 import { rateLimited } from "@/lib/rate-limit";
 
@@ -11,6 +12,8 @@ const idSchema = z.uuid();
 export async function DELETE(request: Request, ctx: { params: Promise<{ id: string; paymentId: string }> }) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "delete");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   const { id, paymentId } = await ctx.params;

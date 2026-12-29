@@ -1,6 +1,7 @@
 import { getDb } from "@/db";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { planFor } from "@/lib/billing/entitlement";
 import { getSubscription, markCancelAtPeriodEnd } from "@/lib/billing/repo";
 import { billingEnabled, cancelAtPeriodEnd } from "@/lib/billing/razorpay";
@@ -11,6 +12,8 @@ import { rateLimited } from "@/lib/rate-limit";
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "billing");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   if (!billingEnabled()) return Response.json({ error: "Payments are not switched on yet." }, { status: 503 });

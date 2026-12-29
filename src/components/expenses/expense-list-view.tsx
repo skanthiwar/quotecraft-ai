@@ -19,12 +19,14 @@ export function ExpenseListView({
   filter,
   clients,
   today,
+  canWrite = true,
 }: {
   rows: ExpenseRow[];
   totals: ExpenseTotals;
   filter: ExpenseFilter;
   clients: { id: string; name: string }[];
   today: string;
+  canWrite?: boolean;
 }) {
   const { from, to, category, clientId } = filter;
   const thisMonth = monthRange(today);
@@ -49,7 +51,7 @@ export function ExpenseListView({
             <a href={csvHref} download className={buttonClasses("secondary")}>
               <Download aria-hidden className="size-4" /> Download CSV
             </a>
-            <ButtonLink href="/expenses/new">+ New expense</ButtonLink>
+            {canWrite && <ButtonLink href="/expenses/new">+ New expense</ButtonLink>}
           </>
         }
       />

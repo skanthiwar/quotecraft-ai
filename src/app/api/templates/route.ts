@@ -1,5 +1,6 @@
 import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { createTemplateFromDocument } from "@/lib/templates/repo";
 import { createTemplateSchema } from "@/lib/templates/schemas";
 import { rateLimited } from "@/lib/rate-limit";
@@ -10,6 +11,8 @@ import { audit } from "@/lib/audit";
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "write");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   const body = createTemplateSchema.safeParse(await readJson(request).catch(() => null));

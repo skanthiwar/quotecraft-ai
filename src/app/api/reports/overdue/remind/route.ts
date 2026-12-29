@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { BULK_MAX, sendBulkReminders } from "@/lib/email/bulk-reminders";
 import { emailConfigured, FAILURE_MESSAGES } from "@/lib/email/send-document";
 import { readJson } from "@/lib/http";
@@ -24,6 +25,8 @@ const bodySchema = z.object({
 export async function POST(request: Request) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "write");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   if (!emailConfigured()) return Response.json({ error: FAILURE_MESSAGES.not_configured }, { status: 503 });

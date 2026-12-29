@@ -3,6 +3,8 @@ import { PageHeader } from "@/components/app/page-header";
 import { QuotationBuilder, type SavedQuotation } from "@/components/quotation/quotation-builder";
 import { getDb } from "@/db";
 import { getAiStatus } from "@/lib/ai/status";
+import { NotAllowed } from "@/components/app/not-allowed";
+import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
@@ -17,6 +19,7 @@ export const metadata = { title: "New quotation · QuoteCraft AI" };
 
 export default async function NewQuotationPage({ searchParams }: PageProps<"/quotations/new">) {
   const session = await requireSession();
+  if (!can(session.role, "write")) return <NotAllowed role={session.role} what="create quotations" />;
   const db = getDb();
   const [profile, clients, query] = await Promise.all([
     getBusinessProfile(db, session.workspaceId),

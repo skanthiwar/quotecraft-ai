@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { audit } from "@/lib/audit";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
+import { denyUnless } from "@/lib/auth/permissions";
 import { isValidIsoDate } from "@/lib/dates";
 import { emailStatement } from "@/lib/email/statement-mail-service";
 import { emailConfigured, FAILURE_MESSAGES } from "@/lib/email/send-document";
@@ -28,6 +29,8 @@ const STATUS: Record<string, number> = { not_found: 404, not_configured: 503, da
 export async function POST(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getSessionFromRequest(request);
   if (!session) return unauthorized();
+  const denied = denyUnless(session, "write");
+  if (denied) return denied;
   const limited = await rateLimited(session, "write");
   if (limited) return limited;
   const id = idSchema.safeParse((await ctx.params).id);
