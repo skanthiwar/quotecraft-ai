@@ -53,9 +53,9 @@ describe("unit of measure on a line", () => {
   });
 
   it("is saved with the document (the saving rules do not strip it)", () => {
-    const p = prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: "2026-12-20", clientName: "Northwind", title: "Rice", notes: "", form: { ...base, lines: [line({ unit: "KGS", hsn: "1006" })] } });
+    const p = prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: "2026-12-20", clientName: "Sample Retail", title: "Rice", notes: "", form: { ...base, lines: [line({ unit: "KGS", hsn: "1006" })] } });
     expect(p.ok && (p.doc.content as { form: { lines: { unit?: string }[] } }).form.lines[0].unit).toBe("KGS");
-    const bad = prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: "2026-12-20", clientName: "Northwind", title: "Rice", notes: "", form: { ...base, lines: [line({ unit: "hours" })] } });
+    const bad = prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: "2026-12-20", clientName: "Sample Retail", title: "Rice", notes: "", form: { ...base, lines: [line({ unit: "hours" })] } });
     expect(bad.ok).toBe(false);
   });
 
@@ -63,7 +63,7 @@ describe("unit of measure on a line", () => {
     registerPdfFonts();
     const result = calculateQuote({ lines: [{ id: "1", quantity: "2500.5", unitPrice: 10_000n }], discount: { kind: "none" }, tax: { kind: "gst_intra", rateBps: 500 } });
     const buf = await renderToBuffer(
-      QuotationPdf({ data: { seller: { name: "Arista Digital", details: [] }, clientName: "Northwind", title: "Rice", notes: "", currency: "INR", issueDate: "1 Jan 2026", lines: [{ description: "Rice", hsn: "1006", unit: "KGS", quantity: "2500.5", unitPrice: 10_000n, amount: 25_005_000n }, { description: "Delivery", quantity: "1", unitPrice: 5_000n, amount: 5_000n }], result } }),
+      QuotationPdf({ data: { seller: { name: "Sample Studio", details: [] }, clientName: "Sample Retail", title: "Rice", notes: "", currency: "INR", issueDate: "1 Jan 2026", lines: [{ description: "Rice", hsn: "1006", unit: "KGS", quantity: "2500.5", unitPrice: 10_000n, amount: 25_005_000n }, { description: "Delivery", quantity: "1", unitPrice: 5_000n, amount: 5_000n }], result } }),
     );
     expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
     if (process.env.UNIT_PDF_OUT) fs.writeFileSync(process.env.UNIT_PDF_OUT, buf);

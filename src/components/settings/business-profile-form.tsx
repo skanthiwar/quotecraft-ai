@@ -198,7 +198,7 @@ export function BusinessProfileForm({
         <p className="mt-1 text-xs text-ink-3">Shown on your documents so clients know who is quoting them.</p>
 
         <div className="mt-5 grid gap-4 @lg:grid-cols-2">
-          <Field label="Business name *" name="businessName" value={v.businessName} onChange={set("businessName")} error={errors.businessName} placeholder="e.g. Arista Digital" className="@lg:col-span-2" maxLength={120} />
+          <Field label="Business name *" name="businessName" value={v.businessName} onChange={set("businessName")} error={errors.businessName} placeholder="e.g. Sample Studio" className="@lg:col-span-2" maxLength={120} />
           <Field label="GSTIN" name="gstin" value={v.gstin} onChange={set("gstin")} error={errors.gstin} placeholder="15-character GST number" hint="Optional. Checked for typing mistakes." className="@lg:col-span-2" maxLength={15} />
           <Field label="Address" name="address" value={v.address} onChange={set("address")} error={errors.address} placeholder="Street, area" className="@lg:col-span-2" maxLength={300} />
           <Field label="City" name="city" value={v.city} onChange={set("city")} error={errors.city} maxLength={80} />

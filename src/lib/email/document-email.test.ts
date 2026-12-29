@@ -28,13 +28,13 @@ const realFetch = globalThis.fetch;
 const stubResend = (mock: (url: string, init: RequestInit & { headers: Record<string, string>; body: string }) => Promise<Response>) =>
   vi.stubGlobal("fetch", (url: string | URL | Request, init?: RequestInit) => (String(url).startsWith("https://api.resend.com") ? mock(String(url), init as never) : realFetch(url as never, init)));
 
-const baseInput = { businessName: "Arista Digital", docLabel: "Invoice", number: "INV-2026-0042", clientName: "Northwind", facts: [{ label: "Invoice total", value: "₹23,600.00" }, { label: "Due date", value: "31 Dec 2099" }], message: "", url: "https://app.example.com/share/abc", replyTo: "billing@arista.example", hasPdf: true };
+const baseInput = { businessName: "Sample Studio", docLabel: "Invoice", number: "INV-2026-0042", clientName: "Sample Retail", facts: [{ label: "Invoice total", value: "₹23,600.00" }, { label: "Due date", value: "31 Dec 2099" }], message: "", url: "https://app.example.com/share/abc", replyTo: "billing@samplestudio.example", hasPdf: true };
 
 describe("the email a business sends to its client", () => {
   it("names the business, the document, the amount, the link and where replies go", () => {
     const m = documentEmailMessage(baseInput);
-    expect(m.subject).toBe("Invoice INV-2026-0042 from Arista Digital");
-    for (const part of ["Hi Northwind,", "Arista Digital has sent you an invoice (INV-2026-0042).", "Invoice total: ₹23,600.00", "https://app.example.com/share/abc", "billing@arista.example"]) expect(m.text).toContain(part);
+    expect(m.subject).toBe("Invoice INV-2026-0042 from Sample Studio");
+    for (const part of ["Hi Sample Retail,", "Sample Studio has sent you an invoice (INV-2026-0042).", "Invoice total: ₹23,600.00", "https://app.example.com/share/abc", "billing@samplestudio.example"]) expect(m.text).toContain(part);
     expect(m.html).toContain("View Invoice INV-2026-0042");
     expect(m.html).toContain("PDF is attached");
     expect(documentEmailMessage({ ...baseInput, docLabel: "Quotation", number: null }).text).toContain("has sent you a quotation.");
@@ -52,7 +52,7 @@ describe("the email a business sends to its client", () => {
   it("does not put QuoteCraft's brand on the business's email, apart from one small line", () => {
     const m = documentEmailMessage(baseInput);
     expect(m.html.match(/QuoteCraft/g)?.length).toBe(1); // only the small footer line
-    expect(m.html).toContain("Sent with QuoteCraft AI on behalf of Arista Digital");
+    expect(m.html).toContain("Sent with QuoteCraft AI on behalf of Sample Studio");
   });
 });
 
@@ -67,7 +67,7 @@ describe("sender address helpers", () => {
   });
 });
 
-const mailInput = { to: "client@example.com", replyTo: "billing@arista.example", fromName: "Arista Digital", subject: "Invoice", text: "t", html: "<p>h</p>", attachment: { filename: "invoice.pdf", content: Buffer.from("%PDF-1.7 test") } };
+const mailInput = { to: "client@example.com", replyTo: "billing@samplestudio.example", fromName: "Sample Studio", subject: "Invoice", text: "t", html: "<p>h</p>", attachment: { filename: "invoice.pdf", content: Buffer.from("%PDF-1.7 test") } };
 
 describe("sending through Resend (stubbed, nothing leaves this machine)", () => {
   const fetchMock = vi.fn();
@@ -86,9 +86,9 @@ describe("sending through Resend (stubbed, nothing leaves this machine)", () => 
     expect(url).toBe("https://api.resend.com/emails");
     expect(init.headers.Authorization).toBe("Bearer re_test_key_123");
     const body = JSON.parse(init.body);
-    expect(body.from).toBe("Arista Digital <noreply@mail.example.com>");
+    expect(body.from).toBe("Sample Studio <noreply@mail.example.com>");
     expect(body.to).toEqual(["client@example.com"]);
-    expect(body.reply_to).toBe("billing@arista.example");
+    expect(body.reply_to).toBe("billing@samplestudio.example");
     expect(body.attachments).toEqual([{ filename: "invoice.pdf", content: Buffer.from("%PDF-1.7 test").toString("base64") }]);
   });
   it("cannot be talked into a second recipient or a spoofed sender name", async () => {
@@ -122,10 +122,10 @@ describe("sending through Resend (stubbed, nothing leaves this machine)", () => 
 });
 
 const form = { currency: "INR", lines: [{ id: "a", description: "Design work", quantity: "2", unitPrice: "10000" }], discountKind: "none", discountValue: "", taxKind: "gst_intra", gstRatePercent: "18" };
-const invoice = { type: "invoice", issueDate: "2026-12-01", dueDate: "2099-12-31", clientName: "Northwind", title: "Site", notes: "", form };
+const invoice = { type: "invoice", issueDate: "2026-12-01", dueDate: "2099-12-31", clientName: "Sample Retail", title: "Site", notes: "", form };
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 const post = (body: unknown, origin = "https://app.example.com") => new Request(`${origin}/api/documents/x/email`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-const good = { to: "Client@Example.com", replyTo: "billing@arista.example", message: "Thanks!" };
+const good = { to: "Client@Example.com", replyTo: "billing@samplestudio.example", message: "Thanks!" };
 
 describe("POST /api/documents/[id]/email (real migrations, in-memory Postgres, stubbed Resend)", () => {
   const ws: string[] = [];
@@ -180,7 +180,7 @@ describe("POST /api/documents/[id]/email (real migrations, in-memory Postgres, s
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.to).toEqual(["client@example.com"]); // lower-cased
-    expect(body.reply_to).toBe("billing@arista.example");
+    expect(body.reply_to).toBe("billing@samplestudio.example");
     expect(body.from).toBe("Studio 0 <noreply@mail.example.com>");
     expect(body.subject).toMatch(/^Invoice INV-\d{4}-\d{4} from Studio 0$/);
     expect(body.text).toMatch(/https:\/\/quotecraft\.example\.org\/share\/[A-Za-z0-9_-]{43}/);

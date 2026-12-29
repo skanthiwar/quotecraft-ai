@@ -16,8 +16,8 @@ import { loadPublicDocument } from "./public-document";
 import { TOKEN_FORMAT, createOrRotateShare, findByToken, getShare, isShareable, recordView, revokeShare } from "./repo";
 
 const form = (price: string) => ({ currency: "INR", lines: [{ id: "a", description: "Design", quantity: "2", unitPrice: price, hsn: "998314" }], discountKind: "none", discountValue: "", taxKind: "gst_intra", gstRatePercent: "18" });
-const quote = (price: string) => ({ type: "quotation", issueDate: "2026-12-01", validUntil: "2026-12-31", clientName: "Northwind", title: "Site", notes: "Thanks", form: form(price) });
-const invoice = (price: string) => ({ type: "invoice", issueDate: "2026-12-01", dueDate: "2099-12-31", clientName: "Northwind", title: "Site", notes: "", form: form(price) });
+const quote = (price: string) => ({ type: "quotation", issueDate: "2026-12-01", validUntil: "2026-12-31", clientName: "Sample Retail", title: "Site", notes: "Thanks", form: form(price) });
+const invoice = (price: string) => ({ type: "invoice", issueDate: "2026-12-01", dueDate: "2099-12-31", clientName: "Sample Retail", title: "Site", notes: "", form: form(price) });
 
 describe("share links (real migrations, in-memory Postgres)", () => {
   const ws: string[] = [];

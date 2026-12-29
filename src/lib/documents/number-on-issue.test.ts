@@ -34,7 +34,7 @@ import { todayIst } from "@/lib/dates";
 const form = { currency: "INR", lines: [{ id: "a", description: "Design work", quantity: "1", unitPrice: "10000" }], discountKind: "none", discountValue: "", taxKind: "gst_intra", gstRatePercent: "18" } as const;
 const today = todayIst();
 const year = today.slice(0, 4);
-const body = (type: "invoice" | "quotation", extra: object = {}) => ({ type, issueDate: today, ...(type === "invoice" ? { dueDate: today } : { validUntil: today }), clientName: "Northwind", title: "Work", notes: "", form, ...extra });
+const body = (type: "invoice" | "quotation", extra: object = {}) => ({ type, issueDate: today, ...(type === "invoice" ? { dueDate: today } : { validUntil: today }), clientName: "Sample Retail", title: "Work", notes: "", form, ...extra });
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 const req = (method: string, payload?: unknown) => new Request("https://app.example.com/api/x", { method, headers: { "content-type": "application/json" }, body: payload ? JSON.stringify(payload) : undefined });
 
@@ -61,7 +61,7 @@ describe("invoices and credit notes are numbered when issued (real migrations, i
     return r;
   }
   async function credit(w: string, invoiceId: string, price = "1000") {
-    const p = prepareDocument({ type: "credit_note", invoiceId, issueDate: today, clientName: "Northwind", title: "Refund", notes: "", form: { ...form, lines: [{ id: "a", description: "Refund", quantity: "1", unitPrice: price }] } });
+    const p = prepareDocument({ type: "credit_note", invoiceId, issueDate: today, clientName: "Sample Retail", title: "Refund", notes: "", form: { ...form, lines: [{ id: "a", description: "Refund", quantity: "1", unitPrice: price }] } });
     if (!p.ok) throw new Error(p.error);
     return createDocument(db, w, sessionUser, p.doc);
   }
@@ -238,7 +238,7 @@ describe("invoices and credit notes are numbered when issued (real migrations, i
   });
 
   it("the screens: a numbered invoice has no delete button, a draft does, and a draft's payments box says to mark it Sent", () => {
-    const base = { clientName: "Northwind", validUntil: null, dueDate: null, paidMinor: 0n, creditedMinor: 0n, title: "Work", currency: "INR", totalMinor: 100n, updatedAt: new Date("2026-12-01") } as const;
+    const base = { clientName: "Sample Retail", validUntil: null, dueDate: null, paidMinor: 0n, creditedMinor: 0n, title: "Work", currency: "INR", totalMinor: 100n, updatedAt: new Date("2026-12-01") } as const;
     const docs = [
       { ...base, id: "i1", type: "invoice", number: "INV-2026-0001", status: "sent" },
       { ...base, id: "i2", type: "invoice", number: null, status: "draft" },

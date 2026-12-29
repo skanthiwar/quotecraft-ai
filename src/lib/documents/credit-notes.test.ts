@@ -22,12 +22,12 @@ const form = (price: string) => ({
   taxKind: "gst_intra",
   gstRatePercent: "18",
 });
-const invoiceInput = { type: "invoice", issueDate: today, dueDate: today, clientName: "Northwind", title: "Build", notes: "", form: form("100000") };
+const invoiceInput = { type: "invoice", issueDate: today, dueDate: today, clientName: "Sample Retail", title: "Build", notes: "", form: form("100000") };
 const creditInput = (invoiceId: string, price: string) => ({
   type: "credit_note",
   issueDate: today,
   invoiceId,
-  clientName: "Northwind",
+  clientName: "Sample Retail",
   title: "Credit",
   notes: "",
   form: form(price),

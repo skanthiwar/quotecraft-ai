@@ -64,7 +64,7 @@ export const BUILTIN_QUOTATIONS: BuiltinTemplate<QuotationTemplateContent>[] = [
       ]),
     },
     placeholders: {
-      title: "e.g. Corporate website for Northwind Retail",
+      title: "e.g. Corporate website for Sample Retail",
       notes: "e.g. Hosting and domain are not included. Prices are valid for 30 days.",
     },
   },
@@ -84,7 +84,7 @@ export const BUILTIN_QUOTATIONS: BuiltinTemplate<QuotationTemplateContent>[] = [
       ]),
     },
     placeholders: {
-      title: "e.g. Brand identity for Northwind Retail",
+      title: "e.g. Brand identity for Sample Retail",
       notes: "e.g. Includes 2 rounds of revisions. Source files are shared after full payment.",
     },
   },
@@ -106,7 +106,7 @@ export const BUILTIN_QUOTATIONS: BuiltinTemplate<QuotationTemplateContent>[] = [
 ];
 
 const website = outline([
-  ["p1", "Introduction", "e.g. Thank you for considering us for the new Northwind website. Here is how we would approach it, in plain terms."],
+  ["p1", "Introduction", "e.g. Thank you for considering us for the new Sample Retail website. Here is how we would approach it, in plain terms."],
   ["p2", "What you need", "e.g. A modern website that works well on phones, takes enquiries online and is easy for your team to update."],
   ["p3", "Pages and features", "Start each line with “- ” for a bullet list. e.g.\n- Home, About, Services and Contact pages\n- Enquiry form that emails you\n- Blog with 3 starter posts"],
   ["p4", "Design approach", "e.g. Two design ideas for the home page. You pick one, and we apply it to every page. Includes 2 rounds of changes."],
@@ -120,7 +120,7 @@ const website = outline([
 ]);
 
 const marketing = outline([
-  ["m1", "Introduction", "e.g. Thank you for the chance to support Northwind's growth. This proposal explains what we would do each month and how we would measure it."],
+  ["m1", "Introduction", "e.g. Thank you for the chance to support Sample Retail's growth. This proposal explains what we would do each month and how we would measure it."],
   ["m2", "Your goals", "e.g. Increase online enquiries by 30% in six months and build a steady following on Instagram and LinkedIn."],
   ["m3", "Our approach", "e.g. We start with a short audit of your current channels, agree a plan with you, then run and improve campaigns every week."],
   ["m4", "Channels and activities", "Start each line with “- ” for a bullet list. e.g.\n- 12 social posts a month (Instagram and LinkedIn)\n- 2 email newsletters a month\n- Google Ads management"],
@@ -133,7 +133,7 @@ const marketing = outline([
 ]);
 
 const consulting = outline([
-  ["c1", "Introduction", "e.g. Thank you for talking us through the situation at Northwind. This proposal sets out how we can help."],
+  ["c1", "Introduction", "e.g. Thank you for talking us through the situation at Sample Retail. This proposal sets out how we can help."],
   ["c2", "The challenge", "e.g. Your sales team loses track of leads, and monthly reporting takes two days of manual work."],
   ["c3", "Our approach", "e.g. We begin by listening: interviews with your team. Then we analyse what we find and recommend practical fixes."],
   ["c4", "Scope of work", "Start each line with “- ” for a bullet list. e.g.\n- Interviews with 5 team members\n- Review of your current process and tools\n- Written recommendations and a priority list"],

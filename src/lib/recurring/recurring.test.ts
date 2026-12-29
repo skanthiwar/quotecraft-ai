@@ -52,7 +52,7 @@ describe("repeating invoices (real migrations, in-memory Postgres)", () => {
   });
 
   async function invoice(w = 0) {
-    const p = prepareDocument({ type: "invoice", issueDate: "2026-05-01", dueDate: "2026-05-16", reference: "PO 7", clientName: "Northwind", title: "Retainer", notes: "Thanks", form });
+    const p = prepareDocument({ type: "invoice", issueDate: "2026-05-01", dueDate: "2026-05-16", reference: "PO 7", clientName: "Sample Retail", title: "Retainer", notes: "Thanks", form });
     if (!p.ok) throw new Error("bad");
     const r = await createDocument(db, ws[w], users[w], p.doc);
     if (!r.ok) throw new Error("create");

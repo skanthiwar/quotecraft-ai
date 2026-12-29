@@ -36,7 +36,7 @@ async function raw(w: number, o: { client?: string | null; type?: "quotation" | 
   const [row] = await db
     .insert(schema.documents)
     .values({
-      workspaceId: WS[w], type: o.type ?? "invoice", number: `X-${++n}`, status: o.status ?? "sent", title: o.title ?? `Doc ${n}`, clientName: "Northwind",
+      workspaceId: WS[w], type: o.type ?? "invoice", number: `X-${++n}`, status: o.status ?? "sent", title: o.title ?? `Doc ${n}`, clientName: "Sample Retail",
       clientId: o.client === undefined ? CL.a : o.client, currency: o.currency ?? "INR", totalMinor: o.total ?? 100000n, createdByUserId: "pt0",
       content: { issueDate: o.issue ?? "2026-12-01", dueDate: o.due === undefined ? "2027-01-10" : o.due, validUntil: o.valid === undefined ? "2027-01-31" : o.valid },
     })
@@ -68,7 +68,7 @@ const portalFor = async (w: number, clientId: string) => {
 
 describe("client portal data (real migrations, in-memory Postgres)", () => {
   it("lists only this client's issued quotations, invoices and credit notes", async () => {
-    CL.a = await mkClient(0, "Northwind");
+    CL.a = await mkClient(0, "Sample Retail");
     CL.b = await mkClient(0, "Other Co");
     const inv = await raw(0, { due: "2027-01-10" });
     await raw(0, { status: "draft" });
@@ -83,13 +83,13 @@ describe("client portal data (real migrations, in-memory Postgres)", () => {
     const ids = [...p.open, ...p.recent].map((r) => r.id).sort();
     expect(ids).toEqual([inv, quote, cn].sort());
     expect(p.business).toBe("Studio 0");
-    expect(p.clientName).toBe("Northwind");
+    expect(p.clientName).toBe("Sample Retail");
     expect(p.open.map((r) => r.id).sort()).toEqual([inv, quote].sort());
     expect(p.recent.map((r) => r.id)).toEqual([cn]);
   });
 
   it("splits open items from history, orders overdue first, and totals each currency from the saved figures", async () => {
-    const c = await mkClient(1, "Northwind");
+    const c = await mkClient(1, "Sample Retail");
     CL.a = c;
     const late = await raw(1, { total: 50000n, due: "2026-12-10" }); // 19 days late
     const later = await raw(1, { total: 70000n, due: "2026-11-20" }); // 39 days late
@@ -113,7 +113,7 @@ describe("client portal data (real migrations, in-memory Postgres)", () => {
   });
 
   it("uses payments to reduce what is owed, and moves a fully paid invoice to history", async () => {
-    const c = await mkClient(2, "Northwind");
+    const c = await mkClient(2, "Sample Retail");
     CL.a = c;
     const half = await raw(2, { total: 100000n });
     const full = await raw(2, { total: 100000n });
@@ -127,7 +127,7 @@ describe("client portal data (real migrations, in-memory Postgres)", () => {
   });
 
   it("keeps 12 months of history and every open item, and caps the rows with open items first", async () => {
-    const c = await mkClient(3, "Northwind");
+    const c = await mkClient(3, "Sample Retail");
     CL.a = c;
     const old = await raw(3, { status: "paid", issue: "2025-12-28" }); // just over 12 months
     const edge = await raw(3, { status: "paid", issue: "2025-12-29" }); // exactly 12 months
@@ -145,7 +145,7 @@ describe("client portal data (real migrations, in-memory Postgres)", () => {
   });
 
   it("leaves out a document whose own link the owner turned off", async () => {
-    const c = await mkClient(4, "Northwind");
+    const c = await mkClient(4, "Sample Retail");
     CL.a = c;
     const shown = await raw(4, {});
     const hidden = await raw(4, {});

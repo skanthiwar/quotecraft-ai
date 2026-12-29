@@ -30,15 +30,15 @@ const fetchMock = vi.fn();
 const form = { currency: "INR", lines: [{ id: "a", description: "Design work", quantity: "2", unitPrice: "10000" }], discountKind: "none", discountValue: "", taxKind: "gst_intra", gstRatePercent: "18" };
 const ctx = (id: string, paymentId: string) => ({ params: Promise.resolve({ id, paymentId }) });
 const post = (body: unknown) => new Request("https://app.example.com/x", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-const good = { to: "Client@Example.com", replyTo: "billing@arista.example", message: "Thank you!" };
+const good = { to: "Client@Example.com", replyTo: "billing@samplestudio.example", message: "Thank you!" };
 
-const base = { businessName: "Arista Digital", clientName: "Northwind", receiptNumber: "RCT-2026-0001", invoiceLabel: "Invoice INV-2026-0042", amount: "₹10,000.00", paidOn: "28 Dec 2026", methodLabel: "UPI", balanceAfter: "₹13,600.00" as string | null, message: "", replyTo: "billing@arista.example" };
+const base = { businessName: "Sample Studio", clientName: "Sample Retail", receiptNumber: "RCT-2026-0001", invoiceLabel: "Invoice INV-2026-0042", amount: "₹10,000.00", paidOn: "28 Dec 2026", methodLabel: "UPI", balanceAfter: "₹13,600.00" as string | null, message: "", replyTo: "billing@samplestudio.example" };
 
 describe("the receipt email", () => {
   it("confirms what was received and what is still owed", () => {
     const m = receiptEmailMessage(base);
-    expect(m.subject).toBe("Payment received: receipt RCT-2026-0001 from Arista Digital");
-    for (const part of ["Hi Northwind,", "₹10,000.00", "28 Dec 2026", "Invoice INV-2026-0042", "still to be paid on this invoice is ₹13,600.00", "billing@arista.example"]) expect(m.text).toContain(part);
+    expect(m.subject).toBe("Payment received: receipt RCT-2026-0001 from Sample Studio");
+    for (const part of ["Hi Sample Retail,", "₹10,000.00", "28 Dec 2026", "Invoice INV-2026-0042", "still to be paid on this invoice is ₹13,600.00", "billing@samplestudio.example"]) expect(m.text).toContain(part);
     expect(m.html).toContain("Balance due");
   });
   it("says paid in full when nothing is left", () => {
@@ -64,7 +64,7 @@ describe("POST /api/invoices/[id]/payments/[paymentId]/receipt/email (real migra
   async function setup(opts: { status?: "sent" | "void" } = {}) {
     const i = n++;
     const w = ws[i % ws.length];
-    const p = prepareDocument({ type: "invoice", issueDate: "2020-01-01", dueDate: "2020-01-15", clientName: "Northwind <b>", title: "Site", notes: "", form } as never);
+    const p = prepareDocument({ type: "invoice", issueDate: "2020-01-01", dueDate: "2020-01-15", clientName: "Sample Retail <b>", title: "Site", notes: "", form } as never);
     if (!p.ok) throw new Error("prepare");
     const r = await createDocument(db, w, `rr${i % ws.length}`, p.doc);
     if (!r.ok) throw new Error("create");

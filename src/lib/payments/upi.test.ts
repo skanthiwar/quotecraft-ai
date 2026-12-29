@@ -21,7 +21,7 @@ describe("UPI ID", () => {
     for (const bad of ["", "name", "@bank", "name@", "a@b", "na me@bank", "name@bank&am=1", "name@bank?x=1", "name@@bank", "name@bank/evil", "x".repeat(70) + "@bank"]) expect(isValidUpiId(bad)).toBe(false);
   });
   it("the business profile accepts it, stores blank as null, and explains a bad one", () => {
-    const base = { businessName: "Arista", gstin: "", address: "", city: "", state: "", pincode: "", email: "", phone: "", website: "", paymentDetails: "", defaultTerms: "" };
+    const base = { businessName: "Sample Studio", gstin: "", address: "", city: "", state: "", pincode: "", email: "", phone: "", website: "", paymentDetails: "", defaultTerms: "" };
     expect(profileSchema.parse({ ...base }).upiId).toBeNull(); // older callers without the field still work
     expect(profileSchema.parse({ ...base, upiId: "  " }).upiId).toBeNull();
     expect(profileSchema.parse({ ...base, upiId: " shop@ybl " }).upiId).toBe("shop@ybl");

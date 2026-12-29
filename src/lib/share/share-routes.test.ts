@@ -45,7 +45,7 @@ describe("share routes and page", () => {
     const [w2] = await db.insert(schema.workspaces).values({ name: "W2", ownerUserId: "rt1" }).returning();
     otherWs = w2.id;
     await db.insert(schema.businessProfiles).values({ workspaceId: wsId, businessName: "Studio Zero", paymentDetails: "UPI: studio@bank" });
-    const p = prepareDocument({ type: "invoice", issueDate: "2019-12-01", dueDate: "2020-01-01", clientName: "Northwind", title: "Site build", notes: "Thanks for your business", form });
+    const p = prepareDocument({ type: "invoice", issueDate: "2019-12-01", dueDate: "2020-01-01", clientName: "Sample Retail", title: "Site build", notes: "Thanks for your business", form });
     if (!p.ok) throw new Error("prepare");
     const r = await createDocument(db, wsId, "rt0", p.doc);
     if (!r.ok) throw new Error("create");
@@ -80,7 +80,7 @@ describe("share routes and page", () => {
     const pub = (await loadPublicDocument((await findByToken(db, token))!))!;
     const html = renderToStaticMarkup(createElement(PublicDocumentView, { doc: pub, token, beacon: false }));
     expect(html).toContain("Studio Zero");
-    expect(html).toContain("Northwind");
+    expect(html).toContain("Sample Retail");
     expect(html).toContain("₹23,600.00"); // 2 x 10,000 + 18% GST
     expect(html).toContain("Design work");
     expect(html).toContain("998314");

@@ -22,12 +22,12 @@ import { clientSchema } from "./validation";
 const body14 = "27AAPFU0939F1Z";
 const GSTIN = body14 + gstinCheckChar(body14);
 const blank = { name: "", email: "", phone: "", gstin: "", address: "", city: "", state: "", pincode: "", notes: "" };
-const client = (over: Partial<typeof blank> = {}) => clientSchema.parse({ ...blank, name: "Northwind Retail", ...over });
+const client = (over: Partial<typeof blank> = {}) => clientSchema.parse({ ...blank, name: "Sample Retail", ...over });
 
 describe("client validation", () => {
   it("needs a name and turns blanks into null", () => {
     expect(clientSchema.safeParse(blank).success).toBe(false);
-    expect(client()).toMatchObject({ name: "Northwind Retail", email: null, gstin: null, notes: null });
+    expect(client()).toMatchObject({ name: "Sample Retail", email: null, gstin: null, notes: null });
   });
   it("checks GSTIN, PIN, email and phone", () => {
     expect(client({ gstin: GSTIN.toLowerCase() }).gstin).toBe(GSTIN);
@@ -61,7 +61,7 @@ describe("client storage (real migrations, in-memory Postgres)", () => {
     if (!r.ok) throw new Error("limit");
     return r.id;
   };
-  const quote = (clientId: string | null, clientName = "Northwind Retail") =>
+  const quote = (clientId: string | null, clientName = "Sample Retail") =>
     prepareDocument({
       type: "quotation", clientId, clientName, title: "T", notes: "",
       form: { currency: "INR", lines: [{ id: "a", description: "x", quantity: "1", unitPrice: "1000" }], discountKind: "none", discountValue: "", taxKind: "none", gstRatePercent: "18" },

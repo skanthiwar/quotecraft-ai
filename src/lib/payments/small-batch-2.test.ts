@@ -44,12 +44,12 @@ describe("small batch 2 (real migrations, in-memory Postgres, stubbed Razorpay a
     await db.insert(schema.user).values({ id: sessionUser, name: "U", email: `${sessionUser}@example.com`, emailVerified: true });
     const [w] = await db.insert(schema.workspaces).values({ name: "W", ownerUserId: sessionUser }).returning();
     await db.insert(schema.businessProfiles).values({ workspaceId: w.id, businessName: "Studio Zero", email: "billing@studio.example" });
-    const [c] = await db.insert(schema.clients).values({ workspaceId: w.id, name: "Northwind", email: opts.clientEmail === undefined ? "ap@northwind.example" : opts.clientEmail }).returning();
+    const [c] = await db.insert(schema.clients).values({ workspaceId: w.id, name: "Sample Retail", email: opts.clientEmail === undefined ? "ap@sampleretail.example" : opts.clientEmail }).returning();
     sessionWorkspace = w.id;
     return { ws: w.id, user: sessionUser, clientId: c.id };
   }
   async function invoice(o: { ws: string; user: string; clientId: string }) {
-    const p = prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: "2026-12-30", clientId: o.clientId, clientName: "Northwind", title: "Site", notes: "", form } as never);
+    const p = prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: "2026-12-30", clientId: o.clientId, clientName: "Sample Retail", title: "Site", notes: "", form } as never);
     if (!p.ok) throw new Error("prepare");
     const r = await createDocument(db, o.ws, o.user, p.doc);
     if (!r.ok) throw new Error("create");
@@ -109,15 +109,15 @@ describe("small batch 2 (real migrations, in-memory Postgres, stubbed Razorpay a
       expect(r.res).toMatchObject({ outcome: "recorded" });
       expect(resend).toHaveBeenCalledTimes(1);
       const mail = JSON.parse((resend.mock.calls[0][1] as { body: string }).body);
-      expect(mail.to).toEqual(["ap@northwind.example"]);
+      expect(mail.to).toEqual(["ap@sampleretail.example"]);
       expect(mail.reply_to).toBe("billing@studio.example");
       expect(mail.subject).toMatch(/^Payment received: receipt RCT-/);
       expect(mail.attachments?.[0]?.filename).toMatch(/^receipt-RCT-.*\.pdf$/);
       const [row] = await listGatewayPayments(db, o.ws, r.inv.id);
-      expect(row.note).toBe("Receipt emailed to ap@northwind.example.");
+      expect(row.note).toBe("Receipt emailed to ap@sampleretail.example.");
       const log = await db.select().from(schema.documentEmails).where(eq(schema.documentEmails.documentId, r.inv.id));
       expect(log).toHaveLength(1);
-      expect(log[0]).toMatchObject({ kind: "receipt", status: "sent", toEmail: "ap@northwind.example" });
+      expect(log[0]).toMatchObject({ kind: "receipt", status: "sent", toEmail: "ap@sampleretail.example" });
     });
     it("a replayed webhook never sends a second receipt", async () => {
       const o = await owner();
@@ -165,10 +165,10 @@ describe("small batch 2 (real migrations, in-memory Postgres, stubbed Razorpay a
   });
 
   describe("2. copy message with link", () => {
-    const seed = (over: Partial<ShareMessageSeed> = {}): ShareMessageSeed => ({ kind: "invoice", number: "INV-2026-0042", clientName: "Northwind", business: "Studio Zero", amount: "₹23,600.00", date: "30 Dec 2026", overdueDays: 0, canRemind: true, ...over });
+    const seed = (over: Partial<ShareMessageSeed> = {}): ShareMessageSeed => ({ kind: "invoice", number: "INV-2026-0042", clientName: "Sample Retail", business: "Studio Zero", amount: "₹23,600.00", date: "30 Dec 2026", overdueDays: 0, canRemind: true, ...over });
     const url = "https://app.example.com/share/abc";
     it("writes a short, plain message for each document kind", () => {
-      expect(shareMessage(seed(), url)).toBe("Hi Northwind,\n\nHere is invoice INV-2026-0042 from Studio Zero for ₹23,600.00, due on 30 Dec 2026.\nYou can view and download it here: https://app.example.com/share/abc\n\nThank you!");
+      expect(shareMessage(seed(), url)).toBe("Hi Sample Retail,\n\nHere is invoice INV-2026-0042 from Studio Zero for ₹23,600.00, due on 30 Dec 2026.\nYou can view and download it here: https://app.example.com/share/abc\n\nThank you!");
       expect(shareMessage(seed({ kind: "quotation", number: "QT-1", date: "10 Jan 2027" }), url)).toContain("Here is our quotation QT-1 for ₹23,600.00, valid until 10 Jan 2027.");
       expect(shareMessage(seed({ kind: "credit_note", number: "CN-1", date: null }), url)).toContain("Here is credit note CN-1 from Studio Zero for ₹23,600.00.");
       expect(shareMessage(seed({ kind: "proposal", number: null, amount: null, date: null }), url)).toContain("Here is our proposal from Studio Zero.");

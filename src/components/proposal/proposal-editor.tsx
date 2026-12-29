@@ -183,14 +183,14 @@ export function ProposalEditor({
             ) : (
                         <label className="grid gap-1.5 text-xs font-semibold text-ink-2">
             Your business name
-            <input className={`${inputClass} font-normal`} value={businessName} onChange={(e) => setBusinessName(e.target.value)} maxLength={120} placeholder="e.g. Arista Digital" />
+            <input className={`${inputClass} font-normal`} value={businessName} onChange={(e) => setBusinessName(e.target.value)} maxLength={120} placeholder="e.g. Sample Studio" />
           </label>
             )}
           <ClientPicker
             clients={clients}
             clientId={clientId}
             clientName={clientName}
-            placeholder="e.g. Northwind Retail"
+            placeholder="e.g. Client Company"
             onChange={(c) => {
               setClientId(c.clientId);
               setClientName(c.clientName);

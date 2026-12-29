@@ -32,7 +32,7 @@ const form = { currency: "INR", lines: [{ id: "a", description: "Design work", q
 const P = { currency: "INR", from: "2026-04-01", to: "2027-03-31" };
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 const post = (body: unknown, origin = "https://app.example.com") => new Request(`${origin}/api/clients/x/statement/email`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-const good = { ...P, toEmail: "Client@Example.com", replyTo: "billing@arista.example", message: "Here is your statement." };
+const good = { ...P, toEmail: "Client@Example.com", replyTo: "billing@samplestudio.example", message: "Here is your statement." };
 
 describe("emailing a client statement (real migrations, in-memory Postgres, stubbed Resend)", () => {
   const ws: string[] = [];
@@ -49,10 +49,10 @@ describe("emailing a client statement (real migrations, in-memory Postgres, stub
       const [w] = await db.insert(schema.workspaces).values({ name: "W", ownerUserId: `se${i}` }).returning();
       ws.push(w.id);
       await db.insert(schema.businessProfiles).values({ workspaceId: w.id, businessName: `Studio ${i}` });
-      const [c] = await db.insert(schema.clients).values({ workspaceId: w.id, name: "Northwind Traders" }).returning();
+      const [c] = await db.insert(schema.clients).values({ workspaceId: w.id, name: "Sample Traders" }).returning();
       client.push(c.id);
       // 10,000 + 18% = 11,800 billed, 5,000 received: 6,800 due.
-      const p = prepareDocument({ type: "invoice", clientId: c.id, issueDate: "2026-06-01", dueDate: "2026-06-15", clientName: "Northwind Traders", title: "Work", notes: "", form });
+      const p = prepareDocument({ type: "invoice", clientId: c.id, issueDate: "2026-06-01", dueDate: "2026-06-15", clientName: "Sample Traders", title: "Work", notes: "", form });
       if (!p.ok) throw new Error("prepare");
       const d = await createDocument(db, w.id, `se${i}`, p.doc);
       if (!d.ok) throw new Error("create");
@@ -92,7 +92,7 @@ describe("emailing a client statement (real migrations, in-memory Postgres, stub
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.to).toEqual(["client@example.com"]); // lower-cased
-    expect(body.reply_to).toBe("billing@arista.example");
+    expect(body.reply_to).toBe("billing@samplestudio.example");
     expect(body.from).toBe("Studio 2 <noreply@mail.example.com>");
     expect(body.subject).toBe("Statement of account from Studio 2");
     expect(body.text).toContain("Studio 2 has sent you a statement of account.");
@@ -100,7 +100,7 @@ describe("emailing a client statement (real migrations, in-memory Postgres, stub
     expect(body.text).toContain("Period: 1 Apr 2026 to 31 Mar 2027");
     expect(body.text).toContain("Balance due: ₹6,800.00");
     expect(body.text).toMatch(/https:\/\/quotecraft\.example\.org\/share\/statement\/[A-Za-z0-9_-]{43}/);
-    expect(body.attachments[0].filename).toBe("statement-Northwind-Traders-2026-04-01-to-2027-03-31.pdf");
+    expect(body.attachments[0].filename).toBe("statement-Sample-Traders-2026-04-01-to-2027-03-31.pdf");
     expect(Buffer.from(body.attachments[0].content, "base64").subarray(0, 5).toString()).toBe("%PDF-");
     expect(await listStatementEmails(db, ws[2], { clientId: client[2], ...P })).toMatchObject([{ toEmail: "client@example.com", status: "sent" }]);
     // The link was made for the owner on the way, and a different period has its own (empty) history.

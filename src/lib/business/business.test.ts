@@ -48,7 +48,7 @@ describe("logo checks", () => {
 });
 
 describe("profile validation", () => {
-  const base = { businessName: "Arista Digital", gstin: "", address: "", city: "", state: "", pincode: "", email: "", phone: "", website: "", paymentDetails: "", defaultTerms: "" };
+  const base = { businessName: "Sample Studio", gstin: "", address: "", city: "", state: "", pincode: "", email: "", phone: "", website: "", paymentDetails: "", defaultTerms: "" };
   it("turns blanks into null and uppercases the GSTIN", () => {
     const r = profileSchema.parse({ ...base, gstin: VALID.toLowerCase() });
     expect(r.gstin).toBe(VALID);
@@ -81,7 +81,7 @@ describe("profile storage (real migrations, in-memory Postgres)", () => {
     }
   });
 
-  const data = profileSchema.parse({ businessName: "Arista Digital", gstin: VALID, address: "1 MG Road", city: "Pune", state: "Maharashtra", pincode: "411001", email: "hi@arista.example", phone: "+91 98765 43210", website: "", paymentDetails: "Bank: Example Bank\nIFSC: EXAM0001234", defaultTerms: "50% advance." });
+  const data = profileSchema.parse({ businessName: "Sample Studio", gstin: VALID, address: "1 MG Road", city: "Pune", state: "Maharashtra", pincode: "411001", email: "hi@samplestudio.example", phone: "+91 98765 43210", website: "", paymentDetails: "Bank: Example Bank\nIFSC: EXAM0001234", defaultTerms: "50% advance." });
 
   it("returns an empty profile when none exists", async () => {
     expect(await getBusinessProfile(db, workspaces[0])).toMatchObject({ businessName: "", hasLogo: false });
@@ -89,9 +89,9 @@ describe("profile storage (real migrations, in-memory Postgres)", () => {
 
   it("saves and updates (upsert), keeping one row per workspace", async () => {
     await saveBusinessProfile(db, workspaces[0], data);
-    await saveBusinessProfile(db, workspaces[0], { ...data, businessName: "Arista Digital LLP" });
+    await saveBusinessProfile(db, workspaces[0], { ...data, businessName: "Sample Studio LLP" });
     const p = await getBusinessProfile(db, workspaces[0]);
-    expect(p.businessName).toBe("Arista Digital LLP");
+    expect(p.businessName).toBe("Sample Studio LLP");
     expect(p.gstin).toBe(VALID);
     expect(p.paymentDetails).toContain("IFSC");
     expect(p.defaultTerms).toBe("50% advance.");
@@ -116,7 +116,7 @@ describe("profile storage (real migrations, in-memory Postgres)", () => {
   it("removes the logo only", async () => {
     await removeLogo(db, workspaces[0]);
     expect(await getLogo(db, workspaces[0])).toBeNull();
-    expect((await getBusinessProfile(db, workspaces[0])).businessName).toBe("Arista Digital");
+    expect((await getBusinessProfile(db, workspaces[0])).businessName).toBe("Sample Studio");
   });
 
   it("lets a logo be uploaded before any profile exists", async () => {

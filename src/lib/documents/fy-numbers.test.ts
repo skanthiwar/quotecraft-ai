@@ -30,7 +30,7 @@ const at = (iso: string) => vi.useFakeTimers({ toFake: ["Date"] }).setSystemTime
 const num = (w: string, type: "invoice" | "quotation" | "credit_note" | "receipt" = "invoice") => db.transaction((tx) => nextNumber(tx, w, type));
 
 const form = { currency: "INR", lines: [{ id: "a", description: "Design", quantity: "1", unitPrice: "1000" }], discountKind: "none", discountValue: "", taxKind: "none", gstRatePercent: "0" };
-const invoice = () => prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: "2026-12-20", clientName: "Northwind", title: "Site", notes: "", form });
+const invoice = () => prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: "2026-12-20", clientName: "Sample Retail", title: "Site", notes: "", form });
 
 beforeAll(async () => {
   // (user "fy0" is created below, after the database exists)

@@ -31,8 +31,8 @@ const stubResend = (mock: (url: string, init: RequestInit & { headers: Record<st
 
 const TODAY = "2026-12-28";
 const form = { currency: "INR", lines: [{ id: "a", description: "Design work", quantity: "2", unitPrice: "10000" }], discountKind: "none", discountValue: "", taxKind: "gst_intra", gstRatePercent: "18" };
-const invoice = (due: string | null = "2026-12-20") => ({ type: "invoice", issueDate: "2026-12-01", dueDate: due, clientName: "Northwind", title: "Site", notes: "", form });
-const good = { to: "Client@Example.com", replyTo: "billing@arista.example" };
+const invoice = (due: string | null = "2026-12-20") => ({ type: "invoice", issueDate: "2026-12-01", dueDate: due, clientName: "Sample Retail", title: "Site", notes: "", form });
+const good = { to: "Client@Example.com", replyTo: "billing@samplestudio.example" };
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 const req = (method: string, body?: unknown, origin = "https://app.example.com") => new Request(`${origin}/api/documents/x/reminder-schedule`, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
 const days = (n: number) => new Date(Date.UTC(2026, 11, 28 + n)).toISOString().slice(0, 10);
@@ -74,7 +74,7 @@ describe("automatic payment reminders (real migrations, in-memory Postgres, stub
     if (status) await setDocumentStatus(db, ws[w], r.id, status);
     return r.id;
   }
-  const on = (w: number, id: string, today = TODAY) => enableAutoReminders(db, ws[w], id, { to: "client@example.com", replyTo: "billing@arista.example", baseUrl: "https://app.example.com" }, today);
+  const on = (w: number, id: string, today = TODAY) => enableAutoReminders(db, ws[w], id, { to: "client@example.com", replyTo: "billing@samplestudio.example", baseUrl: "https://app.example.com" }, today);
   /** Brings a schedule's date forward so the job treats it as due. */
   const dueNow = (id: string, date = TODAY) => db.update(schema.reminderSchedules).set({ nextRunDate: date }).where(eq(schema.reminderSchedules.documentId, id));
 
@@ -140,7 +140,7 @@ describe("automatic payment reminders (real migrations, in-memory Postgres, stub
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.to).toEqual(["client@example.com"]);
-    expect(body.reply_to).toBe("billing@arista.example");
+    expect(body.reply_to).toBe("billing@samplestudio.example");
     expect(body.text).toContain("₹23,600.00");
     expect(body.text).toMatch(/https:\/\/app\.example\.com\/share\/[A-Za-z0-9_-]{43}/);
     expect(body.attachments).toBeUndefined();

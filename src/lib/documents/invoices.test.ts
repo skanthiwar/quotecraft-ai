@@ -19,7 +19,7 @@ const invoice = (over: Record<string, unknown> = {}) => ({
   issueDate: today,
   dueDate: addDays(today, 15),
   reference: "Quotation QT-2026-0007",
-  clientName: "Northwind Retail",
+  clientName: "Sample Retail",
   title: "Website build",
   notes: "",
   form: {

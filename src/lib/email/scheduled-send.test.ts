@@ -51,7 +51,7 @@ describe("scheduled invoice sending (real migrations, in-memory Postgres, stubbe
     return w.id;
   }
   async function invoice(w: string, status: "draft" | "sent" = "draft") {
-    const p = prepareDocument({ type: "invoice", issueDate: "2026-01-01", dueDate: "2026-02-01", clientName: "Northwind", title: "Site", notes: "", form } as never);
+    const p = prepareDocument({ type: "invoice", issueDate: "2026-01-01", dueDate: "2026-02-01", clientName: "Sample Retail", title: "Site", notes: "", form } as never);
     if (!p.ok) throw new Error("prepare");
     const r = await createDocument(db, w, sessionUser, p.doc);
     if (!r.ok) throw new Error("create");

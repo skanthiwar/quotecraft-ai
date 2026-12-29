@@ -34,14 +34,14 @@ import { listReminders } from "./reminder-service";
 const realFetch = globalThis.fetch;
 const fetchMock = vi.fn();
 const mkForm = (unit: string, currency = "INR") => ({ currency, lines: [{ id: "a", description: "Design work", quantity: "1", unitPrice: unit }], discountKind: "none", discountValue: "", taxKind: "none", gstRatePercent: "" });
-const input = { replyTo: "billing@arista.example", baseUrl: "https://app.example.com" };
+const input = { replyTo: "billing@samplestudio.example", baseUrl: "https://app.example.com" };
 const post = (body: unknown) => new Request("https://app.example.com/x", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 describe("the combined reminder email", () => {
   const base = {
-    businessName: "Arista Digital",
-    clientName: "Northwind",
-    replyTo: "billing@arista.example",
+    businessName: "Sample Studio",
+    clientName: "Sample Retail",
+    replyTo: "billing@samplestudio.example",
     total: "₹15,000.00",
     items: [
       { label: "INV-2026-0001", balance: "₹10,000.00", dueLabel: "1 Jan 2026", daysOverdue: 12, url: "https://app.example.com/share/aaa" },
@@ -50,8 +50,8 @@ describe("the combined reminder email", () => {
   };
   it("lists every invoice with its own link and the total, and says where replies go", () => {
     const m = combinedReminderMessage(base);
-    expect(m.subject).toBe("Payment reminder: 2 invoices from Arista Digital");
-    for (const part of ["Hi Northwind,", "INV-2026-0001: ₹10,000.00, due 1 Jan 2026 (12 days ago)", "INV-2026-0002: ₹5,000.00, still open", "https://app.example.com/share/aaa", "https://app.example.com/share/bbb", "Total still to be paid: ₹15,000.00", "billing@arista.example"]) expect(m.text).toContain(part);
+    expect(m.subject).toBe("Payment reminder: 2 invoices from Sample Studio");
+    for (const part of ["Hi Sample Retail,", "INV-2026-0001: ₹10,000.00, due 1 Jan 2026 (12 days ago)", "INV-2026-0002: ₹5,000.00, still open", "https://app.example.com/share/aaa", "https://app.example.com/share/bbb", "Total still to be paid: ₹15,000.00", "billing@samplestudio.example"]) expect(m.text).toContain(part);
     expect(m.html).toContain("₹15,000.00");
     expect(m.html.match(/QuoteCraft/g)?.length).toBe(1);
   });

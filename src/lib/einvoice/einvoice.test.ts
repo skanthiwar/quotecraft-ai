@@ -48,7 +48,7 @@ const BUYER_MH = mk("27BBBBB1111B1Z");
 const BUYER_KA = mk("29CCCCC2222C1Z");
 
 const seller: EinvoiceParty = { name: "Studio Pvt Ltd", gstin: SELLER_GSTIN, address: "12 MG Road", city: "Pune", state: "Maharashtra", pincode: "411001", email: "billing@studio.example", phone: "+91 98765 43210" };
-const buyer: EinvoiceParty = { name: "Northwind Traders", gstin: BUYER_MH, address: "5 Park Street", city: "Mumbai", state: "Maharashtra", pincode: "400001", email: null, phone: null };
+const buyer: EinvoiceParty = { name: "Sample Traders", gstin: BUYER_MH, address: "5 Park Street", city: "Mumbai", state: "Maharashtra", pincode: "400001", email: null, phone: null };
 const line = (o: Partial<{ id: string; description: string; quantity: string; unitPrice: string; hsn: string; unit: string; taxRate: string }> = {}) => ({ id: "a", description: "Website design", quantity: "1", unitPrice: "10000", hsn: "998314", unit: "", taxRate: "", ...o });
 const form = (o: Record<string, unknown> = {}) => ({ currency: "INR", lines: [line()], discountKind: "none", discountValue: "", taxKind: "gst_intra", gstRatePercent: "18", ...o }) as EinvoiceInput["form"];
 const input = (o: Partial<EinvoiceInput> = {}): EinvoiceInput => ({ kind: "invoice", number: "INV-2026-0006", issueDate: "2026-12-29", currency: "INR", form: form(), seller, buyer, ...o });
@@ -102,7 +102,7 @@ describe("the e-invoice file", () => {
     expect(p.TranDtls).toEqual({ TaxSch: "GST", SupTyp: "B2B", RegRev: "N", IgstOnIntra: "N" });
     expect(p.DocDtls).toEqual({ Typ: "INV", No: "INV-2026-0006", Dt: "29/12/2026" });
     expect(p.SellerDtls).toMatchObject({ Gstin: SELLER_GSTIN, LglNm: "Studio Pvt Ltd", Addr1: "12 MG Road", Loc: "Pune", Pin: 411001, Stcd: "27", Em: "billing@studio.example", Ph: "9876543210" });
-    expect(p.BuyerDtls).toMatchObject({ Gstin: BUYER_MH, LglNm: "Northwind Traders", Pos: "27", Addr1: "5 Park Street", Loc: "Mumbai", Pin: 400001, Stcd: "27" });
+    expect(p.BuyerDtls).toMatchObject({ Gstin: BUYER_MH, LglNm: "Sample Traders", Pos: "27", Addr1: "5 Park Street", Loc: "Mumbai", Pin: 400001, Stcd: "27" });
     expect(typeof p.SellerDtls.Pin).toBe("number");
     expect(p.BuyerDtls.Em).toBeUndefined();
     expect(p.ItemList).toHaveLength(4);
@@ -669,9 +669,9 @@ describe("e-invoicing end to end (real migrations, in-memory Postgres)", () => {
       expect(block.png.subarray(1, 4).toString()).toBe("PNG");
       registerPdfFonts();
       const result = calculateQuote({ lines: [{ id: "a", quantity: "1", unitPrice: 1000000n }], discount: { kind: "none" }, tax: { kind: "gst_intra", rateBps: 1800 } });
-      const pdf = await renderToBuffer(QuotationPdf({ data: { seller: { name: "Studio", details: [] } as never, clientName: "Northwind", title: "Website", notes: "", currency: "INR", issueDate: "29 Dec 2026", kind: "invoice", docLabel: "Tax invoice", number: inv.number, lines: [{ description: "Website design", quantity: "1", unitPrice: 1000000n, amount: 1000000n }], einvoice: block, result } }));
+      const pdf = await renderToBuffer(QuotationPdf({ data: { seller: { name: "Studio", details: [] } as never, clientName: "Sample Retail", title: "Website", notes: "", currency: "INR", issueDate: "29 Dec 2026", kind: "invoice", docLabel: "Tax invoice", number: inv.number, lines: [{ description: "Website design", quantity: "1", unitPrice: 1000000n, amount: 1000000n }], einvoice: block, result } }));
       expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-      const without = await renderToBuffer(QuotationPdf({ data: { seller: { name: "Studio", details: [] } as never, clientName: "Northwind", title: "Website", notes: "", currency: "INR", issueDate: "29 Dec 2026", kind: "invoice", number: inv.number, lines: [{ description: "Website design", quantity: "1", unitPrice: 1000000n, amount: 1000000n }], result } }));
+      const without = await renderToBuffer(QuotationPdf({ data: { seller: { name: "Studio", details: [] } as never, clientName: "Sample Retail", title: "Website", notes: "", currency: "INR", issueDate: "29 Dec 2026", kind: "invoice", number: inv.number, lines: [{ description: "Website design", quantity: "1", unitPrice: 1000000n, amount: 1000000n }], result } }));
       expect(pdf.length).toBeGreaterThan(without.length);
       await cancelIrn(db, s.w, inv.id, "2", "");
       expect(await einvoicePdfBlock(db, s.w, inv.id)).toBeUndefined();

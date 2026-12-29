@@ -20,7 +20,7 @@ import { displayStatus, winRatePercent } from "./status";
 
 const quotation = (over: Record<string, unknown> = {}) => ({
   type: "quotation",
-  clientName: "Northwind Retail",
+  clientName: "Sample Retail",
   title: "Website",
   notes: "",
   form: {
@@ -124,14 +124,14 @@ describe("document storage (real migrations, in-memory Postgres)", () => {
     const created = await createDocument(db, ws[0], users[0], ok(quotation()));
     if (!created.ok) throw new Error("limit");
     const stored = await getDocument(db, ws[0], created.id, "quotation");
-    expect(stored).toMatchObject({ clientName: "Northwind Retail", totalMinor: 14_750_000n, currency: "INR" });
+    expect(stored).toMatchObject({ clientName: "Sample Retail", totalMinor: 14_750_000n, currency: "INR" });
     expect((stored!.content as { form: { lines: unknown[] } }).form.lines).toHaveLength(2);
 
-    const changed = quotation({ clientName: "Northwind Ltd" });
+    const changed = quotation({ clientName: "Sample Ltd" });
     changed.form.lines.pop();
     expect(await updateDocument(db, ws[0], created.id, ok(changed))).toBe("ok");
     const after = await getDocument(db, ws[0], created.id, "quotation");
-    expect(after).toMatchObject({ clientName: "Northwind Ltd", totalMinor: 5_310_000n });
+    expect(after).toMatchObject({ clientName: "Sample Ltd", totalMinor: 5_310_000n });
   });
 
   it("keeps workspaces isolated: no read, update or delete across them", async () => {

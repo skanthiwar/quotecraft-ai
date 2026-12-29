@@ -18,8 +18,8 @@ const form = (price: string, extra: Record<string, string> = {}) => ({
   gstRatePercent: "18",
   ...extra,
 });
-const invoice = (clientId: string, date: string, due: string | null, price: string, extra: Record<string, string> = {}) => ({ type: "invoice", clientId, issueDate: date, dueDate: due, clientName: "Northwind", title: "Work", notes: "", form: form(price, extra) });
-const credit = (clientId: string, date: string, invoiceId: string, price: string) => ({ type: "credit_note", clientId, issueDate: date, invoiceId, clientName: "Northwind", title: "Credit", notes: "", form: form(price) });
+const invoice = (clientId: string, date: string, due: string | null, price: string, extra: Record<string, string> = {}) => ({ type: "invoice", clientId, issueDate: date, dueDate: due, clientName: "Sample Retail", title: "Work", notes: "", form: form(price, extra) });
+const credit = (clientId: string, date: string, invoiceId: string, price: string) => ({ type: "credit_note", clientId, issueDate: date, invoiceId, clientName: "Sample Retail", title: "Credit", notes: "", form: form(price) });
 
 describe("client statements (real migrations, in-memory Postgres)", () => {
   let db: AppDb;
@@ -37,7 +37,7 @@ describe("client statements (real migrations, in-memory Postgres)", () => {
       const [w] = await db.insert(schema.workspaces).values({ name: "W", ownerUserId: `st${i}` }).returning();
       ws.push(w.id);
       users.push(`st${i}`);
-      const [c] = await db.insert(schema.clients).values({ workspaceId: w.id, name: "Northwind" }).returning();
+      const [c] = await db.insert(schema.clients).values({ workspaceId: w.id, name: "Sample Retail" }).returning();
       client.push(c.id);
     }
     // 1: 1,00,000 + 18% = 1,18,000 on 10 Apr, due 25 Apr. 50,000 received on 5 May.

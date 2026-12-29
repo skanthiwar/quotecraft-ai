@@ -69,7 +69,7 @@ export function ClientForm({ clientId, initial, viewOnly = false, canDelete = tr
       <p className="mt-1 text-xs text-ink-3">Their address and GSTIN can appear on your quotations and proposals.</p>
 
       <fieldset disabled={viewOnly} className="m-0 mt-5 grid min-w-0 gap-4 border-0 p-0 @lg:grid-cols-2">
-        <Field label="Client or company name *" name="name" value={v.name} onChange={set("name")} error={errors.name} placeholder="e.g. Northwind Retail Pvt. Ltd." className="@lg:col-span-2" maxLength={120} />
+        <Field label="Client or company name *" name="name" value={v.name} onChange={set("name")} error={errors.name} placeholder="e.g. Sample Retail Pvt. Ltd." className="@lg:col-span-2" maxLength={120} />
         <Field label="Email" name="email" value={v.email} onChange={set("email")} error={errors.email} inputMode="email" maxLength={160} />
         <Field label="Phone" name="phone" value={v.phone} onChange={set("phone")} error={errors.phone} inputMode="tel" maxLength={20} />
         <Field label="GSTIN" name="gstin" value={v.gstin} onChange={set("gstin")} error={errors.gstin} placeholder="15-character GST number" hint="Optional. Checked for typing mistakes." className="@lg:col-span-2" maxLength={15} />

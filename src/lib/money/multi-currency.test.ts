@@ -171,7 +171,7 @@ describe("the lines printed under the totals", () => {
     const buf = await renderToBuffer(
       QuotationPdf({
         data: {
-          seller: { name: "Arista Digital", details: [] }, clientName: "Acme Inc", title: "Design", notes: "", currency: "USD", issueDate: "10 Dec 2026",
+          seller: { name: "Sample Studio", details: [] }, clientName: "Acme Inc", title: "Design", notes: "", currency: "USD", issueDate: "10 Dec 2026",
           lines: [{ description: "Design work", quantity: "1", unitPrice: 100_000n, amount: 100_000n }], result: out.result, ...foreignLines(f, out.result.total),
         },
       }),

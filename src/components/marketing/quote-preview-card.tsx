@@ -5,10 +5,10 @@ import { calculateQuote, formatMoney } from "@/lib/money";
  * so the figures on the marketing pages can never drift out of sync or be wrong.
  */
 const ITEMS = [
-  { id: "1", label: "UI/UX design (5 key pages)", quantity: "1", unitPrice: 4_500_000n },
-  { id: "2", label: "Frontend development", quantity: "1", unitPrice: 8_000_000n },
-  { id: "3", label: "CMS and payment integration", quantity: "1", unitPrice: 2_500_000n },
-  { id: "4", label: "Maintenance (3 months)", quantity: "3", unitPrice: 500_000n },
+  { id: "1", label: "Brand identity design", quantity: "1", unitPrice: 4_500_000n },
+  { id: "2", label: "Website design (5 pages)", quantity: "1", unitPrice: 8_000_000n },
+  { id: "3", label: "Content and setup", quantity: "1", unitPrice: 2_500_000n },
+  { id: "4", label: "Monthly support", quantity: "3", unitPrice: 500_000n },
 ];
 
 export function QuotePreviewCard({ className = "" }: { className?: string }) {
@@ -28,8 +28,8 @@ export function QuotePreviewCard({ className = "" }: { className?: string }) {
     >
       <div className="flex items-start justify-between border-b-2 border-ink pb-4">
         <div>
-          <div className="font-display text-[15px] font-extrabold">Arista Digital</div>
-          <div className="mt-0.5 text-[10px] text-ink-3">Pune, India</div>
+          <div className="font-display text-[15px] font-extrabold">Your Business Name</div>
+          <div className="mt-0.5 text-[10px] text-ink-3">Your city, India</div>
         </div>
         <div className="text-right">
           <div className="font-display text-base font-bold text-indigo">Quotation</div>
@@ -38,7 +38,7 @@ export function QuotePreviewCard({ className = "" }: { className?: string }) {
       </div>
 
       <div className="mt-4 text-[10px] font-semibold uppercase tracking-wider text-ink-3">Prepared for</div>
-      <div className="text-[13px] font-semibold">Northwind Retail Pvt. Ltd.</div>
+      <div className="text-[13px] font-semibold">Your Client Pvt. Ltd.</div>
 
       <div className="mt-4">
         {ITEMS.map((it) => (

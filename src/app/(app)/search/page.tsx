@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: PageProps<"/search">) {
           defaultValue={q}
           maxLength={MAX_QUERY_LENGTH}
           aria-label="Search documents and clients"
-          placeholder="e.g. Northwind, QT-2026-0001, website…"
+          placeholder="e.g. Sample Retail, QT-2026-0001, website…"
           className="h-11 w-full rounded-sm border border-border bg-surface pl-9 pr-3 text-sm placeholder:text-ink-3"
         />
       </form>

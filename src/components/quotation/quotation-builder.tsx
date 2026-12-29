@@ -241,7 +241,7 @@ export function QuotationBuilder({
                   className={`${inputClass} border-border font-normal`}
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
-                  placeholder="e.g. Arista Digital"
+                  placeholder="e.g. Your studio or company name"
                 />
               </label>
               )}
@@ -250,7 +250,7 @@ export function QuotationBuilder({
               clients={clients}
               clientId={clientId}
               clientName={clientName}
-              placeholder="e.g. Northwind Retail Pvt. Ltd."
+              placeholder="e.g. Client Company Pvt. Ltd."
               onChange={(c) => {
                 setClientId(c.clientId);
                 setClientName(c.clientName);

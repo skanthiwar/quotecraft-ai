@@ -23,8 +23,8 @@ describe("seller block in PDFs", () => {
     const buf = await renderToBuffer(
       QuotationPdf({
         data: {
-          seller: { name: "Arista Digital", paymentDetails: "Bank: Example Bank\nA/c no: 1234567890\nIFSC: EXAM0001234\nUPI: arista@examplebank", terms: "50% advance, balance on delivery. Prices exclude third-party costs.", logo: logo ? { data: logo, format: "png" } : undefined, details: sellerDetails({ address: "1 MG Road", city: "Pune", state: "Maharashtra", pincode: "411001", gstin: "27AAPFU0939F1ZV", email: "hi@arista.example", phone: "+91 98765 43210", website: null }) },
-          clientName: "Northwind Retail Pvt. Ltd.", clientDetails: sellerDetails({ address: "88 Baner Road", city: "Pune", state: "Maharashtra", pincode: "411045", gstin: "27AAPFU0939F1ZV", email: "ap@northwind.example", phone: null, website: null }), title: "Website redesign", notes: "Prices are valid for the period shown.", number: "QT-2026-0007", currency: "INR", issueDate: "1 Jan 2026", validUntil: "31 Jan 2026",
+          seller: { name: "Sample Studio", paymentDetails: "Bank: Example Bank\nA/c no: 1234567890\nIFSC: EXAM0001234\nUPI: samplestudio@examplebank", terms: "50% advance, balance on delivery. Prices exclude third-party costs.", logo: logo ? { data: logo, format: "png" } : undefined, details: sellerDetails({ address: "1 MG Road", city: "Pune", state: "Maharashtra", pincode: "411001", gstin: "27AAPFU0939F1ZV", email: "hi@samplestudio.example", phone: "+91 98765 43210", website: null }) },
+          clientName: "Sample Retail Pvt. Ltd.", clientDetails: sellerDetails({ address: "88 Baner Road", city: "Pune", state: "Maharashtra", pincode: "411045", gstin: "27AAPFU0939F1ZV", email: "ap@sampleretail.example", phone: null, website: null }), title: "Website redesign", notes: "Prices are valid for the period shown.", number: "QT-2026-0007", currency: "INR", issueDate: "1 Jan 2026", validUntil: "31 Jan 2026",
           lines: [{ description: "UI/UX design", quantity: "1", unitPrice: 4_500_000n, amount: 4_500_000n }], result,
         },
       }),
@@ -43,8 +43,8 @@ describe("seller block in PDFs", () => {
     const buf = await renderToBuffer(
       QuotationPdf({
         data: {
-          seller: { name: "Arista Digital", details: [] },
-          clientName: "Northwind", title: "Mixed rates", notes: "", currency: "INR", issueDate: "1 Jan 2026",
+          seller: { name: "Sample Studio", details: [] },
+          clientName: "Sample Retail", title: "Mixed rates", notes: "", currency: "INR", issueDate: "1 Jan 2026",
           perLineRates: true,
           lines: [
             { description: "Design service", hsn: "998314", rateBps: 1800, quantity: "1", unitPrice: 4_500_000n, amount: 4_500_000n },
@@ -68,8 +68,8 @@ describe("invoice PDF", () => {
       QuotationPdf({
         data: {
           kind: "invoice", docLabel: "Tax invoice", reference: "Quotation QT-2026-0007", placeOfSupply: "Karnataka (29)",
-          seller: { name: "Arista Digital", gstin: "27AAPFU0939F1ZV", paymentDetails: "UPI: arista@examplebank", details: ["GSTIN: 27AAPFU0939F1ZV"] },
-          clientName: "Northwind", clientDetails: ["GSTIN: 29AAPFU0939F1Z5"], title: "Website build", notes: "Thank you.", number: "INV-2026-0001", currency: "INR",
+          seller: { name: "Sample Studio", gstin: "27AAPFU0939F1ZV", paymentDetails: "UPI: samplestudio@examplebank", details: ["GSTIN: 27AAPFU0939F1ZV"] },
+          clientName: "Sample Retail", clientDetails: ["GSTIN: 29AAPFU0939F1Z5"], title: "Website build", notes: "Thank you.", number: "INV-2026-0001", currency: "INR",
           issueDate: "24 Dec 2026", validUntil: "8 Jan 2027",
           lines: [{ description: "Design service", hsn: "998314", quantity: "1", unitPrice: 4_500_000n, amount: 4_500_000n }], result,
         },
@@ -88,7 +88,7 @@ describe("payments on PDFs", () => {
       QuotationPdf({
         data: {
           kind: "invoice", docLabel: "Tax invoice", paidMinor: 4_000_000n,
-          seller: { name: "Arista Digital", details: [] }, clientName: "Northwind", title: "Build", notes: "", currency: "INR", issueDate: "24 Dec 2026", number: "INV-2026-0001",
+          seller: { name: "Sample Studio", details: [] }, clientName: "Sample Retail", title: "Build", notes: "", currency: "INR", issueDate: "24 Dec 2026", number: "INV-2026-0001",
           lines: [{ description: "Work", quantity: "1", unitPrice: 10_000_000n, amount: 10_000_000n }], result,
         },
       }),
@@ -102,7 +102,7 @@ describe("payments on PDFs", () => {
     const buf = await renderToBuffer(
       ReceiptPdf({
         data: {
-          seller: { name: "Arista Digital", details: ["GSTIN: 27AAPFU0939F1ZV"] }, clientName: "Northwind Retail", clientDetails: ["Pune, Maharashtra"],
+          seller: { name: "Sample Studio", details: ["GSTIN: 27AAPFU0939F1ZV"] }, clientName: "Sample Retail", clientDetails: ["Pune, Maharashtra"],
           receiptNumber: "RCT-2026-0001", paidOn: "24 Dec 2026", methodLabel: "UPI", note: "Ref 4821", currency: "INR", amount: 4_000_000n,
           amountInWords: "Rupees Forty Thousand Only", invoiceNumber: "INV-2026-0001", invoiceTotal: 11_800_000n, balanceAfter: 7_800_000n,
         },
@@ -117,7 +117,7 @@ describe("credit note PDF", () => {
   it("renders a credit note, and an invoice showing credits applied", async () => {
     registerPdfFonts();
     const result = calculateQuote({ lines: [{ id: "1", quantity: "1", unitPrice: 2_000_000n }], discount: { kind: "none" }, tax: { kind: "gst_intra", rateBps: 1800 } });
-    const base = { seller: { name: "Arista Digital", details: [] }, clientName: "Northwind", title: "Refund", notes: "", currency: "INR", issueDate: "24 Dec 2026", lines: [{ description: "Work", quantity: "1", unitPrice: 2_000_000n, amount: 2_000_000n }], result };
+    const base = { seller: { name: "Sample Studio", details: [] }, clientName: "Sample Retail", title: "Refund", notes: "", currency: "INR", issueDate: "24 Dec 2026", lines: [{ description: "Work", quantity: "1", unitPrice: 2_000_000n, amount: 2_000_000n }], result };
     const note = await renderToBuffer(QuotationPdf({ data: { ...base, kind: "credit_note", docLabel: "Credit note", reference: "Invoice INV-2026-0001", number: "CN-2026-0001", amountInWords: "Rupees Twenty Three Thousand Six Hundred Only" } }));
     expect(note.subarray(0, 5).toString()).toBe("%PDF-");
     const inv = await renderToBuffer(QuotationPdf({ data: { ...base, kind: "invoice", docLabel: "Tax invoice", number: "INV-2026-0001", creditedMinor: 1_000_000n, paidMinor: 500_000n } }));

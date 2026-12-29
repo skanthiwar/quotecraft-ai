@@ -33,7 +33,7 @@ const realFetch = globalThis.fetch;
 const fetchMock = vi.fn();
 const form = { currency: "INR", lines: [{ id: "a", description: "Design work", quantity: "2", unitPrice: "10000" }], discountKind: "none", discountValue: "", taxKind: "gst_intra", gstRatePercent: "18" };
 const post = (body: unknown) => new Request("https://app.example.com/api/reports/overdue/remind", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-const input = { replyTo: "billing@arista.example", baseUrl: "https://app.example.com" };
+const input = { replyTo: "billing@samplestudio.example", baseUrl: "https://app.example.com" };
 
 describe("reminders for several unpaid invoices at once (real migrations, in-memory Postgres, stubbed Resend)", () => {
   const ws: string[] = [];

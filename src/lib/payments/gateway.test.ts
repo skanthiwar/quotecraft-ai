@@ -53,7 +53,7 @@ describe("owner's own Razorpay: Pay now (real migrations, in-memory Postgres, st
     return { ws: w.id, user: sessionUser };
   }
   async function invoice(ws: string, user: string, o: { currency?: string; send?: boolean } = {}) {
-    const p = prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: "2026-12-30", clientName: "Northwind", title: "Site", notes: "", form: { ...form, currency: o.currency ?? "INR" } } as never);
+    const p = prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: "2026-12-30", clientName: "Sample Retail", title: "Site", notes: "", form: { ...form, currency: o.currency ?? "INR" } } as never);
     if (!p.ok) throw new Error("prepare");
     const r = await createDocument(db, ws, user, p.doc);
     if (!r.ok) throw new Error("create");

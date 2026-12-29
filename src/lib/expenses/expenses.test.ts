@@ -231,7 +231,7 @@ describe("expenses (real migrations, in-memory Postgres)", () => {
     const line = (price: string) => ({ id: "a", description: "Work", quantity: "1", unitPrice: price });
     const invForm = (price: string, extra: Record<string, string> = {}) => ({ currency: "INR", lines: [line(price)], discountKind: "none", discountValue: "", taxKind: "gst_intra", gstRatePercent: "18", ...extra });
     async function invoice(date: string, f: unknown, status: "sent" | "paid" | "draft" = "sent") {
-      const p = prepareDocument({ type: "invoice", issueDate: date, dueDate: date, clientName: "Northwind", title: "Work", notes: "", form: f });
+      const p = prepareDocument({ type: "invoice", issueDate: date, dueDate: date, clientName: "Sample Retail", title: "Work", notes: "", form: f });
       if (!p.ok) throw new Error(p.error);
       const r = await createDocument(db, ws[k], users[k], p.doc);
       if (!r.ok) throw new Error("create");
@@ -375,16 +375,16 @@ describe("expenses (real migrations, in-memory Postgres)", () => {
 
   describe("screens (static render)", () => {
     it("the form shows every field, prefilled when editing, with delete only when editing", () => {
-      const clients = [{ id: "c1", name: "Northwind" }];
+      const clients = [{ id: "c1", name: "Sample Retail" }];
       const add2 = renderToStaticMarkup(createElement(ExpenseForm, { initial: emptyExpense(today), clients, today }));
-      for (const text of ["New expense", "Amount paid", "GST included in it", "Vendor GSTIN", "Bill number", "Paid by", "Northwind", "Software and tools", "Bank transfer", "Add expense"]) expect(add2).toContain(text);
+      for (const text of ["New expense", "Amount paid", "GST included in it", "Vendor GSTIN", "Bill number", "Paid by", "Sample Retail", "Software and tools", "Bank transfer", "Add expense"]) expect(add2).toContain(text);
       expect(add2).not.toContain("Delete expense");
       const edit = renderToStaticMarkup(createElement(ExpenseForm, { expenseId: "x", initial: { ...emptyExpense(today), amount: "1180", vendor: "Acme" }, clients, today }));
       expect(edit).toContain('value="1180"');
       expect(edit).toContain("Delete expense");
     });
     it("the list shows rows, totals and the cap note, and a plain empty state", () => {
-      const row = { id: "r1", spentOn: "2026-05-10", amountMinor: 118000n, gstMinor: 18000n, category: "software" as const, vendor: "Acme", vendorGstin: null, billNumber: "B-9", method: "upi" as const, note: "", clientId: null, clientName: "Northwind", hasBill: false, recurringId: null, originalCurrency: null, originalMinor: null };
+      const row = { id: "r1", spentOn: "2026-05-10", amountMinor: 118000n, gstMinor: 18000n, category: "software" as const, vendor: "Acme", vendorGstin: null, billNumber: "B-9", method: "upi" as const, note: "", clientId: null, clientName: "Sample Retail", hasBill: false, recurringId: null, originalCurrency: null, originalMinor: null };
       const filter = { from: "2026-05-01", to: "2026-05-31", category: null, clientId: null };
       const html = renderToStaticMarkup(createElement(ExpenseListView, { rows: [row], totals: { count: 600, amount: 118000n, gst: 18000n }, filter, clients: [], today: "2026-05-15" }));
       expect(html).toContain("₹1,180.00");

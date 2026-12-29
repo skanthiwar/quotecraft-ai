@@ -43,7 +43,7 @@ describe("owner morning digest (real migrations, in-memory Postgres, stubbed Res
     sessionWorkspace = w.id;
     return w.id;
   }
-  async function invoice(w: string, dueDate: string, client = "Northwind", number?: string) {
+  async function invoice(w: string, dueDate: string, client = "Sample Retail", number?: string) {
     const p = prepareDocument({ type: "invoice", issueDate: "2026-01-01", dueDate, clientName: client, title: "Site", notes: "", form } as never);
     if (!p.ok) throw new Error("prepare");
     const r = await createDocument(db, w, sessionUser, p.doc);

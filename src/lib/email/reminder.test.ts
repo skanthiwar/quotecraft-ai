@@ -28,13 +28,13 @@ const realFetch = globalThis.fetch;
 const stubResend = (mock: (url: string, init: RequestInit & { headers: Record<string, string>; body: string }) => Promise<Response>) =>
   vi.stubGlobal("fetch", (url: string | URL | Request, init?: RequestInit) => (String(url).startsWith("https://api.resend.com") ? mock(String(url), init as never) : realFetch(url as never, init)));
 
-const base = { businessName: "Arista Digital", docLabel: "Invoice", number: "INV-2026-0042", clientName: "Northwind", balance: "₹13,600.00", dueLabel: "1 Jan 2026", daysOverdue: 12, message: "", url: "https://app.example.com/share/abc", replyTo: "billing@arista.example" };
+const base = { businessName: "Sample Studio", docLabel: "Invoice", number: "INV-2026-0042", clientName: "Sample Retail", balance: "₹13,600.00", dueLabel: "1 Jan 2026", daysOverdue: 12, message: "", url: "https://app.example.com/share/abc", replyTo: "billing@samplestudio.example" };
 
 describe("the payment reminder email", () => {
   it("says what is owed, since when, and where replies go, and tells people who already paid to ignore it", () => {
     const m = reminderEmailMessage(base);
-    expect(m.subject).toBe("Payment reminder: Invoice INV-2026-0042 from Arista Digital");
-    for (const part of ["Hi Northwind,", "was due on 1 Jan 2026 (12 days ago)", "₹13,600.00", "https://app.example.com/share/abc", "billing@arista.example", "If you have already paid"]) expect(m.text).toContain(part);
+    expect(m.subject).toBe("Payment reminder: Invoice INV-2026-0042 from Sample Studio");
+    for (const part of ["Hi Sample Retail,", "was due on 1 Jan 2026 (12 days ago)", "₹13,600.00", "https://app.example.com/share/abc", "billing@samplestudio.example", "If you have already paid"]) expect(m.text).toContain(part);
     expect(m.html).toContain("View Invoice INV-2026-0042");
   });
   it("the stage changes the wording only for late invoices; no stage keeps the usual wording", () => {
@@ -64,10 +64,10 @@ describe("the payment reminder email", () => {
 });
 
 const form = { currency: "INR", lines: [{ id: "a", description: "Design work", quantity: "2", unitPrice: "10000" }], discountKind: "none", discountValue: "", taxKind: "gst_intra", gstRatePercent: "18" };
-const invoice = { type: "invoice", issueDate: "2020-01-01", dueDate: "2020-01-15", clientName: "Northwind", title: "Site", notes: "", form };
+const invoice = { type: "invoice", issueDate: "2020-01-01", dueDate: "2020-01-15", clientName: "Sample Retail", title: "Site", notes: "", form };
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 const post = (body: unknown) => new Request("https://app.example.com/api/documents/x/reminder", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-const good = { to: "Client@Example.com", replyTo: "billing@arista.example", message: "Gentle nudge!" };
+const good = { to: "Client@Example.com", replyTo: "billing@samplestudio.example", message: "Gentle nudge!" };
 
 describe("POST /api/documents/[id]/reminder (real migrations, in-memory Postgres, stubbed Resend)", () => {
   const ws: string[] = [];
@@ -130,7 +130,7 @@ describe("POST /api/documents/[id]/reminder (real migrations, in-memory Postgres
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.to).toEqual(["client@example.com"]);
-    expect(body.reply_to).toBe("billing@arista.example");
+    expect(body.reply_to).toBe("billing@samplestudio.example");
     expect(body.from).toBe("Studio 2 <noreply@mail.example.com>");
     expect(body.subject).toMatch(/^Payment reminder: Invoice INV-\d{4}-\d{4} from Studio 2$/);
     expect(body.text).toContain("₹13,600.00"); // 23,600 less the 10,000 already received, worked out on the server
@@ -172,7 +172,7 @@ describe("POST /api/documents/[id]/reminder (real migrations, in-memory Postgres
     expect(await reasonOf(await POST(post(good), ctx(await make(4))))).toBe("not_open");
     expect(await reasonOf(await POST(post(good), ctx(await make(4, "void"))))).toBe("not_open");
     expect(await reasonOf(await POST(post(good), ctx(await make(4, "paid"))))).toBe("paid");
-    const q = await make(4, "sent", { type: "quotation", clientName: "Northwind", title: "Q", notes: "", form });
+    const q = await make(4, "sent", { type: "quotation", clientName: "Sample Retail", title: "Q", notes: "", form });
     expect(await reasonOf(await POST(post(good), ctx(q)))).toBe("not_invoice");
     // Fully paid by payments (status flips to Paid on its own).
     const settled = await make(4, "sent");

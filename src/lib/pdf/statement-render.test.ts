@@ -29,7 +29,7 @@ describe("statement PDF", () => {
     const buf = await renderToBuffer(
       StatementPdf({
         data: {
-          seller: { name: "Arista Digital", details: ["1 MG Road", "GSTIN: 27AAPFU0939F1ZV"] }, clientName: "Northwind Retail Pvt. Ltd.", clientDetails: ["88 Baner Road, Pune"],
+          seller: { name: "Sample Studio", details: ["1 MG Road", "GSTIN: 27AAPFU0939F1ZV"] }, clientName: "Sample Retail Pvt. Ltd.", clientDetails: ["88 Baner Road, Pune"],
           statement, fromLabel: "1 Apr 2026", toLabel: "31 Mar 2027", generatedLabel: "25 Dec 2026", lines,
           outstanding: [{ number: "INV-2026-0001", issueLabel: "10 Apr 2026", dueLabel: "25 Apr 2026", daysOverdue: 244, balance: 6_328_000n }, { number: "INV-2026-0002", issueLabel: "1 Jun 2026", dueLabel: "No due date", daysOverdue: 0, balance: 1_180_000n }],
         },
@@ -42,7 +42,7 @@ describe("statement PDF", () => {
   it("runs onto more pages when there are many lines, and an empty period still renders", async () => {
     registerPdfFonts();
     const { statement, lines } = make(70);
-    const base = { seller: { name: "Arista Digital", details: [] }, clientName: "Northwind", statement, fromLabel: "1 Apr 2026", toLabel: "31 Mar 2027", generatedLabel: "25 Dec 2026", outstanding: [] };
+    const base = { seller: { name: "Sample Studio", details: [] }, clientName: "Sample Retail", statement, fromLabel: "1 Apr 2026", toLabel: "31 Mar 2027", generatedLabel: "25 Dec 2026", outstanding: [] };
     const long = await renderToBuffer(StatementPdf({ data: { ...base, lines } }));
     const empty = await renderToBuffer(StatementPdf({ data: { ...base, lines: [] } }));
     const pages = (b: Buffer) => (b.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;

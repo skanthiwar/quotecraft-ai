@@ -44,18 +44,18 @@ describe("search (real migrations, in-memory Postgres)", () => {
       if (!p.ok) throw new Error("bad");
       await createDocument(db, ws[w], users[w], p.doc);
     };
-    await make(0, "Northwind Retail", "Website redesign");
+    await make(0, "Sample Retail", "Website redesign");
     await make(0, "Acme Corp", "100% rebrand");
     await make(0, "Acme Corp", "Logo_pack");
-    await make(1, "Northwind Secret", "Other workspace");
-    await db.insert(schema.clients).values({ workspaceId: ws[0], name: "Northwind Retail", email: "buyer@northwind.test", city: "Pune" });
-    await db.insert(schema.clients).values({ workspaceId: ws[1], name: "Northwind Secret" });
+    await make(1, "Sample Secret", "Other workspace");
+    await db.insert(schema.clients).values({ workspaceId: ws[0], name: "Sample Retail", email: "buyer@sampleretail.test", city: "Pune" });
+    await db.insert(schema.clients).values({ workspaceId: ws[1], name: "Sample Secret" });
   });
 
   it("finds documents and clients, ignoring case", async () => {
-    const r = await searchWorkspace(db, ws[0], "northwind");
-    expect(r.documents.map((d) => d.clientName)).toEqual(["Northwind Retail"]);
-    expect(r.clients.map((c) => c.name)).toEqual(["Northwind Retail"]);
+    const r = await searchWorkspace(db, ws[0], "sample retail");
+    expect(r.documents.map((d) => d.clientName)).toEqual(["Sample Retail"]);
+    expect(r.clients.map((c) => c.name)).toEqual(["Sample Retail"]);
   });
 
   it("never returns another workspace's documents or clients", async () => {

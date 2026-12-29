@@ -51,7 +51,7 @@ describe("small batch (real migrations, in-memory Postgres)", () => {
     return { ws: w.id, user: sessionUser };
   }
   async function invoice(ws: string, user: string) {
-    const p = prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: "2026-12-30", clientName: "Northwind", title: "Site", notes: "", form } as never);
+    const p = prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: "2026-12-30", clientName: "Sample Retail", title: "Site", notes: "", form } as never);
     if (!p.ok) throw new Error("prepare");
     const r = await createDocument(db, ws, user, p.doc);
     if (!r.ok) throw new Error("create");
@@ -234,7 +234,7 @@ describe("small batch (real migrations, in-memory Postgres)", () => {
   });
 
   describe("5. combined reminder tone follows lateness", () => {
-    const base = { businessName: "Arista", clientName: "Northwind", total: "₹1,00,000.00", replyTo: "b@a.example" };
+    const base = { businessName: "Sample Studio", clientName: "Sample Retail", total: "₹1,00,000.00", replyTo: "b@a.example" };
     const item = (days: number) => ({ label: "INV-1", balance: "₹1.00", dueLabel: "1 Dec 2026", daysOverdue: days, url: "https://x.example/s/1" });
     it("friendly when nothing is late, a payment reminder when some are, firmer from 30 days, never a threat", () => {
       const friendly = combinedReminderMessage({ ...base, items: [item(0), item(0)] }).text;

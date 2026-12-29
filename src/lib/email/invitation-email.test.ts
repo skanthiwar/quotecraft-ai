@@ -2,18 +2,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { invitationEmail, C } from "@/lib/email/templates";
 import { sendEmail } from "@/lib/email/send-email";
 
-const o = { to: "guest@example.com", workspaceName: "Arista Digital", inviterName: "Swapnil K", roleLabel: "Accountant", url: "https://quotecraft-ai-ten.vercel.app/join/AbC_123-xyz", days: 7 };
+const o = { to: "guest@example.com", workspaceName: "Sample Studio", inviterName: "Swapnil K", roleLabel: "Accountant", url: "https://quotecraft-ai-ten.vercel.app/join/AbC_123-xyz", days: 7 };
 const m = invitationEmail(o);
 
 describe("the invitation email, part by part", () => {
   it("subject, to, preheader", () => {
     expect(m.to).toBe("guest@example.com");
-    expect(m.subject).toBe("Swapnil K invited you to Arista Digital on QuoteCraft AI");
+    expect(m.subject).toBe("Swapnil K invited you to Sample Studio on QuoteCraft AI");
     expect(m.html).toContain("You have been invited as Accountant. The link works for 7 days.");
-    expect(m.html).toContain("<title>Swapnil K invited you to Arista Digital on QuoteCraft AI</title>");
+    expect(m.html).toContain("<title>Swapnil K invited you to Sample Studio on QuoteCraft AI</title>");
   });
   it("heading, both paragraphs, button, fallback link, notes, footer all present in html", () => {
-    for (const s of ["You have been invited", "Swapnil K invited you to join Arista Digital on QuoteCraft AI as Accountant.", "sign in or create an account with this same email address, and accept.", "Accept the invitation", "Button not working? Copy and paste this link into your browser:", "This link works for 7 days and can be used once.", "If you were not expecting this invitation, you can ignore this email. Nothing happens unless you accept.", "QuoteCraft AI · Proposals and quotations, made fast."]) expect(m.html, s).toContain(s);
+    for (const s of ["You have been invited", "Swapnil K invited you to join Sample Studio on QuoteCraft AI as Accountant.", "sign in or create an account with this same email address, and accept.", "Accept the invitation", "Button not working? Copy and paste this link into your browser:", "This link works for 7 days and can be used once.", "If you were not expecting this invitation, you can ignore this email. Nothing happens unless you accept.", "QuoteCraft AI · Proposals and quotations, made fast."]) expect(m.html, s).toContain(s);
   });
   it("the link appears exactly twice in html (button + fallback), both exact", () => {
     const hrefs = [...m.html.matchAll(/href="([^"]*)"/g)].map((x) => x[1]);

@@ -29,7 +29,7 @@ import { createOrRotateStatementShare, findStatementByToken, getStatementShare, 
 import { clientStatement } from "./statement";
 
 const form = (price: string, extra: Record<string, string> = {}) => ({ currency: "INR", lines: [{ id: "a", description: "Work", quantity: "1", unitPrice: price }], discountKind: "none", discountValue: "", taxKind: "gst_intra", gstRatePercent: "18", ...extra });
-const invoice = (clientId: string, price: string, extra: Record<string, string> = {}) => ({ type: "invoice", clientId, issueDate: "2026-06-01", dueDate: "2026-06-15", clientName: "Northwind", title: "Work", notes: "", form: form(price, extra) });
+const invoice = (clientId: string, price: string, extra: Record<string, string> = {}) => ({ type: "invoice", clientId, issueDate: "2026-06-01", dueDate: "2026-06-15", clientName: "Sample Retail", title: "Work", notes: "", form: form(price, extra) });
 const ctx = <T>(p: T) => ({ params: Promise.resolve(p) });
 const req = (method = "GET", body?: unknown) => new Request("https://app.example.com/x", { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
 const P = { currency: "INR", from: "2026-04-01", to: "2027-03-31" };
@@ -48,7 +48,7 @@ describe("sharing a client statement (real migrations, in-memory Postgres)", () 
       const [w] = await db.insert(schema.workspaces).values({ name: "W", ownerUserId: `sh${i}` }).returning();
       ws.push(w.id);
       await db.insert(schema.businessProfiles).values({ workspaceId: w.id, businessName: `Studio ${i}` });
-      const [c] = await db.insert(schema.clients).values({ workspaceId: w.id, name: "Northwind Traders", city: "Mumbai" }).returning();
+      const [c] = await db.insert(schema.clients).values({ workspaceId: w.id, name: "Sample Traders", city: "Mumbai" }).returning();
       client.push(c.id);
     }
     // 10,000 + 18% = 11,800 billed to client 0, 5,000 received.
@@ -133,7 +133,7 @@ describe("sharing a client statement (real migrations, in-memory Postgres)", () 
     expect(before.statement).toEqual(own);
     expect(before.statement.closing).toBe(680_000n); // 11,800 less 5,000 received
     expect(before.pdf.seller.name).toBe("Studio 0");
-    expect(before.pdf.clientName).toBe("Northwind Traders");
+    expect(before.pdf.clientName).toBe("Sample Traders");
     await recordPayment(db, ws[0], "sh0", { documentId: inv, amountMinor: 100_000n, paidOn: "2026-06-12", method: "cash", note: "" });
     expect((await loadPublicStatement(shared))!.statement.closing).toBe(580_000n); // live, on the same link
     expect((await loadPublicStatement({ ...shared, workspaceId: ws[2] })) ?? null).toBeNull(); // wrong workspace finds no client
@@ -144,7 +144,7 @@ describe("sharing a client statement (real migrations, in-memory Postgres)", () 
     if (!r.ok) throw new Error("link");
     const doc = (await loadPublicStatement((await findStatementByToken(db, r.share.token))!))!;
     const html = renderToStaticMarkup(createElement(PublicStatementView, { doc, token: r.share.token }));
-    for (const part of ["Statement of account", "Studio 0", "Northwind Traders", "Mumbai", "₹5,800.00", "Balance due", "Unpaid invoices on"]) expect(html).toContain(part);
+    for (const part of ["Statement of account", "Studio 0", "Sample Traders", "Mumbai", "₹5,800.00", "Balance due", "Unpaid invoices on"]) expect(html).toContain(part);
     expect(html).toContain(`/api/share/statement/${r.share.token}/pdf`);
     expect(html).not.toContain("/invoices/"); // owner-only pages are never linked
     expect(html).not.toContain("/clients/");
@@ -179,7 +179,7 @@ describe("sharing a client statement (real migrations, in-memory Postgres)", () 
     const res = await pdfGet(req(), ctx({ token }));
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/pdf");
-    expect(res.headers.get("content-disposition")).toMatch(/statement-Northwind-Traders-2026-04-01-to-2027-03-31\.pdf/);
+    expect(res.headers.get("content-disposition")).toMatch(/statement-Sample-Traders-2026-04-01-to-2027-03-31\.pdf/);
     expect(Buffer.from(await res.arrayBuffer()).subarray(0, 5).toString()).toBe("%PDF-");
     sessionWorkspace = null;
     expect((await viewPost(req("POST"), ctx({ token }))).status).toBe(204);

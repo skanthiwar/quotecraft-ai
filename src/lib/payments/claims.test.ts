@@ -62,7 +62,7 @@ describe("client 'I have paid' notices (real migrations, in-memory Postgres, stu
   }
   async function invoice(w: string, opts: { status?: "draft" | "sent" | "paid" | "void"; type?: "invoice" | "quotation"; share?: boolean } = {}) {
     const type = opts.type ?? "invoice";
-    const p = prepareDocument({ type, issueDate: "2026-12-01", ...(type === "invoice" ? { dueDate: "2026-12-10" } : { validUntil: "2099-01-01" }), clientName: "Northwind", title: "Site", notes: "", form } as never);
+    const p = prepareDocument({ type, issueDate: "2026-12-01", ...(type === "invoice" ? { dueDate: "2026-12-10" } : { validUntil: "2099-01-01" }), clientName: "Sample Retail", title: "Site", notes: "", form } as never);
     if (!p.ok) throw new Error("prepare");
     const r = await createDocument(db, w, sessionUser, p.doc);
     if (!r.ok) throw new Error("create");
@@ -251,9 +251,9 @@ describe("client 'I have paid' notices (real migrations, in-memory Postgres, stu
 
     it("the batch and the combined reminder leave a claimed invoice out, with the reason", async () => {
       const w = await fresh();
-      const [client] = await db.insert(schema.clients).values({ workspaceId: w, name: "Northwind", email: "client@example.com" }).returning();
+      const [client] = await db.insert(schema.clients).values({ workspaceId: w, name: "Sample Retail", email: "client@example.com" }).returning();
       const make = async () => {
-        const p = prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: "2026-12-10", clientName: "Northwind", clientId: client.id, title: "Site", notes: "", form } as never);
+        const p = prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: "2026-12-10", clientName: "Sample Retail", clientId: client.id, title: "Site", notes: "", form } as never);
         if (!p.ok) throw new Error("prepare");
         const r = await createDocument(db, w, sessionUser, p.doc);
         if (!r.ok) throw new Error("create");
@@ -389,8 +389,8 @@ describe("client 'I have paid' notices (real migrations, in-memory Postgres, stu
     });
 
     it("the owner email names the amount and says it is only their word", () => {
-      const m = paidNoticeEmailMessage({ payerName: "Ravi", clientName: "Northwind\nLtd", number: "INV-1", amount: "₹23,600.00", paidOn: "27 Dec 2026", reference: "UTR1", url: "https://app.example.com/invoices/x" });
-      expect(m.subject).toBe("Northwind Ltd says they paid invoice INV-1");
+      const m = paidNoticeEmailMessage({ payerName: "Ravi", clientName: "Sample Retail\nLtd", number: "INV-1", amount: "₹23,600.00", paidOn: "27 Dec 2026", reference: "UTR1", url: "https://app.example.com/invoices/x" });
+      expect(m.subject).toBe("Sample Retail Ltd says they paid invoice INV-1");
       expect(m.text).toContain("Their reference: UTR1");
       expect(m.html).toContain("Open the invoice");
     });

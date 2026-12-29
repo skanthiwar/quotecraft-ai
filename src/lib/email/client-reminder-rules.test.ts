@@ -50,9 +50,9 @@ describe("client-wide and custom automatic reminders (real migrations, in-memory
     sessionWorkspace = w.id;
     return w.id;
   }
-  const client = async (w: string, name = "Northwind") => (await db.insert(schema.clients).values({ workspaceId: w, name, email: "client@example.com" }).returning())[0].id;
+  const client = async (w: string, name = "Sample Retail") => (await db.insert(schema.clients).values({ workspaceId: w, name, email: "client@example.com" }).returning())[0].id;
   async function invoice(w: string, clientId: string | null, due: string | null, status: "draft" | "sent" | "paid" = "sent") {
-    const p = prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: due, clientName: "Northwind", clientId, title: "Site", notes: "", form } as never);
+    const p = prepareDocument({ type: "invoice", issueDate: "2026-12-01", dueDate: due, clientName: "Sample Retail", clientId, title: "Site", notes: "", form } as never);
     if (!p.ok) throw new Error(`bad: ${p.error}`);
     const r = await createDocument(db, w, sessionUser, p.doc);
     if (!r.ok) throw new Error("create failed");

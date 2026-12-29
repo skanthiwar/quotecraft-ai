@@ -19,8 +19,8 @@ const form = (lines: ReturnType<typeof line>[], extra: Record<string, string> = 
   gstRatePercent: "18",
   ...extra,
 });
-const invoice = (date: string, f: unknown, client = "Northwind") => ({ type: "invoice", issueDate: date, dueDate: date, clientName: client, title: "Work", notes: "", form: f });
-const credit = (date: string, invoiceId: string, f: unknown) => ({ type: "credit_note", issueDate: date, invoiceId, clientName: "Northwind", title: "Credit", notes: "", form: f });
+const invoice = (date: string, f: unknown, client = "Sample Retail") => ({ type: "invoice", issueDate: date, dueDate: date, clientName: client, title: "Work", notes: "", form: f });
+const credit = (date: string, invoiceId: string, f: unknown) => ({ type: "credit_note", issueDate: date, invoiceId, clientName: "Sample Retail", title: "Credit", notes: "", form: f });
 
 describe("GST sales register (real migrations, in-memory Postgres)", () => {
   let db: AppDb;
@@ -119,7 +119,7 @@ describe("GST sales register (real migrations, in-memory Postgres)", () => {
   it("never mixes workspaces", async () => {
     const reg = await gstRegister(db, ws[1], "2020-01-01", "2030-12-31");
     expect(reg.rows).toHaveLength(1);
-    expect(reg.rows[0].clientName).toBe("Northwind");
+    expect(reg.rows[0].clientName).toBe("Sample Retail");
     const total0 = (await gstRegister(db, ws[0], "2020-01-01", "2030-12-31")).rows.length;
     expect(total0).toBe(3); // the mixed-rate invoice, plus the cancelled invoice and its credit note
   });

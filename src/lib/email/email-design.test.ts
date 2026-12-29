@@ -10,18 +10,18 @@ import { amountCard, C, emailFrame, resetPasswordEmail, verificationEmail } from
 import { trialEndingMessage } from "./trial-ending-email";
 
 const url = "https://app.example.com/share/abc?x=1&y=2";
-const doc = { businessName: "Arista Digital", docLabel: "Tax invoice", number: "INV-1", clientName: "Northwind", facts: [{ label: "Invoice total", value: "₹23,600.00" }, { label: "Balance due", value: "₹13,600.00" }, { label: "Due date", value: "15 Jan 2027" }], message: "", url, replyTo: "billing@arista.example", hasPdf: true };
-const rem = { businessName: "Arista Digital", docLabel: "Tax invoice", number: "INV-1", clientName: "Northwind", balance: "₹62,100.00", dueLabel: "10 Dec 2026", daysOverdue: 18, message: "", url, replyTo: "billing@arista.example" };
+const doc = { businessName: "Sample Studio", docLabel: "Tax invoice", number: "INV-1", clientName: "Sample Retail", facts: [{ label: "Invoice total", value: "₹23,600.00" }, { label: "Balance due", value: "₹13,600.00" }, { label: "Due date", value: "15 Jan 2027" }], message: "", url, replyTo: "billing@samplestudio.example", hasPdf: true };
+const rem = { businessName: "Sample Studio", docLabel: "Tax invoice", number: "INV-1", clientName: "Sample Retail", balance: "₹62,100.00", dueLabel: "10 Dec 2026", daysOverdue: 18, message: "", url, replyTo: "billing@samplestudio.example" };
 
 const everyEmail = () => ({
   verify: verificationEmail({ to: "a@x.com", name: "Asha", url }),
   reset: resetPasswordEmail({ to: "a@x.com", name: "Asha", url }),
   document: documentEmailMessage(doc),
   reminder: reminderEmailMessage(rem),
-  receipt: receiptEmailMessage({ businessName: "Arista Digital", clientName: "Northwind", receiptNumber: "RC-1", invoiceLabel: "Invoice INV-1", amount: "₹50,000.00", paidOn: "28 Dec 2026", methodLabel: "UPI", balanceAfter: null, message: "", replyTo: "billing@arista.example" }),
-  combined: combinedReminderMessage({ businessName: "Arista Digital", clientName: "Northwind", total: "₹1,00.00", replyTo: "billing@arista.example", items: [{ label: "INV-1", balance: "₹1.00", dueLabel: "1 Dec 2026", daysOverdue: 5, url }, { label: "INV-2", balance: "₹2.00", dueLabel: null, daysOverdue: 0, url }] }),
-  response: responseEmailMessage({ action: "accepted", responderName: "Ravi", note: "ok", clientName: "Northwind", number: "QT-1", title: "Site", total: "₹1.00", url }),
-  paid: paidNoticeEmailMessage({ payerName: "Ravi", clientName: "Northwind", number: "INV-1", amount: "₹1.00", paidOn: "28 Dec 2026", reference: "ref", url }),
+  receipt: receiptEmailMessage({ businessName: "Sample Studio", clientName: "Sample Retail", receiptNumber: "RC-1", invoiceLabel: "Invoice INV-1", amount: "₹50,000.00", paidOn: "28 Dec 2026", methodLabel: "UPI", balanceAfter: null, message: "", replyTo: "billing@samplestudio.example" }),
+  combined: combinedReminderMessage({ businessName: "Sample Studio", clientName: "Sample Retail", total: "₹1,00.00", replyTo: "billing@samplestudio.example", items: [{ label: "INV-1", balance: "₹1.00", dueLabel: "1 Dec 2026", daysOverdue: 5, url }, { label: "INV-2", balance: "₹2.00", dueLabel: null, daysOverdue: 0, url }] }),
+  response: responseEmailMessage({ action: "accepted", responderName: "Ravi", note: "ok", clientName: "Sample Retail", number: "QT-1", title: "Site", total: "₹1.00", url }),
+  paid: paidNoticeEmailMessage({ payerName: "Ravi", clientName: "Sample Retail", number: "INV-1", amount: "₹1.00", paidOn: "28 Dec 2026", reference: "ref", url }),
   trial: trialEndingMessage({ daysLeft: 2, endsOnLabel: "30 Dec 2026", priceInr: 499, url }),
   digest: digestMessage({ dayLabel: "29 Dec 2026", currencies: [], emailsSent: 1, emailsFailed: 0, scheduledProblems: [], waiting: { paidNotices: 0, onlineReview: 0 }, answers: [], url }),
 });
@@ -44,9 +44,9 @@ describe("every email shares one premium brand frame", () => {
     expect(html).toMatch(/bgcolor="#1D2124"/);
   });
   it("the header shows the business initial and name for client emails", () => {
-    const { html } = documentEmailMessage({ ...doc, businessName: "arista digital" });
-    expect(html).toMatch(/>A<\/td>/);
-    expect(html).toContain(">arista digital</td>");
+    const { html } = documentEmailMessage({ ...doc, businessName: "sample studio" });
+    expect(html).toMatch(/>S<\/td>/);
+    expect(html).toContain(">sample studio</td>");
   });
 });
 
@@ -81,7 +81,7 @@ describe("the bill block", () => {
 describe("trust", () => {
   it("client emails tell the reader to check with the business directly before paying", () => {
     for (const m of [documentEmailMessage(doc), reminderEmailMessage(rem), everyEmail().combined]) {
-      expect(m.text).toContain("Contact Arista Digital directly at billing@arista.example before you pay anything");
+      expect(m.text).toContain("Contact Sample Studio directly at billing@samplestudio.example before you pay anything");
       expect(m.html).toContain("before you pay anything");
     }
   });

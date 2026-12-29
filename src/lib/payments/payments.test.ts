@@ -19,7 +19,7 @@ const invoice = (over: Record<string, unknown> = {}) => ({
   type: "invoice",
   issueDate: today,
   dueDate: addDays(today, 15),
-  clientName: "Northwind",
+  clientName: "Sample Retail",
   title: "Build",
   notes: "",
   form: { currency: "INR", lines: [{ id: "a", description: "Work", quantity: "1", unitPrice: "100000" }], discountKind: "none", discountValue: "", taxKind: "gst_intra", gstRatePercent: "18" },

@@ -13,7 +13,7 @@ import { MAX_TEMPLATES_PER_WORKSPACE, proposalTemplateContent, quotationTemplate
 
 const quotation = {
   type: "quotation",
-  clientName: "Northwind",
+  clientName: "Sample Retail",
   title: "Website",
   notes: "Net 15",
   issueDate: "2026-03-01",
@@ -132,7 +132,7 @@ describe("template storage (real migrations, in-memory Postgres)", () => {
     const tpl = await resolveTemplate(db, ws[0], "quotation", r.id);
     expect(tpl?.content.title).toBe("Website");
     expect(tpl?.content.form.lines[0].unitPrice).toBe("45000");
-    expect(JSON.stringify(tpl?.content)).not.toMatch(/Northwind|issueDate|validUntil/);
+    expect(JSON.stringify(tpl?.content)).not.toMatch(/Sample Retail|issueDate|validUntil/);
   });
 
   it("copies a proposal's sections", async () => {
