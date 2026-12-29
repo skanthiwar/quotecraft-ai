@@ -4,7 +4,7 @@ import { schema, type AppDb } from "@/db";
 import { documentTypes, type DocumentType, type StoredStatus } from "@/db/schema/documents";
 import { documentsThisMonth, planOf } from "@/lib/billing/repo";
 import { reconcileInvoice } from "@/lib/payments/settle";
-import { nextNumber } from "./numbers";
+import { NumberSeriesFullError, nextNumber } from "./numbers";
 import { isStatusFor } from "./status";
 import { clientExists } from "@/lib/clients/repo";
 import type { PreparedDocument } from "./prepare";
@@ -85,7 +85,7 @@ export async function createDocument(
   workspaceId: string,
   userId: string,
   doc: PreparedDocument,
-): Promise<{ ok: true; id: string; number: string | null } | { ok: false; reason: "limit" | "plan" | "client" | CreditProblem }> {
+): Promise<{ ok: true; id: string; number: string | null } | { ok: false; reason: "limit" | "plan" | "client" | "series_full" | CreditProblem }> {
   // A client id from the browser is only accepted if that client is in THIS workspace.
   if (doc.clientId && !(await clientExists(db, workspaceId, doc.clientId))) return { ok: false, reason: "client" };
   const [{ n }] = await db.select({ n: count() }).from(t).where(eq(t.workspaceId, workspaceId));
@@ -96,16 +96,22 @@ export async function createDocument(
     return { ok: false, reason: "plan" };
   }
   // One transaction: the number is only consumed if the document is really saved.
-  return db.transaction(async (tx) => {
-    const problem = await creditProblem(tx, workspaceId, doc);
-    if (problem) return { ok: false as const, reason: problem };
-    const number = await nextNumber(tx, workspaceId, doc.type);
-    const [row] = await tx
-      .insert(t)
-      .values({ workspaceId, createdByUserId: userId, number, ...doc })
-      .returning({ id: t.id });
-    return { ok: true as const, id: row.id, number };
-  });
+  try {
+    return await db.transaction(async (tx) => {
+      const problem = await creditProblem(tx, workspaceId, doc);
+      if (problem) return { ok: false as const, reason: problem };
+      const number = await nextNumber(tx, workspaceId, doc.type);
+      const [row] = await tx
+        .insert(t)
+        .values({ workspaceId, createdByUserId: userId, number, ...doc })
+        .returning({ id: t.id });
+      return { ok: true as const, id: row.id, number };
+    });
+  } catch (e) {
+    // The whole transaction was rolled back, so no number was used up.
+    if (e instanceof NumberSeriesFullError) return { ok: false, reason: "series_full" };
+    throw e;
+  }
 }
 
 /** "not_found": no such document in this workspace (or another type). "client": the client is not in this workspace. */
@@ -114,8 +120,17 @@ export async function updateDocument(
   workspaceId: string,
   id: string,
   doc: PreparedDocument,
-): Promise<"ok" | "not_found" | "client" | CreditProblem> {
+): Promise<"ok" | "not_found" | "client" | "series_full" | CreditProblem> {
   if (doc.clientId && !(await clientExists(db, workspaceId, doc.clientId))) return "client";
+  try {
+    return await updateInTransaction(db, workspaceId, id, doc);
+  } catch (e) {
+    if (e instanceof NumberSeriesFullError) return "series_full";
+    throw e;
+  }
+}
+
+async function updateInTransaction(db: AppDb, workspaceId: string, id: string, doc: PreparedDocument): Promise<"ok" | "not_found" | "client" | CreditProblem> {
   return db.transaction(async (tx) => {
     const where = and(eq(t.id, id), eq(t.workspaceId, workspaceId), eq(t.type, doc.type));
     const [existing] = await tx.select({ number: t.number, content: t.content }).from(t).where(where).limit(1);

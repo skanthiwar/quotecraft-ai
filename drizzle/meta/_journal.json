@@ -211,6 +211,13 @@
       "when": 1798521419800,
       "tag": "0029_tough_mother_askani",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798522627771,
+      "tag": "0030_goofy_alex_power",
+      "breakpoints": true
     }
   ]
 }

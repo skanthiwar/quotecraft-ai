@@ -143,6 +143,7 @@ export async function runDueSchedules(db: AppDb, today = todayIst()): Promise<Ru
         const created = await createDocument(tx as unknown as AppDb, row.workspaceId, owner?.userId ?? "", prepared.doc);
         if (!created.ok) {
           if (created.reason === "plan") return fail("This month's new-document allowance on your plan is used up, so no draft was made. It will try again tomorrow, or upgrade your plan.", false);
+          if (created.reason === "series_full") return fail("The invoice numbers for this financial year have run out (9,999 is the most GST allows), so no draft was made.", false);
           if (created.reason === "limit") return fail("Your account is full, so no draft was made. Delete some documents; it will try again tomorrow.", false);
           // The client was deleted: make the draft without the link rather than skip a billing cycle.
           const retry = await createDocument(tx as unknown as AppDb, row.workspaceId, owner?.userId ?? "", { ...prepared.doc, clientId: null });

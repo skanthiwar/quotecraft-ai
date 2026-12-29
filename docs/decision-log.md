@@ -332,3 +332,15 @@ Audit first: security headers, CSP, health check, structured logs, per-user and 
 - **Limits on public endpoints that had none:** the "opened" counters for shared documents and statements (120/hour per address; over the limit it still answers 204 and just stops counting), the owner payment webhook and the billing webhook (600/minute per address, generous for Razorpay retries). Billing webhook also refuses bodies over 100 KB like the other. If the limiter itself fails the request goes through.
 - **`global-error.tsx`.** A last-resort page for a crash in the top-level layout, with inline styles only.
 - **Not done / needs the user:** uptime monitor, Sentry, Vercel alerts, Neon backup window and a separate production database remain account-side steps (docs/monitoring.md).
+
+## Financial-year document numbers (migration 0030)
+
+Design in `docs/design-fy-invoice-numbers.md`. Decisions confirmed by the owner: new accounts start on financial-year numbering; hyphens, not slashes.
+
+- **Format:** `INV-2026-27-0007` (also QT, CN, RCT). 16 characters for invoices and credit notes, the GST maximum.
+- **Setting:** `workspaces.number_style` (`calendar` | `financial`). The column default is `calendar`, so every EXISTING account is unchanged without a data update; the sign-up hook creates new accounts with `financial`. Settings > Document numbers shows the real next invoice number in each style. Applies to new documents only; issued numbers never change. Only one user exists per workspace today, so there is no separate owner-role check yet (add one with team roles).
+- **Counters:** the existing `document_counters.year` is reused. Calendar rows keep 2026; financial rows use 202627. No collision and no change to existing rows.
+- **Which year:** the financial year containing today's date in India at first save (same basis as before). 1 April restarts at 0001.
+- **Limit:** a financial-year invoice or credit-note series stops at 9,999 (`NumberSeriesFullError`, rolled back with the save, plain message; repeating invoices record the reason). Quotations and receipts are not tax documents and are not capped.
+- **Not changed:** search, PDFs, emails, share pages, statements and the GST register need no change (nothing parses numbers).
+- **Needs an accountant:** switching mid-year gives two series in one financial year; GST filing lists series by range, but confirm.

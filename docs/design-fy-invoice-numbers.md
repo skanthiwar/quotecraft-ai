@@ -1,4 +1,4 @@
-# Design: financial-year document numbers (proposal, not built yet)
+# Design: financial-year document numbers (approved and built, migration 0030)
 
 ## Today
 - `src/lib/documents/numbers.ts` `nextNumber()` hands out `PREFIX-<calendar year>-<4 digits>`, e.g. `INV-2026-0007`, for quotations (QT), invoices (INV), credit notes (CN) and payment receipts (RCT). Proposals are not numbered.

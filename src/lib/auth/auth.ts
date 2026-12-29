@@ -95,7 +95,7 @@ export function createAuth({ db, baseURL, secret, sendEmail, trustedOrigins, wit
             await db.transaction(async (tx) => {
               const [workspace] = await tx
                 .insert(schema.workspaces)
-                .values({ name: `${createdUser.name}'s workspace`, ownerUserId: createdUser.id })
+                .values({ name: `${createdUser.name}'s workspace`, ownerUserId: createdUser.id, numberStyle: "financial" })
                 .returning({ id: schema.workspaces.id });
               await tx
                 .insert(schema.workspaceMembers)

@@ -44,3 +44,6 @@ export function addMonths(iso: string, months: number): string {
   const last = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
   return `${ny}-${pad(nm + 1)}-${pad(Math.min(d, last))}`;
 }
+
+/** The year an Indian financial year (April to March) starts in: 1 Jan to 31 Mar 2027 belongs to the year starting 2026. */
+export const financialYearStart = (iso: string) => (Number(iso.slice(5, 7)) >= 4 ? yearOf(iso) : yearOf(iso) - 1);

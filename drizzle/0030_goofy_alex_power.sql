@@ -1,0 +1,1 @@
+ALTER TABLE "workspaces" ADD COLUMN "number_style" text DEFAULT 'calendar' NOT NULL;

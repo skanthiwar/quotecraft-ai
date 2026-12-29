@@ -70,6 +70,8 @@ describe("sign-up", () => {
     const [ws] = await db.select().from(schema.workspaces).where(eq(schema.workspaces.id, members[0].workspaceId));
     expect(ws.name).toBe("Asha Rao's workspace");
     expect(ws.ownerUserId).toBe(u.id);
+    // New accounts number their documents by financial year (existing accounts stay on calendar years).
+    expect(ws.numberStyle).toBe("financial");
 
     expect(outbox).toHaveLength(1);
     expect(outbox[0].to).toBe(email);

@@ -2,7 +2,7 @@ import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { prepareDocument } from "@/lib/documents/prepare";
 import { createDocument, MAX_DOCUMENTS_PER_WORKSPACE } from "@/lib/documents/repo";
-import { creditMessage } from "@/lib/documents/credit";
+import { creditMessage, seriesFullMessage } from "@/lib/documents/credit";
 import { rateLimited } from "@/lib/rate-limit";
 import { readJson } from "@/lib/http";
 import { audit } from "@/lib/audit";
@@ -31,6 +31,7 @@ export async function POST(request: Request) {
   if (!result.ok && result.reason === "plan") {
     return Response.json({ error: "You have used this month's new documents on the Free plan. Upgrade to Pro in Settings → Plan & billing, or wait until the 1st.", upgrade: true }, { status: 402 });
   }
+  if (!result.ok && result.reason === "series_full") return Response.json({ error: seriesFullMessage }, { status: 422 });
   if (!result.ok && (result.reason === "credit_invoice" || result.reason === "credit_limit")) {
     return Response.json({ error: creditMessage(result.reason) }, { status: 422 });
   }

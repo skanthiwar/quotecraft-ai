@@ -12,6 +12,9 @@ import { user } from "./auth";
 export const workspaces = pgTable("workspaces", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
+  // How document numbers look: "calendar" = INV-2026-0007, "financial" = INV-2026-27-0007 (April to March). Existing accounts stay on calendar;
+  // new accounts are created with "financial" (see the sign-up hook in lib/auth/auth.ts).
+  numberStyle: text("number_style", { enum: ["calendar", "financial"] }).notNull().default("calendar"),
   // restrict: deleting a user must be a deliberate process (data retention), not a silent cascade.
   ownerUserId: text("owner_user_id")
     .notNull()

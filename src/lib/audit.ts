@@ -47,6 +47,7 @@ export type AuditAction =
   | "invoice.send_cancelled"
   | "invoice.send_run"
   | "digest.on"
+  | "numbering.style"
   | "digest.off"
   | "reminder.client_on"
   | "reminder.client_off"
