@@ -16,11 +16,11 @@ export function SpentCard({ monthLabel, total, count, hasAny }: { monthLabel: st
       <div className="mt-1 break-words text-xs text-ink-3">
         {count ? `${count} expense${count === 1 ? "" : "s"} recorded this month` : hasAny ? "No expenses recorded this month yet" : "You have not recorded any expenses yet"}
         {" · "}
-        <Link href={hasAny ? "/reports/profit" : "/expenses/new"} className="font-semibold text-indigo hover:underline">
+        <Link href={hasAny ? "/reports/profit" : "/expenses/new"} className="font-semibold text-link hover:text-link-hover hover:underline">
           {hasAny ? "Money in and out" : "Add an expense"}
         </Link>
         {" · "}
-        <Link href="/expenses" className="font-semibold text-indigo hover:underline">All expenses</Link>
+        <Link href="/expenses" className="font-semibold text-link hover:text-link-hover hover:underline">All expenses</Link>
       </div>
     </section>
   );

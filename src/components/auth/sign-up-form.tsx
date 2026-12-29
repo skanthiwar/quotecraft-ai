@@ -45,7 +45,7 @@ export function SignUpForm() {
         </FormMessage>
         <p className="mt-5 text-sm text-ink-2">
           Already confirmed your email?{" "}
-          <Link href="/sign-in" className="font-semibold text-indigo hover:underline">
+          <Link href="/sign-in" className="font-semibold text-link hover:text-link-hover hover:underline">
             Sign in
           </Link>
         </p>
@@ -73,13 +73,13 @@ export function SignUpForm() {
         {TURNSTILE_SITE_KEY && !captcha && <p className="-mt-2 text-xs text-ink-3">Finishing a quick security check…</p>}
         <p className="text-xs text-ink-3">
           By creating an account you agree to the{" "}
-          <Link href="/terms" target="_blank" rel="noopener" className="font-semibold text-indigo hover:underline">Terms of use</Link> and the{" "}
-          <Link href="/privacy" target="_blank" rel="noopener" className="font-semibold text-indigo hover:underline">Privacy policy</Link>.
+          <Link href="/terms" target="_blank" rel="noopener" className="font-semibold text-link hover:text-link-hover hover:underline">Terms of use</Link> and the{" "}
+          <Link href="/privacy" target="_blank" rel="noopener" className="font-semibold text-link hover:text-link-hover hover:underline">Privacy policy</Link>.
         </p>
       </form>
       <p className="mt-5 text-sm text-ink-2">
         Already have an account?{" "}
-        <Link href="/sign-in" className="font-semibold text-indigo hover:underline">
+        <Link href="/sign-in" className="font-semibold text-link hover:text-link-hover hover:underline">
           Sign in
         </Link>
       </p>

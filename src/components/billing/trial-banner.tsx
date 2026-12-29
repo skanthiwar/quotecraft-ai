@@ -18,7 +18,7 @@ export function TrialBanner({ state }: { state: Extract<TrialState, { phase: "tr
           ? `It ends on ${formatIsoDate(state.endsOn)}. After that you keep your account and data, with the Free plan's monthly limits, unless you subscribe.`
           : `Everything is included until ${formatIsoDate(state.endsOn)}.`}
       </p>
-      <Link href="/settings/billing" className="flex-none font-semibold text-indigo hover:underline">See plans</Link>
+      <Link href="/settings/billing" className="flex-none font-semibold text-link hover:text-link-hover hover:underline">See plans</Link>
     </div>
   );
 }

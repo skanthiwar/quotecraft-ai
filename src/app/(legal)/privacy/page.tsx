@@ -105,7 +105,7 @@ export default function Page() {
 
       <Section title="Changes to this policy">
         <p>
-          If we change this policy we will update the date at the top, and tell you in the product or by email if the change matters. See also our <Link href="/terms" className="font-semibold text-indigo hover:underline">Terms of use</Link>.
+          If we change this policy we will update the date at the top, and tell you in the product or by email if the change matters. See also our <Link href="/terms" className="font-semibold text-link hover:text-link-hover hover:underline">Terms of use</Link>.
         </p>
       </Section>
     </LegalPage>

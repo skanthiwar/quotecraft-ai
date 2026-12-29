@@ -58,7 +58,7 @@ export default async function Page({ searchParams }: PageProps<"/invoices">) {
           <ul className="mt-3 divide-y divide-border rounded-lg border border-border bg-surface">
             {schedules.map(({ schedule: s, number, title, clientName }) => (
               <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
-                <Link href={`/invoices/${s.sourceDocumentId}`} className="min-w-0 flex-1 basis-48 font-semibold hover:text-indigo">
+                <Link href={`/invoices/${s.sourceDocumentId}`} className="min-w-0 flex-1 basis-48 font-semibold hover:text-link">
                   <span className="block truncate">{title || clientName || "Untitled invoice"}</span>
                   <span className="num block truncate text-xs font-normal text-ink-3">{number ?? "No number yet"} · {clientName}</span>
                 </Link>

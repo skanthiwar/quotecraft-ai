@@ -88,7 +88,7 @@ export function OverdueView({ report, onlyOverdue, bulk }: { report: UnpaidRepor
                   {b.shown.map((r) => (
                     <tr key={r.id} className="border-b border-border last:border-0">
                       <td className="whitespace-nowrap px-3 py-2">
-                        <Link href={`/invoices/${r.id}`} className="font-semibold text-indigo hover:underline">
+                        <Link href={`/invoices/${r.id}`} className="font-semibold text-link hover:text-link-hover hover:underline">
                           {r.number || "No number"}
                         </Link>
                       </td>

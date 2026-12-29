@@ -52,7 +52,7 @@ export function ForgotPasswordForm() {
         </form>
       )}
       <p className="mt-5 text-sm text-ink-2">
-        <Link href="/sign-in" className="font-semibold text-indigo hover:underline">
+        <Link href="/sign-in" className="font-semibold text-link hover:text-link-hover hover:underline">
           Back to sign in
         </Link>
       </p>

@@ -53,7 +53,7 @@ export default async function Page() {
       <PageHeader title="Settings" description={can(role, "settings") ? "Your business profile and logo, used on every quotation and proposal." : "Your access to this workspace. Business settings are managed by the owner."} />
       {can(role, "billing") && (
         <p className="mb-4 text-sm text-ink-2">
-          Your plan, usage and payments: <Link href="/settings/billing" className="font-semibold text-indigo hover:underline">Plan &amp; billing</Link>
+          Your plan, usage and payments: <Link href="/settings/billing" className="font-semibold text-link hover:text-link-hover hover:underline">Plan &amp; billing</Link>
         </p>
       )}
       {p && numberStyle && nextFinancial && nextCalendar && (

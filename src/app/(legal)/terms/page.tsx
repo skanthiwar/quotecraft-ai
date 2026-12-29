@@ -16,7 +16,7 @@ export default function Page() {
       intro={
         <p>
           By creating an account or using {SITE.product} you agree to these terms. {SITE.product} is run by {SITE.operator}, an individual in India (“we”). Please also read our{" "}
-          <Link href="/privacy" className="font-semibold text-indigo hover:underline">Privacy policy</Link>.
+          <Link href="/privacy" className="font-semibold text-link hover:text-link-hover hover:underline">Privacy policy</Link>.
         </p>
       }
     >
@@ -83,7 +83,7 @@ export default function Page() {
 
       <Section title="11. Contact">
         <p>
-          Questions about these terms: <ContactLine />. You can also use the <Link href="/contact" className="font-semibold text-indigo hover:underline">contact page</Link>.
+          Questions about these terms: <ContactLine />. You can also use the <Link href="/contact" className="font-semibold text-link hover:text-link-hover hover:underline">contact page</Link>.
         </p>
       </Section>
     </LegalPage>

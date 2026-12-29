@@ -24,6 +24,7 @@ export const C = {
   indigoDeep: "#0F1113",
   violet: "#3A4046", // the lighter steel blue of the gradient
   goldLight: "#E0A77A",
+  link: "#8F5129",
   lavender: "#F4F0E7",
   lavenderEdge: "#ECE6DA",
   canvas: "#F5F1EA",
@@ -166,7 +167,7 @@ export function ctaButton(label: string, url: string): string {
 export function linkFallback(url: string): string {
   const u = escapeHtml(url);
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.canvas}" style="background:${C.canvas};border:1px solid ${C.border};border-radius:10px;margin:0 0 22px;"><tr>
-        <td style="padding:12px 14px;font:400 12px/1.6 ${FONT};color:${C.ink2};">Button not working? Copy and paste this link into your browser:<br><a href="${u}" target="_blank" style="color:${C.indigo};word-break:break-all;text-decoration:underline;">${u}</a></td>
+        <td style="padding:12px 14px;font:400 12px/1.6 ${FONT};color:${C.ink2};">Button not working? Copy and paste this link into your browser:<br><a href="${u}" target="_blank" style="color:${C.link};word-break:break-all;text-decoration:underline;">${u}</a></td>
       </tr></table>`;
 }
 

@@ -31,7 +31,7 @@ export function DocumentList({ docs, compact = false, irn = {} }: { docs: Docume
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 items-center gap-2">
-                  <span className="truncate text-sm font-semibold group-hover:text-indigo">{name}</span>
+                  <span className="truncate text-sm font-semibold group-hover:text-link">{name}</span>
                   <span className="shrink-0 max-[400px]:hidden">
                     <StatusBadge status={summaryStatus(d, today)} />
                   </span>

@@ -143,7 +143,7 @@ export function ProfitView({ r, today }: { r: ProfitReport; today: string }) {
       <h2 className="mb-2 text-base font-bold">Spent by category</h2>
       {r.byCategory.length === 0 ? (
         <p className="mb-6 rounded-lg border border-dashed border-border bg-surface p-6 text-center text-sm text-ink-2">
-          No expenses in this period. <Link href="/expenses/new" className="font-semibold text-indigo hover:underline">Add one</Link>.
+          No expenses in this period. <Link href="/expenses/new" className="font-semibold text-link hover:text-link-hover hover:underline">Add one</Link>.
         </p>
       ) : (
         <div className="mb-6 overflow-x-auto rounded-lg border border-border bg-surface shadow-sm">

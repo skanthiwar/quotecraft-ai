@@ -26,7 +26,7 @@ function Row({ row, token }: { row: PortalRow; token: string }) {
         <span className="shrink-0 sm:text-right">
           <span className="block break-words text-lg font-bold tabular-nums">{row.amount}</span>
           <span className="block text-xs text-ink-3">{row.amountNote}</span>
-          <span className="mt-1 block text-sm font-semibold text-indigo">Open</span>
+          <span className="mt-1 block text-sm font-semibold text-link">Open</span>
         </span>
       </a>
     </li>

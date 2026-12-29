@@ -82,7 +82,7 @@ export function BillBox({
           )}
           <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
             <FileText aria-hidden className="size-4 shrink-0 text-ink-3" />
-            <a href={src} {...(bill.mime === "application/pdf" ? { download: bill.fileName || "bill.pdf" } : { target: "_blank", rel: "noopener" })} className="min-w-0 break-all font-semibold text-indigo hover:underline">
+            <a href={src} {...(bill.mime === "application/pdf" ? { download: bill.fileName || "bill.pdf" } : { target: "_blank", rel: "noopener" })} className="min-w-0 break-all font-semibold text-link hover:text-link-hover hover:underline">
               {bill.mime === "application/pdf" ? "Download the bill" : "Open the bill"}
             </a>
             <span className="text-xs text-ink-3">{billMimeLabels[bill.mime]}, {formatBytes(bill.sizeBytes)}</span>

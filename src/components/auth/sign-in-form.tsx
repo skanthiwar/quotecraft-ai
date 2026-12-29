@@ -63,13 +63,13 @@ export function SignInForm() {
         <TextField label="Email" name="email" type="email" autoComplete="email" required />
         <div className="grid gap-1.5">
           <TextField label="Password" name="password" type="password" autoComplete="current-password" required />
-          <Link href="/forgot-password" className="justify-self-end text-xs font-semibold text-indigo hover:underline">
+          <Link href="/forgot-password" className="justify-self-end text-xs font-semibold text-link hover:text-link-hover hover:underline">
             Forgot password?
           </Link>
         </div>
         {error && <FormMessage kind="error">{error}</FormMessage>}
         {unverifiedEmail && !resent && (
-          <button type="button" onClick={resend} className="justify-self-start text-sm font-semibold text-indigo hover:underline">
+          <button type="button" onClick={resend} className="justify-self-start text-sm font-semibold text-link hover:text-link-hover hover:underline">
             Send the confirmation email again
           </button>
         )}
@@ -78,7 +78,7 @@ export function SignInForm() {
       </form>
       <p className="mt-5 text-sm text-ink-2">
         New here?{" "}
-        <Link href="/sign-up" className="font-semibold text-indigo hover:underline">
+        <Link href="/sign-up" className="font-semibold text-link hover:text-link-hover hover:underline">
           Create an account
         </Link>
       </p>

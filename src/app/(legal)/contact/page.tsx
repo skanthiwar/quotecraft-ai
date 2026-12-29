@@ -30,7 +30,7 @@ export default function Page() {
           items={[
             "Help using the product, or something that looks wrong. Tell us what you were doing and what you expected.",
             "Feedback and ideas. This is a beta, and early users shape what we build next.",
-            <>A privacy request: to see, correct or delete your data. You can export or delete your account yourself in Settings. See the <Link href="/privacy" className="font-semibold text-indigo hover:underline">Privacy policy</Link>.</>,
+            <>A privacy request: to see, correct or delete your data. You can export or delete your account yourself in Settings. See the <Link href="/privacy" className="font-semibold text-link hover:text-link-hover hover:underline">Privacy policy</Link>.</>,
           ]}
         />
       </Section>

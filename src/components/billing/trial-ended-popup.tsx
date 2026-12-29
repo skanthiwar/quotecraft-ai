@@ -68,9 +68,9 @@ export function TrialEndedPopup({ today, priceInr }: { today: string; priceInr: 
           <button type="button" onClick={dismiss} className="min-h-11 rounded-md px-3 text-sm font-semibold text-ink-2 hover:text-ink">Not now</button>
         </div>
         <p className="mt-3 text-xs text-ink-3">
-          <Link href="/settings/billing" onClick={dismiss} className="font-semibold text-indigo hover:underline">Compare plans</Link>
+          <Link href="/settings/billing" onClick={dismiss} className="font-semibold text-link hover:text-link-hover hover:underline">Compare plans</Link>
           {" · "}
-          <Link href="/settings" onClick={dismiss} className="font-semibold text-indigo hover:underline">Download your data</Link>
+          <Link href="/settings" onClick={dismiss} className="font-semibold text-link hover:text-link-hover hover:underline">Download your data</Link>
         </p>
       </div>
     </div>

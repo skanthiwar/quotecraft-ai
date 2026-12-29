@@ -178,7 +178,7 @@ export function GstRegisterView({ reg, today }: { reg: GstRegister; today: strin
                   <tr key={r.id} className="border-b border-border last:border-0">
                     <td className="whitespace-nowrap px-3 py-2">{formatIsoDate(r.date)}</td>
                     <td className="whitespace-nowrap px-3 py-2">
-                      <Link href={r.kind === "invoice" ? `/invoices/${r.id}` : `/credit-notes/${r.id}`} className="font-semibold text-indigo hover:underline">
+                      <Link href={r.kind === "invoice" ? `/invoices/${r.id}` : `/credit-notes/${r.id}`} className="font-semibold text-link hover:text-link-hover hover:underline">
                         {r.number || "No number"}
                       </Link>
                       {r.kind === "credit_note" && <span className="ml-1.5 text-xs text-ink-2">credit note</span>}

@@ -171,7 +171,7 @@ export default async function DashboardPage() {
                 <span className="mt-1 block text-sm leading-relaxed text-ink-2">{a.body}</span>
               </span>
               <ArrowRight
-                className="mt-1 size-5 text-ink-3 transition-transform group-hover:translate-x-1 group-hover:text-indigo motion-reduce:transition-none"
+                className="mt-1 size-5 text-ink-3 transition-transform group-hover:translate-x-1 group-hover:text-link motion-reduce:transition-none"
                 aria-hidden
               />
             </Link>

@@ -60,7 +60,7 @@ export default async function Page({ params }: PageProps<"/credit-notes/[id]">) 
           {invoice && (
             <>
               {" "}Against{" "}
-              <Link href={`/invoices/${invoice.id}`} className="font-semibold text-indigo hover:underline">{invoice.number ?? "the invoice"}</Link>.
+              <Link href={`/invoices/${invoice.id}`} className="font-semibold text-link hover:text-link-hover hover:underline">{invoice.number ?? "the invoice"}</Link>.
             </>
           )}
         </p>

@@ -76,7 +76,7 @@ export function combinedReminderMessage(i: CombinedReminderInput): { subject: st
       const url = escapeHtml(x.url);
       const late = x.daysOverdue > 0 && !!x.dueLabel;
       return `<tr>
-        <td style="padding:12px 0;${n ? `border-top:1px solid ${C.border};` : ""}font:700 14px/1.4 ${FONT};color:${C.ink};"><a href="${url}" target="_blank" style="color:${C.indigo};text-decoration:none;">${escapeHtml(oneLine(x.label, 60))}</a><br><span style="font:400 13px/1.4 ${FONT};color:${late ? C.warningInk : C.ink3};">${escapeHtml(timing(x))}</span></td>
+        <td style="padding:12px 0;${n ? `border-top:1px solid ${C.border};` : ""}font:700 14px/1.4 ${FONT};color:${C.ink};"><a href="${url}" target="_blank" style="color:${C.link};text-decoration:none;">${escapeHtml(oneLine(x.label, 60))}</a><br><span style="font:400 13px/1.4 ${FONT};color:${late ? C.warningInk : C.ink3};">${escapeHtml(timing(x))}</span></td>
         <td align="right" valign="top" style="padding:12px 0 12px 12px;${n ? `border-top:1px solid ${C.border};` : ""}font:700 15px/1.4 ${FONT};color:${C.ink};">${escapeHtml(x.balance)}</td>
       </tr>`;
     })

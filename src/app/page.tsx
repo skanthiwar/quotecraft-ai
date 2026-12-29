@@ -292,7 +292,7 @@ export default function Home() {
             <li>We do not sell your data and we run no advertising trackers.</li>
           </ul>
           <p className="mt-4 text-sm text-ink-2">
-            Read the <Link href="/privacy" className="font-semibold text-ink underline underline-offset-2">privacy policy</Link> and the <Link href="/terms" className="font-semibold text-ink underline underline-offset-2">terms of use</Link>, or <Link href="/contact" className="font-semibold text-ink underline underline-offset-2">contact us</Link>.
+            Read the <Link href="/privacy" className="font-semibold text-link underline underline-offset-2 hover:text-link-hover">privacy policy</Link> and the <Link href="/terms" className="font-semibold text-link underline underline-offset-2 hover:text-link-hover">terms of use</Link>, or <Link href="/contact" className="font-semibold text-link underline underline-offset-2 hover:text-link-hover">contact us</Link>.
           </p>
         </div>
       </section>

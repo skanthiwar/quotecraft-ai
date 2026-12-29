@@ -36,7 +36,7 @@ export default async function Page() {
                     {initials(c.name)}
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold group-hover:text-indigo">{c.name}</span>
+                    <span className="block truncate font-semibold group-hover:text-link">{c.name}</span>
                     <span className="block text-xs text-ink-3">
                       {c.documentCount} {c.documentCount === 1 ? "document" : "documents"}
                     </span>

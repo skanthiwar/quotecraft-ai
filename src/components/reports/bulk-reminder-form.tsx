@@ -137,8 +137,8 @@ export function BulkReminderForm({ items, configured, sandbox, defaultReplyTo, l
           <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-ink-2">
             <span>{picked.length} selected (up to {max}) · {left} email{left === 1 ? "" : "s"} left today</span>
             <span className="flex-1" />
-            <button type="button" className="font-semibold text-indigo hover:underline" onClick={selectOverdue}>Select overdue</button>
-            <button type="button" className="font-semibold text-indigo hover:underline" onClick={() => setPicked([])}>Clear</button>
+            <button type="button" className="font-semibold text-link hover:text-link-hover hover:underline" onClick={selectOverdue}>Select overdue</button>
+            <button type="button" className="font-semibold text-link hover:text-link-hover hover:underline" onClick={() => setPicked([])}>Clear</button>
           </div>
           <ul className="divide-y divide-border rounded-md border border-border">
             {items.map((i) => {

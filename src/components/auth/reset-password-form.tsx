@@ -18,7 +18,7 @@ export function ResetPasswordForm() {
       <AuthCard title="This link is not valid">
         <FormMessage kind="error">The reset link is invalid or has expired. Please request a new one.</FormMessage>
         <p className="mt-5 text-sm">
-          <Link href="/forgot-password" className="font-semibold text-indigo hover:underline">
+          <Link href="/forgot-password" className="font-semibold text-link hover:text-link-hover hover:underline">
             Request a new link
           </Link>
         </p>
@@ -50,7 +50,7 @@ export function ResetPasswordForm() {
       <AuthCard title="Password updated">
         <FormMessage kind="success">Your password has been changed.</FormMessage>
         <p className="mt-5 text-sm">
-          <Link href="/sign-in" className="font-semibold text-indigo hover:underline">
+          <Link href="/sign-in" className="font-semibold text-link hover:text-link-hover hover:underline">
             Sign in with your new password
           </Link>
         </p>

@@ -126,7 +126,7 @@ export function GatewayForm({ status }: { status: GatewayStatus }) {
               </label>
               {!fresh && status.hookToken && (
                 <details className="text-sm text-ink-2">
-                  <summary className="cursor-pointer font-semibold text-indigo">Webhook address (needed once in Razorpay)</summary>
+                  <summary className="cursor-pointer font-semibold text-link">Webhook address (needed once in Razorpay)</summary>
                   <div className="mt-2">
                     <CopyBox label="Webhook URL" value={hookUrl(status.hookToken)} />
                     <p className="mt-2 text-xs text-ink-3">The secret was shown once when you connected. If you lost it, connect again below to get a new one.</p>

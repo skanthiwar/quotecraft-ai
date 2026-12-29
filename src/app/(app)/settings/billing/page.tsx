@@ -85,7 +85,7 @@ export default async function Page() {
         })}
       </section>
       <p className="mt-4 text-xs text-ink-3">
-        Payments are handled by Razorpay on their own page: QuoteCraft never sees your card or bank details. Prices may be shown without GST. Questions? See <Link href="/settings" className="font-semibold text-indigo hover:underline">Settings</Link>.
+        Payments are handled by Razorpay on their own page: QuoteCraft never sees your card or bank details. Prices may be shown without GST. Questions? See <Link href="/settings" className="font-semibold text-link hover:text-link-hover hover:underline">Settings</Link>.
       </p>
     </>
   );

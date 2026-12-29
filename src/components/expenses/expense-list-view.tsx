@@ -181,7 +181,7 @@ export function ExpenseListView({
                   <tr key={r.id} className="border-b border-border last:border-0">
                     <td className="whitespace-nowrap px-3 py-2">{formatIsoDate(r.spentOn)}</td>
                     <td className="max-w-[220px] truncate px-3 py-2">
-                      <Link href={`/expenses/${r.id}`} className="font-semibold text-indigo hover:underline">{r.vendor || "Open"}</Link>
+                      <Link href={`/expenses/${r.id}`} className="font-semibold text-link hover:text-link-hover hover:underline">{r.vendor || "Open"}</Link>
                       {r.billNumber && <span className="ml-1.5 text-xs text-ink-2">Bill {r.billNumber}</span>}
                       <Marks r={r} />
                       {billedAs(r) && <span className="ml-1.5 text-xs text-ink-2">{billedAs(r)}</span>}

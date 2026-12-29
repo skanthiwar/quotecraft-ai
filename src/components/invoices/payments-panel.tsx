@@ -159,7 +159,7 @@ export function PaymentsPanel({
           <h3 className="text-sm font-bold">Credit notes</h3>
           <span className="flex-1" />
           {!cancelled && !draft && (
-            <Link href={`/credit-notes/new?from=${invoiceId}`} className="text-[13px] font-semibold text-indigo hover:underline">
+            <Link href={`/credit-notes/new?from=${invoiceId}`} className="text-[13px] font-semibold text-link hover:text-link-hover hover:underline">
               + Create credit note
             </Link>
           )}
@@ -170,7 +170,7 @@ export function PaymentsPanel({
           <ul className="mt-2 divide-y divide-border">
             {creditNotes.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
-                <Link href={`/credit-notes/${c.id}`} className="num min-w-0 flex-1 basis-32 font-semibold hover:text-indigo">
+                <Link href={`/credit-notes/${c.id}`} className="num min-w-0 flex-1 basis-32 font-semibold hover:text-link">
                   {c.number ?? "Credit note"}
                 </Link>
                 <span className="num font-semibold">{formatMoney(BigInt(c.totalMinor), currency)}</span>

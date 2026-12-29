@@ -68,7 +68,7 @@ export function ClientPicker({
         <span className="font-normal text-success-ink">Linked to a saved client: their address and GSTIN print on the PDF.</span>
       ) : clients.length === 0 ? (
         <span className="font-normal text-ink-3">
-          <Link href="/clients/new" className="font-semibold text-indigo hover:underline">Save your clients</Link> to reuse their details.
+          <Link href="/clients/new" className="font-semibold text-link hover:text-link-hover hover:underline">Save your clients</Link> to reuse their details.
         </span>
       ) : null}
     </div>

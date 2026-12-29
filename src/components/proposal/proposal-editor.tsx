@@ -177,7 +177,7 @@ export function ProposalEditor({
                 Your business
                 <div className="flex h-10 min-w-0 items-center justify-between gap-2 rounded-sm border border-border bg-lavender-soft px-3 text-sm font-medium text-ink">
                   <span className="truncate">{profileName}</span>
-                  <Link href="/settings" className="shrink-0 text-xs font-semibold text-indigo hover:underline">Edit in Settings</Link>
+                  <Link href="/settings" className="shrink-0 text-xs font-semibold text-link hover:text-link-hover hover:underline">Edit in Settings</Link>
                 </div>
               </div>
             ) : (
