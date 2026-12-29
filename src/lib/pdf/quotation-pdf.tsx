@@ -23,7 +23,7 @@ export interface QuotationPdfData {
   issueDate: string; // already formatted for display
   validUntil?: string; // quotation: expiry; invoice: due date. Omitted when there is none
   /** HSN/SAC is printed only when a line has one. The GST column only when `perLineRates` is true (then every line carries its effective rate). */
-  lines: { description: string; hsn?: string; rateBps?: number; quantity: string; unitPrice: bigint; amount: bigint }[];
+  lines: { description: string; hsn?: string; /** A GST unit code such as NOS or KGS, printed under the quantity. */ unit?: string; rateBps?: number; quantity: string; unitPrice: bigint; amount: bigint }[];
   /** Invoices in rupees: the total written out, e.g. "Rupees One Lakh Only". Computed by the server from the total. */
   amountInWords?: string;
   /** Invoices: money received so far. When above zero the totals end with "Payments received" and "Balance due". */
@@ -62,7 +62,8 @@ const s = StyleSheet.create({
   cDesc: { flex: 1, paddingRight: 8 },
   cHsn: { width: 52, paddingRight: 6, fontSize: 9 },
   cGst: { width: 36, textAlign: "right", fontSize: 9 },
-  cQty: { width: 48, textAlign: "right" },
+  cQty: { width: 52, textAlign: "right" },
+  cUnit: { fontSize: 7, color: C.ink3, marginTop: 1, textAlign: "right" },
   cRate: { width: 86, textAlign: "right" },
   cAmt: { width: 92, textAlign: "right" },
   totals: { marginTop: 14, alignSelf: "flex-end", width: 250 },
@@ -139,7 +140,10 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
           <View key={i} style={s.row} wrap={false}>
             <Text style={s.cDesc}>{l.description || "—"}</Text>
             {showHsn && <Text style={s.cHsn}>{l.hsn ?? ""}</Text>}
-            <Text style={s.cQty}>{l.quantity}</Text>
+            <View style={s.cQty}>
+              <Text style={{ textAlign: "right" }}>{l.quantity}</Text>
+              {l.unit ? <Text style={s.cUnit}>{l.unit}</Text> : null}
+            </View>
             {showRate && <Text style={s.cGst}>{l.rateBps === undefined ? "" : `${percentLabel(l.rateBps)}%`}</Text>}
             <View style={s.cRate}><Money value={l.unitPrice} currency={currency} /></View>
             <View style={s.cAmt}><Money value={l.amount} currency={currency} /></View>

@@ -372,3 +372,13 @@ Design in `docs/design-gstr1-export.md`. Decisions: version 1 gives screen table
 - **Table 13:** series found by splitting the number at its trailing digits; range, total, cancelled count, and every number in the range that is not an issued or cancelled document in the period (draft, deleted, or dated in another period) is listed.
 - **Left out and said so on the page:** exports and SEZ (6A, 6B), nil/exempt/non-GST (8), reverse charge, e-commerce (14, 15), advances (11), amendments (9A, 9C, 10), cess, other-currency documents.
 - **Never tested against the real GST portal or Offline Tool.** The page opens with a "not a filed return" notice.
+
+## Optional unit box on line items (no migration)
+
+Follow-up to GSTR-1: Table 12 needs a unit of measure for goods and the product stored none.
+
+- **What is saved:** an optional `unit` on each line, inside the document's saved content (so no migration). It is one of the 43 GST unit quantity codes (`src/lib/quotation/units.ts`: NOS, PCS, KGS, LTR, MTR, BOX, SET, OTH and so on). Blank is always fine. The code is what is saved and printed (as on Indian invoices, "2 NOS", "5 KGS"); the dropdown shows the longer name ("Kilograms (KGS)"). A value outside the list is refused by the same field checks as an HSN code ("Choose a unit from the list, or leave it blank."), so a hand-made request cannot save a unit GSTR-1 would reject.
+- **Where it shows:** the line-item form (a dropdown next to HSN and the line's GST %), the PDF (small and muted under the quantity), the shared page (under the quantity), and the GSTR-1 HSN table. Quotations, invoices, credit notes, templates and repeating invoices all carry it because they share the same line shape. The AI line suggestions do not set one.
+- **Amounts are untouched:** the unit never enters the money engine (a test checks totals are identical with and without it).
+- **GSTR-1:** goods lines use their saved unit as the unit in Table 12; services (HSN codes starting 99) still report "NA" whatever is chosen; a goods line with no unit is still flagged, now with "Pick a unit on the line items, then save again".
+- **Not done:** units for hours or days (not GST unit codes: services report NA), converting units, per-unit pricing rules.

@@ -111,7 +111,7 @@ export function PublicDocumentView({ doc, token, beacon = true }: { doc: PublicD
                 </td>
                 {hasHsn && <td className="hidden whitespace-nowrap px-3 py-2 align-top text-ink-2 sm:table-cell">{l.hsn ?? ""}</td>}
                 {showRate && <td className="hidden whitespace-nowrap px-3 py-2 text-right align-top sm:table-cell">{l.rateBps !== undefined ? `${percentLabel(l.rateBps)}%` : ""}</td>}
-                <td className="whitespace-nowrap px-3 py-2 text-right align-top tabular-nums">{l.quantity}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-right align-top tabular-nums">{l.quantity}{l.unit ? <span className="block text-xs text-ink-3">{l.unit}</span> : null}</td>
                 <td className="hidden whitespace-nowrap px-3 py-2 text-right align-top tabular-nums sm:table-cell">{money(l.unitPrice)}</td>
                 <td className="whitespace-nowrap px-3 py-2 text-right align-top tabular-nums">{money(l.amount)}</td>
               </tr>

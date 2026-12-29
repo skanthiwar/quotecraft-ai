@@ -97,6 +97,7 @@ export async function loadPublicDocument(shared: SharedDocument): Promise<Public
     lines: outcome.input.lines.map((l, i) => ({
       description: c.form.lines[i].description,
       hsn: (c.form.lines[i].hsn ?? "").trim() || undefined,
+      unit: (c.form.lines[i].unit ?? "").trim() || undefined,
       rateBps: l.rateBps ?? (outcome.input.tax.kind === "gst_intra" || outcome.input.tax.kind === "gst_inter" ? outcome.input.tax.rateBps : undefined),
       quantity: l.quantity,
       unitPrice: l.unitPrice,

@@ -12,6 +12,7 @@ import type { AiStatus } from "@/lib/ai/status";
 import { suggestGstKind } from "@/lib/gst/suggest";
 import { formatMoney } from "@/lib/money";
 import { computeQuoteForm, type LineForm, type QuoteForm } from "@/lib/quotation/compute-form";
+import { UNITS } from "@/lib/quotation/units";
 
 const CURRENCY = "INR";
 
@@ -363,7 +364,7 @@ export function QuotationBuilder({
                       </Button>
                     </div>
                   </div>
-                  <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 min-[420px]:grid-cols-2 @2xl:max-w-md">
+                  <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 min-[420px]:grid-cols-2 @2xl:max-w-2xl @2xl:grid-cols-3">
                     <label className="grid gap-1 text-xs font-semibold text-ink-2">
                       HSN / SAC code (optional)
                       <input
@@ -375,6 +376,20 @@ export function QuotationBuilder({
                         placeholder="e.g. 998314"
                         aria-invalid={!!e?.hsn}
                       />
+                    </label>
+                    <label className="grid gap-1 text-xs font-semibold text-ink-2">
+                      Unit (optional)
+                      <select
+                        className={`${inputClass} font-normal ${e?.unit ? "border-danger" : "border-border"}`}
+                        value={line.unit ?? ""}
+                        onChange={(ev) => patchLine(line.id, { unit: ev.target.value })}
+                        aria-invalid={!!e?.unit}
+                      >
+                        <option value="">No unit</option>
+                        {UNITS.map(([code, name]) => (
+                          <option key={code} value={code}>{name} ({code})</option>
+                        ))}
+                      </select>
                     </label>
                     {form.taxKind !== "none" && (
                       <label className="grid gap-1 text-xs font-semibold text-ink-2">
@@ -390,9 +405,9 @@ export function QuotationBuilder({
                       </label>
                     )}
                   </div>
-                  {(e?.quantity || e?.unitPrice || e?.hsn || e?.taxRate) && (
+                  {(e?.quantity || e?.unitPrice || e?.hsn || e?.unit || e?.taxRate) && (
                     <p role="alert" className="mt-2 text-xs text-danger-ink">
-                      {e.quantity ?? e.unitPrice ?? e.hsn ?? e.taxRate}
+                      {e.quantity ?? e.unitPrice ?? e.hsn ?? e.unit ?? e.taxRate}
                     </p>
                   )}
                 </div>

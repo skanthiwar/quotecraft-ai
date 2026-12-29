@@ -189,7 +189,7 @@ export function Gstr1View({ g, today }: { g: Gstr1; today: string }) {
         </Card>
       ))}
 
-      <Card id="t-hsn" table="hsn" title={TABLE_TITLES.hsn} note="Sales by HSN or SAC code and rate, credit notes taken off. A blank unit means goods with no saved unit of measure: fill it in before filing." from={from} to={to} count={counts.hsn}>
+      <Card id="t-hsn" table="hsn" title={TABLE_TITLES.hsn} note="Sales by HSN or SAC code and rate, credit notes taken off. Not saved means a goods line with no unit: choose one on the line items before filing." from={from} to={to} count={counts.hsn}>
         <table className="w-full min-w-[860px] text-sm">
           <Head cols={[["HSN / SAC"], ["Description"], ["Unit"], ["Quantity", true], ["Rate", true], ["Taxable value", true], ["IGST", true], ["CGST", true], ["SGST", true]]} />
           <tbody>

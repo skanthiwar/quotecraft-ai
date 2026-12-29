@@ -8,6 +8,7 @@ import {
   type QuoteResult,
   type TaxConfig,
 } from "@/lib/money";
+import { isUnitCode } from "./units";
 
 /** What the form holds: everything is a string, exactly as the user typed it. */
 export interface LineForm {
@@ -17,6 +18,8 @@ export interface LineForm {
   unitPrice: string; // in major units, e.g. "45000" or "499.99"
   /** HSN (goods) or SAC (services) code. Optional; printed on the PDF. */
   hsn?: string;
+  /** Unit of measure (a GST unit code such as NOS or KGS). Optional; printed after the quantity. */
+  unit?: string;
   /** This line's own GST rate in percent, e.g. "5". Blank means the document's rate. Needs GST on. */
   taxRate?: string;
 }
@@ -31,7 +34,7 @@ export interface QuoteForm {
 }
 
 export interface FieldErrors {
-  lines: Record<string, { quantity?: string; unitPrice?: string; hsn?: string; taxRate?: string }>;
+  lines: Record<string, { quantity?: string; unitPrice?: string; hsn?: string; unit?: string; taxRate?: string }>;
   discount?: string;
   tax?: string;
   general?: string;
@@ -60,7 +63,7 @@ export function computeQuoteForm(form: QuoteForm): FormOutcome {
 
   const lines: QuoteInput["lines"] = [];
   for (const l of form.lines) {
-    const lineErrors: { quantity?: string; unitPrice?: string; hsn?: string; taxRate?: string } = {};
+    const lineErrors: { quantity?: string; unitPrice?: string; hsn?: string; unit?: string; taxRate?: string } = {};
     let unitPrice = 0n;
     try {
       unitPrice = parseMoney(orZero(l.unitPrice), form.currency);
@@ -74,6 +77,8 @@ export function computeQuoteForm(form: QuoteForm): FormOutcome {
     }
     const hsn = (l.hsn ?? "").trim();
     if (hsn && !/^(\d{4}|\d{6}|\d{8})$/.test(hsn)) lineErrors.hsn = "An HSN or SAC code has 4, 6 or 8 digits.";
+    const unit = (l.unit ?? "").trim();
+    if (unit && !isUnitCode(unit)) lineErrors.unit = "Choose a unit from the list, or leave it blank.";
     let rateBps: number | undefined;
     const rate = (l.taxRate ?? "").trim();
     if (rate && form.taxKind !== "none") {

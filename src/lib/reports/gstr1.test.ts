@@ -185,7 +185,7 @@ describe("GSTR-1 tables (real migrations, in-memory Postgres)", () => {
     expect(by(/typed name, not a saved client/)[0]).toMatchObject({ level: "check", doc: "INV-2026-27-0006" });
     expect(by(/no GST on it/)).toHaveLength(1);
     expect(by(/not in rupees/)).toHaveLength(1);
-    expect(by(/unit of measure is not saved/)).toHaveLength(1);
+    expect(by(/no unit of measure is saved/)).toHaveLength(1);
     expect(g.issues.every((i) => i.level === "fix" ? i.doc !== "" : true)).toBe(true);
   });
 

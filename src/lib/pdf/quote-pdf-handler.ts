@@ -119,6 +119,7 @@ export async function handleQuotePdf(request: Request, kind: QuoteKind) {
           lines: outcome.input.lines.map((l, i) => ({
             description: form.lines[i].description,
             hsn: (form.lines[i].hsn ?? "").trim() || undefined,
+            unit: (form.lines[i].unit ?? "").trim() || undefined,
             rateBps: l.rateBps ?? (outcome.input.tax.kind === "gst_intra" || outcome.input.tax.kind === "gst_inter" ? outcome.input.tax.rateBps : undefined),
             quantity: l.quantity,
             unitPrice: l.unitPrice,

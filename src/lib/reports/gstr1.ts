@@ -5,6 +5,7 @@ import { ISO_DATE, addDays, isValidIsoDate, todayIst } from "@/lib/dates";
 import { GST_STATES, stateCodeOf, stateName } from "@/lib/gst/states";
 import { parseScaled, percentLabel, shareDiscount } from "@/lib/money";
 import { computeQuoteForm, type QuoteForm } from "@/lib/quotation/compute-form";
+import { isUnitCode } from "@/lib/quotation/units";
 import { money, monthRange, textCell } from "./gst-register";
 
 const { documents: d, clients: c } = schema;
@@ -65,7 +66,7 @@ export interface Gstr1B2cs {
 export interface Gstr1Hsn {
   hsn: string;
   description: string;
-  /** "NA" for services (codes starting 99). Empty for goods: the product does not store a unit yet. */
+  /** "NA" for services (codes starting 99), the unit saved on the line for goods, or empty when a goods line has no unit. */
   uqc: string;
   /** Quantity in thousandths. */
   qty: bigint;
@@ -155,7 +156,7 @@ interface DocFigures {
   total: bigint;
   taxKind: "none" | "gst_intra" | "gst_inter" | "single";
   rates: Gstr1Rate[];
-  lines: { hsn: string; description: string; qty: bigint; rateBps: number; taxable: bigint; cgst: bigint; sgst: bigint; igst: bigint }[];
+  lines: { hsn: string; unit: string; description: string; qty: bigint; rateBps: number; taxable: bigint; cgst: bigint; sgst: bigint; igst: bigint }[];
 }
 
 /**
@@ -191,6 +192,7 @@ export function docFigures(form: QuoteForm): DocFigures | null {
 
   const lines = input.lines.map((_, i) => ({
     hsn: (form.lines[i]?.hsn ?? "").trim(),
+    unit: isUnitCode((form.lines[i]?.unit ?? "").trim()) ? (form.lines[i].unit ?? "").trim() : "",
     description: (form.lines[i]?.description ?? "").trim(),
     qty: (() => {
       try {
@@ -322,7 +324,7 @@ export async function gstr1(db: AppDb, workspaceId: string, from: string, to: st
   const addHsn = (p: Placed, sign: bigint) => {
     for (const l of p.fig.lines) {
       if (l.taxable === 0n && l.qty === 0n) continue;
-      const uqc = isService(l.hsn) ? "NA" : "";
+      const uqc = isService(l.hsn) ? "NA" : l.unit;
       const key = `${l.hsn}|${uqc}|${l.rateBps}`;
       const cur = hsn.get(key) ?? { hsn: l.hsn, description: l.description.slice(0, 30), uqc, qty: 0n, rateBps: l.rateBps, taxable: 0n, cgst: 0n, sgst: 0n, igst: 0n };
       cur.qty += l.qty * sign; cur.taxable += l.taxable * sign; cur.cgst += l.cgst * sign; cur.igst += l.igst * sign; cur.sgst += l.sgst * sign;
@@ -370,7 +372,7 @@ export async function gstr1(db: AppDb, workspaceId: string, from: string, to: st
 
   // Goods lines: Table 12 needs a unit and the product does not store one yet.
   const goods = [...hsn.values()].filter((h) => h.hsn && !h.uqc);
-  if (goods.length > 0) note("check", null, `${goods.length} line group${goods.length === 1 ? "" : "s"} in the HSN summary ${goods.length === 1 ? "is" : "are"} goods (HSN codes not starting 99) and the unit of measure is not saved, so it is left blank. Fill it in before filing.`);
+  if (goods.length > 0) note("check", null, `${goods.length} line group${goods.length === 1 ? "" : "s"} in the HSN summary ${goods.length === 1 ? "is" : "are"} goods (HSN codes not starting 99) and no unit of measure is saved on ${goods.length === 1 ? "it" : "them"}, so the unit is left blank. Pick a unit on the line items, then save again.`);
   if ([...hsn.values()].some((h) => !h.hsn)) note("check", null, "Some lines in the HSN summary have no HSN or SAC code and are grouped under a blank code.");
   if (counts.noGst > 0) note("check", null, `${counts.noGst} document${counts.noGst === 1 ? " has" : "s have"} no GST on it. Nil-rated, exempt and non-GST supplies go in Table 8, which this page does not prepare, so ${counts.noGst === 1 ? "it is" : "they are"} left out.`);
   if (counts.otherCurrency > 0) note("check", null, `${counts.otherCurrency} document${counts.otherCurrency === 1 ? " is" : "s are"} not in rupees (exports go in Table 6A, which this page does not prepare), so ${counts.otherCurrency === 1 ? "it is" : "they are"} left out.`);
