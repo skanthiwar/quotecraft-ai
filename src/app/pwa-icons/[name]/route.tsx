@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { PWA_GRADIENT, PWA_ICONS } from "@/lib/pwa";
 
 /**
- * The app icons, drawn at build time as PNG files: the same "Q" on the indigo-violet gradient as the logo tile, so the
+ * The app icons, drawn at build time as PNG files: the same "Q" on the charcoal tile as the logo tile, so the
  * icon always matches the brand and no image files are kept in the repository.
  */
 export function generateStaticParams() {
@@ -25,7 +25,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ name: stri
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "#ffffff",
+          color: "#e0a77a",
           fontSize: letter,
           fontWeight: 700,
           backgroundImage: `linear-gradient(135deg, ${PWA_GRADIENT[0]}, ${PWA_GRADIENT[1]})`,
