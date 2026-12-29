@@ -5,8 +5,9 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 
 **Live:** https://quotecraft-ai-ten.vercel.app
 
-> Status: working product in beta. Payments for QuoteCraft's own plans are built but switched off until
-> Razorpay keys are added, and sending documents by email waits for a verified sender domain.
+> Status: working product in beta. Every planned feature is built. Payments for QuoteCraft's own plans are
+> switched off until Razorpay keys are added, and email reaches only the owner's own address until a sender
+> domain is verified (the domain is bought at launch).
 > See [What is built](#what-is-built) and [What is not built yet](#what-is-not-built-yet).
 
 ## What is built
@@ -14,14 +15,20 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 **Documents**
 - **Proposals:** structured sections, with optional AI drafting from a short brief.
 - **Sharing and emailing a proposal:** once a proposal is marked Sent, the same share panel gives your client a private read-only page with its written sections and a PDF download, and can email it with the PDF attached. Your client sees the last version you saved. There are no prices in a proposal: those belong in the quotation.
-- **Quotations:** line items, discount, GST (CGST + SGST or IGST), a GST rate and HSN/SAC code per line, branded PDF.
+- **Quotations:** line items, discount, GST (CGST + SGST or IGST), a GST rate, HSN/SAC code and optional unit (NOS, KGS and the other GST unit codes) per line, branded PDF.
 - **Tax invoices:** created from a quotation or from scratch, their own number series, statuses, PDF with the amount in words.
+- **Numbers:** new accounts number by the Indian financial year (`INV-2026-27-0007`, 16 characters, the GST maximum); older accounts can stay on calendar years (Settings → Document numbers). Invoices and credit notes get their number only when they are issued (marked Sent), so a thrown-away draft never leaves a gap in the series; numbered ones are cancelled, not deleted. Quotations are numbered when first saved.
+- **Currencies:** pick INR, USD, EUR, GBP, AED, AUD, CAD or SGD on a quotation, invoice or credit note, with a default per client. Nothing is converted: prices are typed in the document's currency. You may enter the rate you used, and the server prints the rupee value at that rate. Pay now, UPI, GST register and GSTR-1 stay rupee-only.
 - **Payments:** record money received with numbered receipts (PDF), part payments, balance due.
 - **Credit notes:** issued against an invoice, can never exceed it; balance and status follow automatically.
 - **Repeating invoices:** a daily job makes draft copies on a schedule (weekly to yearly). Nothing is ever sent automatically.
-- **Templates and clients:** reusable templates, a client list with GSTIN and address.
+- **Templates and clients:** reusable templates, a client list with GSTIN, address and usual currency.
+- **Client portal:** one private link per client that lists their current quotations, invoices and credit notes and the balance they owe. Every document opens through its own share page, so accepting, "I have paid" and Pay now work as before. No client accounts. See [docs/decision-log.md](docs/decision-log.md#client-portal-migration-0031).
 
 **Reports and sharing**
+- **GSTR-1 preparation:** Reports → GSTR-1 turns a month or quarter of issued invoices and credit notes into the tables 4A, 5, 7, 9B, 12 and 13 with a list of problems to fix (missing place of supply, goods without a unit, gaps in the number series) and a CSV per table. It is working data for your accountant, not a filed return, and it has never been tried against the GST portal.
+- **Expenses and money in and out:** record expenses (amount, the GST typed from the bill, category, vendor, optional client) with filters and a CSV. Reports → Money in and out shows received less spent, on a cash basis, with billed beside it and the GST position labelled for your accountant. Rupees only; no bill photos yet.
+- **E-invoicing (IRN), by hand, off by default:** only for businesses above roughly ₹5 crore turnover. Switch it on in Settings; an issued B2B invoice or credit note then gets a checklist, a file to upload on the government portal, and a place to paste back the IRN, acknowledgement and signed QR. The IRN is checked against its own hash, the invoice is locked once one is recorded, and the IRN and QR print on the PDF. The app never calls the portal. The ₹5 crore threshold and file format are from secondary sources: an accountant must confirm them. See [docs/decision-log.md](docs/decision-log.md#e-invoicing-irn-by-hand-route-migration-0035-additive).
 - **GST sales register:** issued invoices and credit notes for a period with taxable value, CGST, SGST and IGST, by rate and by month, plus a CSV download for your accountant (Invoices → GST sales register).
 - **Client statements:** what a client was billed, credited and paid, with a running balance, unpaid invoices and ageing, as a PDF (client page → Statement).
 - **Sharing a statement:** on the statement page, create a private link for the period and currency on screen. Your client sees a read-only statement and can download the PDF. The figures stay live (a payment you record later shows up on the same link), and the open count is real. You can also email it from the same panel: the link and the PDF go out from your business name, with replies to your address.
@@ -42,17 +49,20 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Neon Postgres. Dep
 - **Privacy policy, terms and contact pages:** `/privacy`, `/terms` and `/contact`, linked from the footer and the sign-up form, plus a short “Your data” section on the home page. The support address comes from `NEXT_PUBLIC_SUPPORT_EMAIL`. They are plain-language drafts and need a lawyer’s review before real customers rely on them. See [docs/decision-log.md](docs/decision-log.md#privacy-policy-terms-and-contact-pages).
 
 **Account and platform**
-- Sign-up with email verification, sign-in, password reset, one personal workspace per user, a full data export and account deletion.
+- Sign-up with email verification, sign-in, password reset, a personal workspace for every user, a full data export and account deletion.
+- **Team and roles:** invite people by email (up to 5 per workspace) as admin, member or read-only accountant; the owner keeps billing, online payments, the daily summary and the data export. Every API route checks the role on the server, and a person with several workspaces switches between them in the top bar. The invitation email only reaches real inboxes once a sender domain is verified; until then the owner gets the link to pass on.
+- **Installable app (PWA):** add it to a phone's home screen. It still needs a connection: nothing private is cached.
 - Plans and billing: Free and Pro, with limits enforced on the server, and Razorpay subscriptions confirmed by signed webhooks. Until all four Razorpay variables are set, everyone is on an unlimited "beta" plan.
-- Search, dashboard, recent-activity log, rate limits, a strict Content-Security-Policy, a health check and structured logs ([docs/monitoring.md](docs/monitoring.md)).
+- Search, dashboard, a recent-activity log (short list with filters, day groups and folded repeats), rate limits, a strict Content-Security-Policy, a health check and structured logs ([docs/monitoring.md](docs/monitoring.md)).
 
 ## What is not built yet
 
 - Taking payments online for your invoices (a payment gateway). Pay by UPI is a shortcut only: you record the payment yourself.
 - Emailing to real clients needs a verified sender domain in Resend; until then every email only reaches your own address.
-- E-invoicing (IRN / QR). It needs an approved API provider.
+- E-invoicing through the government API. The by-hand route is built; sending straight to the portal needs an approved provider (GSP).
+- Team: handing the owner role to someone else, per-seat pricing. Expenses: bill photos, recurring expenses, foreign currency. GSTR-1: the portal JSON file, exports, SEZ and reverse charge.
+- A real browser, phone and portal run of the newest features: they are tested in code, not clicked through on a device.
 - Error tracking (Sentry), an uptime monitor and CAPTCHA keys. They need accounts the app cannot create.
-- Invoice numbers follow the calendar year, not the Indian financial year.
 
 ## The rules this project never breaks
 
@@ -107,7 +117,7 @@ Open http://localhost:3000. If that port is busy, use `pnpm dev -p 3100`.
 | `pnpm start` | Run the production build locally |
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | TypeScript check without building |
-| `pnpm test` | Unit and database tests (Vitest, about 500 tests) |
+| `pnpm test` | Unit and database tests (Vitest, about 950 tests) |
 | `pnpm db:generate` | Create a migration file from schema changes |
 | `pnpm db:migrate` | Apply migrations to the database in `.env.local` |
 | `pnpm db:studio` | Browse the database in your browser |
@@ -127,7 +137,12 @@ src/db/schema/           Database tables (Drizzle). Migrations are in drizzle/
 src/lib/money/           The money engine: the ONLY place totals and tax are computed
 src/lib/documents/       Saving documents, numbering, statuses, credit-note rules
 src/lib/payments/        Payments, receipts, invoice balance and status
-src/lib/reports/         GST sales register
+src/lib/reports/         GST sales register, GSTR-1, money in and out
+src/lib/expenses/        Expenses
+src/lib/einvoice/        IRN: file builder, hash check, recording, lock
+src/lib/team/            Invitations, members, roles
+src/lib/auth/            Sessions and the permission table (permissions.ts)
+src/lib/portal/          Client portal
 src/lib/statements/      Client statements
 src/lib/share/           Share links, the public document, client acceptance
 src/lib/email/           Emailing documents, reminders (single, batch, combined, automatic), scheduled sending
@@ -154,7 +169,8 @@ Every variable is documented in [.env.example](.env.example). Real values go in 
 | Free trial | `TRIAL_DAYS`, `TRIAL_LAUNCH_DATE` (both optional) | Only matters once billing is on. `TRIAL_DAYS` is 1 to 60 (default 14, a placeholder). `TRIAL_LAUNCH_DATE` (YYYY-MM-DD) makes the trial count from that day for accounts created before it. |
 | Online payments | `GATEWAY_ENCRYPTION_KEY` (32+ random characters) | Switches on "Pay now" for owners who connect their own Razorpay in Settings. Encrypts their keys at rest. Keep it secret and never change it afterwards, or saved keys stop working. |
 | Public contact | `NEXT_PUBLIC_SUPPORT_EMAIL` | The support email shown on the privacy, terms and contact pages. It is public. Needs a redeploy to change. Leave empty and the pages say it is being set up. |
-| Scheduled jobs | `CRON_SECRET` | 16+ characters. Protects the two daily jobs (repeating invoices, automatic payment reminders and scheduled invoice sends and the owner’s daily summary). Use a different value locally. |
+| Scheduled jobs | `CRON_SECRET` | 16+ characters. Protects the two daily jobs (repeating invoices; automatic payment reminders, scheduled invoice sends and the owner’s daily summary). Use a different value locally. |
+| AI (alternative names) | `OPENAI_API_KEY`, `OPENAI_MODEL` | Older names: they still work and mean OpenAI itself. Prefer the `AI_*` variables. |
 | Optional | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Sign-up CAPTCHA (Cloudflare Turnstile). Set both, then redeploy. Leave empty to switch it off. |
 
 ## Deployment
@@ -162,7 +178,7 @@ Every variable is documented in [.env.example](.env.example). Real values go in 
 1. Push to GitHub.
 2. Import the repository in Vercel. The Next.js preset needs no configuration.
 3. Every branch gets a preview deployment; `main` deploys to production.
-4. `vercel.json` schedules the daily repeating-invoice job (06:00 India time).
+4. `vercel.json` schedules two daily jobs: repeating invoices (06:00 India time) and reminders (09:00), which also runs scheduled sends and the owner's daily summary.
 
 Pushing to `main` redeploys production. Before you push: lint, typecheck, tests and `pnpm build` must all pass,
 and any new migration must already be applied (see [Database and login](#database-and-login)).
@@ -179,7 +195,7 @@ Switch to live keys only after that works.
 - Use a separate production database, so local work cannot touch live data.
 - Vercel's Hobby plan is for non-commercial use: move to Pro when you take payments.
 - Set `NEXT_PUBLIC_SUPPORT_EMAIL` and have a lawyer read the privacy policy and terms.
-- Have an accountant check the GST slabs, the invoice and credit-note layouts and the register.
+- Have an accountant check the GST slabs, the invoice and credit-note layouts, the register, the GSTR-1 tables, the expenses GST line and the e-invoicing thresholds and file format.
 - Switch on an uptime monitor on `/api/health` ([docs/monitoring.md](docs/monitoring.md)).
 
 ## Working on this code
@@ -188,3 +204,5 @@ Switch to live keys only after that works.
   `node_modules/next/dist/docs/` before relying on an API from memory (see [AGENTS.md](AGENTS.md)).
 - Work on a branch, run the checks, and merge to `main` only when you mean to deploy.
 - Decisions and the reasons behind them are recorded in [docs/decision-log.md](docs/decision-log.md). Add to it when you decide something non-obvious.
+- Bigger features start as a design note in `docs/design-*.md`, approved before any code. `docs/signed-in-checklist.html` is a printable list for testing the signed-in screens by hand.
+- Every API route must name its permission with `denyUnless(session, "...")`; a test fails if one does not.
