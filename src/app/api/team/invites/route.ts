@@ -5,6 +5,7 @@ import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { sendEmail } from "@/lib/email/send-email";
 import { invitationEmail } from "@/lib/email/templates";
 import { readJson } from "@/lib/http";
+import { logEvent } from "@/lib/log";
 import { rateLimited } from "@/lib/rate-limit";
 import { INVITE_DAYS, MAX_MEMBERS, MAX_PENDING_INVITES, createInvite } from "@/lib/team/repo";
 import { schema } from "@/db";
@@ -40,10 +41,18 @@ export async function POST(request: Request) {
   const url = `${new URL(request.url).origin}/join/${r.token}`;
   try {
     await sendEmail(invitationEmail({ to: email.trim().toLowerCase(), workspaceName: ws?.name ?? "a workspace", inviterName: session.user.name, roleLabel: roleLabels[role as keyof typeof roleLabels], url, days: INVITE_DAYS }));
-  } catch {
+  } catch (e) {
     // The invitation exists, the email did not go: say so plainly and offer the link so it can be sent another way.
+    // The reason goes to the server log (never the address or the link) so it can be found when someone asks why.
+    const detail = e instanceof Error ? e.message : "";
+    logEvent("warn", "team.invite_email_failed", { reason: detail.slice(0, 200) });
+    // Until a sending domain is verified, Resend only delivers to the account owner's own address. Say that, not a vague failure.
+    const testMode = /only send testing emails|your own email address/i.test(detail);
+    const error = testMode
+      ? "The invitation was saved, but the sender is still Resend's test address, which can only email your own address. Verify your domain in Resend to email teammates. For now, copy the link and send it yourself."
+      : "The invitation was saved, but the email could not be sent. You can copy the link and send it yourself.";
     await audit(session, "team.invite", `Invited ${email.trim().toLowerCase()} as ${role} (email could not be sent)`, r.id);
-    return Response.json({ id: r.id, emailSent: false, link: url, error: "The invitation was saved, but the email could not be sent. You can copy the link and send it yourself." }, { status: 202 });
+    return Response.json({ id: r.id, emailSent: false, link: url, error }, { status: 202 });
   }
   await audit(session, "team.invite", `Invited ${email.trim().toLowerCase()} as ${role}`, r.id);
   return Response.json({ id: r.id, emailSent: true }, { status: 201 });

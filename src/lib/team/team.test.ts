@@ -634,6 +634,25 @@ describe("teams (real migrations, in-memory Postgres)", () => {
         expect(await previewInvite(db, token!)).toMatchObject({ email: "later@example.com", role: "accountant" });
       } finally { vi.unstubAllEnvs(); vi.unstubAllGlobals(); }
     });
+    it("invite: in Resend's test mode the owner is told why, and the reason is logged without the address or link", async () => {
+      const t = await team();
+      asRole(t.ws, "owner", t.owner);
+      vi.stubEnv("RESEND_API_KEY", "re_SECRETKEY"); vi.stubEnv("EMAIL_FROM", "x@onboarding.example");
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 403, text: async () => '{"message":"You can only send testing emails to your own email address (me@x.com)."}' }));
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        const res = await inviteRoute(j("POST", { email: "someone@example.com", role: "member" }));
+        expect(res.status).toBe(202);
+        const data = await res.json();
+        expect(data.error).toMatch(/test address.*your own address/);
+        expect(data.link).toContain("/join/");
+        const logged = warn.mock.calls.map((c) => String(c[0])).join("\n");
+        expect(logged).toContain("team.invite_email_failed");
+        expect(logged).not.toContain("someone@example.com");
+        expect(logged).not.toContain("/join/");
+        expect(logged).not.toContain("re_SECRETKEY");
+      } finally { warn.mockRestore(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); }
+    });
     it("invite: plain refusals for a member, a bad role, an existing member, and a full team", async () => {
       const t = await team(["member"]);
       asRole(t.ws, "member", t.members[0]);

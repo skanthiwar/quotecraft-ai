@@ -30,7 +30,7 @@ export default async function Page() {
   // Each part of the page loads only for a role that may see it. The server checks the matching actions again.
   const [p, activity, digest, gateway, numberStyle, nextFinancial, nextCalendar, members, invites, mine] = await Promise.all([
     can(role, "settings") ? getBusinessProfile(db, ws) : null,
-    can(role, "activity") ? listAudit(db, ws, 30) : null,
+    can(role, "activity") ? listAudit(db, ws, 100) : null,
     can(role, "digest") ? getDigestSetting(db, ws) : null,
     can(role, "gateway") ? getGatewayStatus(db, ws) : null,
     can(role, "settings") ? getNumberStyle(db, ws) : null,
@@ -85,7 +85,7 @@ export default async function Page() {
         canManageTeam={can(role, "team")}
       />
       <InstallApp />
-      {activity && <ActivityLog rows={activity} />}
+      {activity && <ActivityLog now={new Date().toISOString()} rows={activity.map((r) => ({ id: r.id, action: r.action, summary: r.summary, ip: r.ip, createdAt: r.createdAt.toISOString() }))} />}
       {can(role, "data_export") && <YourData />}
     </>
   );
