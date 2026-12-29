@@ -6,6 +6,7 @@ import { OwnerDigestForm } from "@/components/settings/owner-digest-form";
 import { BusinessProfileForm } from "@/components/settings/business-profile-form";
 import { getDb } from "@/db";
 import { ActivityLog } from "@/components/settings/activity-log";
+import { InstallApp } from "@/components/settings/install-app";
 import { YourData } from "@/components/settings/your-data";
 import { listAudit } from "@/lib/audit";
 import { requireSession } from "@/lib/auth/session";
@@ -57,6 +58,7 @@ export default async function Page() {
       <NumberingForm style={numberStyle} examples={{ financial: nextFinancial, calendar: nextCalendar }} yearLabels={{ financial: yearLabel("financial", today), calendar: yearLabel("calendar", today) }} />
       <GatewayForm status={gateway} />
       <OwnerDigestForm enabled={digest.enabled} configured={emailConfigured()} email={session.user.email} lastSentLabel={digest.lastSentOn ? formatIsoDate(digest.lastSentOn) : null} />
+      <InstallApp />
       <ActivityLog rows={activity} />
       <YourData />
     </>

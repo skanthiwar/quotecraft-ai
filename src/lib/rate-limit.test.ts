@@ -97,7 +97,9 @@ describe("request body limit", () => {
 describe("security headers", () => {
   it("are sent on every route", async () => {
     const rules = await nextConfig.headers!();
-    expect(rules).toEqual([{ source: "/:path*", headers: securityHeaders }]);
+    // every route gets the security headers; the only other rule is the no-cache one for the service worker file
+    expect(rules[0]).toEqual({ source: "/:path*", headers: securityHeaders });
+    expect(rules.map((r) => r.source)).toEqual(["/:path*", "/sw.js"]);
     const names = securityHeaders.map((h) => h.key);
     for (const n of ["X-Content-Type-Options", "X-Frame-Options", "Strict-Transport-Security", "Content-Security-Policy", "Referrer-Policy", "Permissions-Policy"]) {
       expect(names).toContain(n);

@@ -6,7 +6,7 @@ import { UserMenu } from "./user-menu";
 
 export function Topbar() {
   return (
-    <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b border-border bg-canvas/85 px-4 backdrop-blur md:px-8">
+    <header className="sticky top-0 z-10 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-4 pt-[env(safe-area-inset-top)] border-b border-border bg-canvas/85 px-4 backdrop-blur md:px-8">
       <form action="/search" role="search" className="relative hidden min-w-0 max-w-105 flex-1 md:block">
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
         <input

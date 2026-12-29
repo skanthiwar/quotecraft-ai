@@ -1,6 +1,6 @@
 # Design note: installable app (PWA) (proposal, nothing built yet)
 
-Status: proposal for approval. Branch `feature/pwa-design`.
+Status: approved by the owner on 2026-12-29 (offline page only, no push notifications, generated icon); built on branch `feature/pwa`. Changes while building: sign-out does not clear the worker caches (nothing private is cached, so clearing would only remove the offline page), and `viewport-fit=cover` applies only to the signed-in app.
 
 ## 1. Where we are today (read from the code)
 
