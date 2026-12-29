@@ -149,7 +149,9 @@ describe("payments (real migrations, in-memory Postgres)", () => {
   it("payments disappear with their invoice", async () => {
     const id = await newInvoice();
     await pay(id, 100n);
-    expect(await deleteDocument(db, ws[0], id)).toBe(true);
+    // The app refuses to delete a numbered invoice (it is cancelled instead); this checks the database itself drops the payments.
+    expect(await deleteDocument(db, ws[0], id)).toBe(false);
+    await db.delete(schema.documents).where(eq(schema.documents.id, id));
     expect(await db.select().from(schema.payments).where(eq(schema.payments.documentId, id))).toHaveLength(0);
   });
 

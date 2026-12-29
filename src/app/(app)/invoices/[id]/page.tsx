@@ -54,7 +54,7 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
     <>
       <PageHeader
         title={doc.title || "Untitled invoice"}
-        description={`${doc.number ?? "Not numbered yet"} · Changes are saved when you press Save.`}
+        description={`${doc.number ?? (doc.status === "draft" ? "No number yet: it gets one when you mark it Sent" : "Not numbered yet")} · Changes are saved when you press Save.`}
         actions={<ButtonLink href={`/invoices/new?copy=${doc.id}`} variant="secondary">Duplicate</ButtonLink>}
       />
       <div className="mb-5">
@@ -84,6 +84,7 @@ export default async function Page({ params }: PageProps<"/invoices/[id]">) {
           currency={doc.currency}
           totalMinor={doc.totalMinor.toString()}
           cancelled={doc.status === "void"}
+          draft={doc.status === "draft"}
           today={todayIst()}
           creditNotes={creditNotes.map((c) => ({ id: c.id, number: c.number, totalMinor: (c.totalMinor ?? 0n).toString(), status: c.status }))}
           receiptMail={{ configured: emailConfigured(), sandbox: isSandboxSender(process.env.EMAIL_FROM), defaultTo: receiptClient?.email ?? "", defaultReplyTo: receiptProfile.email ?? "", left: Math.max(0, DAILY_EMAIL_CAP - sentToday) }}

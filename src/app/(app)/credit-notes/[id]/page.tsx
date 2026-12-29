@@ -34,7 +34,7 @@ export default async function Page({ params }: PageProps<"/credit-notes/[id]">) 
     <>
       <PageHeader
         title={doc.title || "Untitled credit note"}
-        description={`${doc.number ?? "Not numbered yet"} · Changes are saved when you press Save.`}
+        description={`${doc.number ?? (doc.status === "draft" ? "No number yet: it gets one when you mark it Sent" : "Not numbered yet")} · Changes are saved when you press Save.`}
       />
       <div className="mb-5">
         <StatusControl id={doc.id} type="credit_note" status={doc.status} shown={doc.status} />

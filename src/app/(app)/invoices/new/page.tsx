@@ -48,7 +48,7 @@ export default async function NewInvoicePage({ searchParams }: PageProps<"/invoi
         issueDate: today,
         dueDate: defaultDates.validUntil,
       };
-      note = `Created from ${source.number ?? "your quotation"}. Check the lines, then save to give it an invoice number.`;
+      note = `Created from ${source.number ?? "your quotation"}. Check the lines, then save it as a draft. It gets its invoice number when you mark it Sent.`;
     }
   }
 
@@ -67,7 +67,7 @@ export default async function NewInvoicePage({ searchParams }: PageProps<"/invoi
         issueDate: today,
         dueDate: defaultDates.validUntil,
       };
-      note = "A copy of an earlier invoice. It gets its own number when you save it.";
+      note = "A copy of an earlier invoice. It gets its own number when you mark it Sent.";
     }
   }
 
@@ -79,7 +79,7 @@ export default async function NewInvoicePage({ searchParams }: PageProps<"/invoi
     <>
       <PageHeader
         title="New invoice"
-        description={note ?? "Add line items and see exact GST totals as you type. It gets an invoice number when you save it."}
+        description={note ?? "Add line items and see exact GST totals as you type. It gets an invoice number when you mark it Sent."}
       />
       <QuotationBuilder
         kind="invoice"

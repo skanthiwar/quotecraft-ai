@@ -41,6 +41,7 @@ export function PaymentsPanel({
   totalMinor,
   payments,
   cancelled,
+  draft = false,
   today,
   creditNotes = [],
   receiptMail,
@@ -50,6 +51,8 @@ export function PaymentsPanel({
   totalMinor: string;
   payments: PaymentView[];
   cancelled: boolean;
+  /** A draft has not been issued: payments and credit notes wait until it is marked Sent. */
+  draft?: boolean;
   today: string;
   creditNotes?: CreditNoteView[];
   /** When given, each payment gets an "Email receipt" button. */
@@ -126,12 +129,17 @@ export function PaymentsPanel({
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-lg font-bold">Payments</h2>
         <span className="flex-1" />
-        {!cancelled && balance > 0n && !open && (
+        {!cancelled && !draft && balance > 0n && !open && (
           <Button size="sm" onClick={start}>
             <Plus className="size-4" aria-hidden /> Record a payment
           </Button>
         )}
       </div>
+      {draft && (
+        <p className="mt-2 rounded-sm bg-lavender-soft px-3 py-2 text-xs leading-relaxed text-indigo-hover">
+          Mark this invoice as Sent first. Payments and credit notes can only be added to an issued invoice, which is also when it gets its number.
+        </p>
+      )}
       <p className="mt-1 text-xs text-ink-3">
         Note down money you have received. QuoteCraft does not collect payments or check your bank. The invoice is marked Paid when the balance reaches zero.
       </p>
@@ -150,7 +158,7 @@ export function PaymentsPanel({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h3 className="text-sm font-bold">Credit notes</h3>
           <span className="flex-1" />
-          {!cancelled && (
+          {!cancelled && !draft && (
             <Link href={`/credit-notes/new?from=${invoiceId}`} className="text-[13px] font-semibold text-indigo hover:underline">
               + Create credit note
             </Link>

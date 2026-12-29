@@ -70,7 +70,7 @@ describe("repeating invoices (real migrations, in-memory Postgres)", () => {
     expect(after.length).toBe(before + 1);
     const made = (await db.select().from(schema.documents).where(eq(schema.documents.workspaceId, ws[0]))).find((d) => d.id !== src && d.type === "invoice")!;
     expect(made.status).toBe("draft");
-    expect(made.number).toMatch(/^INV-2026-\d{4}$/);
+    expect(made.number).toBeNull(); // a repeated draft is numbered when it is issued, like any other
     expect(made.totalMinor).toBe(5_900_000n);
     expect(made.content).toMatchObject({ issueDate: TODAY, dueDate: addDays(TODAY, 20), reference: "PO 7", title: "Retainer" });
     const s = (await getScheduleFor(db, ws[0], src))!;

@@ -127,14 +127,26 @@ describe("invoices in storage (real migrations, in-memory Postgres)", () => {
     return r;
   };
 
-  it("numbers invoices INV-<year>-0001, in their own series, separate from quotations", async () => {
-    expect((await create(0, invoice())).number).toBe(`INV-${year}-0001`);
-    expect((await create(0, quotation())).number).toBe(`QT-${year}-0001`);
-    expect((await create(0, invoice())).number).toBe(`INV-${year}-0002`);
+  const numberOf = async (w: number, id: string) => (await getDocument(db, ws[w], id, "invoice"))!.number;
+
+  it("gives an invoice no number as a draft, then INV-<year>-0001 in the order invoices are ISSUED, separate from quotations", async () => {
+    const a = await create(0, invoice());
+    const q = await create(0, quotation());
+    const b = await create(0, invoice());
+    expect(a.number).toBeNull(); // a draft that is thrown away leaves no gap in the series
+    expect(b.number).toBeNull();
+    expect(q.number).toBe(`QT-${year}-0001`); // quotations are not tax documents: numbered on first save as before
+    await setDocumentStatus(db, ws[0], b.id, "sent"); // issued first, so it is number 1 even though it was saved second
+    await setDocumentStatus(db, ws[0], a.id, "sent");
+    expect(await numberOf(0, b.id)).toBe(`INV-${year}-0001`);
+    expect(await numberOf(0, a.id)).toBe(`INV-${year}-0002`);
   });
 
   it("gives each workspace its own invoice numbers", async () => {
-    expect((await create(1, invoice())).number).toBe(`INV-${year}-0001`);
+    const r = await create(1, invoice());
+    await setDocumentStatus(db, ws[1], r.id, "sent");
+    expect(await numberOf(1, r.id)).toBe(`INV-${year}-0001`);
+    await setDocumentStatus(db, ws[1], r.id, "void"); // cancelled: keeps its number, and stays out of the unpaid figures below
   });
 
   it("keeps an invoice's number when it is edited", async () => {
@@ -195,9 +207,10 @@ describe("invoices in storage (real migrations, in-memory Postgres)", () => {
 
   it("is found by search, by number and by title", async () => {
     const created = await create(0, invoice({ title: "Searchable invoice title" }));
+    await setDocumentStatus(db, ws[0], created.id, "sent"); // a number is given when it is issued
     const byTitle = await searchWorkspace(db, ws[0], "Searchable invoice");
     expect(byTitle.documents.map((d) => d.id)).toContain(created.id);
-    const byNumber = await searchWorkspace(db, ws[0], created.number!);
+    const byNumber = await searchWorkspace(db, ws[0], (await numberOf(0, created.id))!);
     expect(byNumber.documents.map((d) => d.id)).toContain(created.id);
     expect((await searchWorkspace(db, ws[1], "Searchable invoice")).documents).toHaveLength(0);
   });

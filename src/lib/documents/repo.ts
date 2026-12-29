@@ -4,7 +4,7 @@ import { schema, type AppDb } from "@/db";
 import { documentTypes, type DocumentType, type StoredStatus } from "@/db/schema/documents";
 import { documentsThisMonth, planOf } from "@/lib/billing/repo";
 import { reconcileInvoice } from "@/lib/payments/settle";
-import { NumberSeriesFullError, nextNumber } from "./numbers";
+import { NumberSeriesFullError, ensureNumber, nextNumber, numberedOnIssue } from "./numbers";
 import { isStatusFor } from "./status";
 import { clientExists } from "@/lib/clients/repo";
 import type { PreparedDocument } from "./prepare";
@@ -77,11 +77,12 @@ async function creditProblem(tx: Reader, workspaceId: string, doc: PreparedDocum
   const invoiceId = invoiceIdOf(doc.content);
   if (!invoiceId) return "credit_invoice";
   const [inv] = await tx
-    .select({ totalMinor: t.totalMinor, currency: t.currency })
+    .select({ totalMinor: t.totalMinor, currency: t.currency, status: t.status })
     .from(t)
     .where(and(eq(t.id, invoiceId), eq(t.workspaceId, workspaceId), eq(t.type, "invoice")))
     .limit(1);
-  if (!inv || inv.totalMinor === null || inv.currency !== doc.currency) return "credit_invoice";
+  // A credit note adjusts an ISSUED invoice: a draft has no number yet and has not been sent to anyone.
+  if (!inv || inv.status === "draft" || inv.totalMinor === null || inv.currency !== doc.currency) return "credit_invoice";
   const [{ others }] = await tx
     .select({ others: sql<string>`coalesce(sum(${t.totalMinor}), 0)` })
     .from(t)
@@ -117,7 +118,8 @@ export async function createDocument(
     return await db.transaction(async (tx) => {
       const problem = await creditProblem(tx, workspaceId, doc);
       if (problem) return { ok: false as const, reason: problem };
-      const number = await nextNumber(tx, workspaceId, doc.type);
+      // Invoices and credit notes are numbered when issued (see ensureNumber), so a discarded draft leaves no gap.
+      const number = numberedOnIssue(doc.type) ? null : await nextNumber(tx, workspaceId, doc.type);
       const [row] = await tx
         .insert(t)
         .values({ workspaceId, createdByUserId: userId, number, ...doc })
@@ -160,7 +162,9 @@ async function updateInTransaction(db: AppDb, workspaceId: string, id: string, d
     const problem = await creditProblem(tx, workspaceId, doc, id);
     if (problem) return problem;
     // Documents saved before numbering existed get their number the next time they are saved.
-    const number = existing.number ?? (await nextNumber(tx, workspaceId, doc.type));
+    // Quotations get their number on first save. Invoices and credit notes only once issued: a draft stays unnumbered, and an
+    // issued one that somehow has no number (very old data) gets it now.
+    const number = existing.number ?? (!numberedOnIssue(doc.type) || existing.status !== "draft" ? await nextNumber(tx, workspaceId, doc.type) : null);
     await tx
       .update(t)
       .set({
@@ -243,37 +247,71 @@ export async function listDocumentsForClient(db: AppDb, workspaceId: string, cli
     .limit(100);
 }
 
+export type StatusResult = "ok" | "not_found" | "series_full";
+
 /**
- * Changes only the status. Content, number and updated-at are untouched. False if the document is not in
- * this workspace, or the status does not fit its kind (a quotation cannot be "paid", an invoice cannot be "accepted").
+ * Changes the status, and says why when it cannot. The document's number and content are untouched, except that an invoice or
+ * credit note that is being ISSUED (marked Sent or Paid) is given its number first, in the same transaction, so either both
+ * happen or neither (see `ensureNumber`). "not_found": the document is not in this workspace, or the status does not fit its kind
+ * (a quotation cannot be "paid", an invoice cannot be "accepted"). "series_full": no legal number is left in the financial-year series.
  */
-export async function setDocumentStatus(db: AppDb, workspaceId: string, id: string, status: StoredStatus): Promise<boolean> {
+export async function changeDocumentStatus(db: AppDb, workspaceId: string, id: string, status: StoredStatus): Promise<StatusResult> {
   const types = documentTypes.filter((type) => isStatusFor(type, status));
-  return db.transaction(async (tx) => {
-    const rows = await tx
-      .update(t)
-      .set({ status, statusChangedAt: new Date() })
-      .where(and(eq(t.id, id), eq(t.workspaceId, workspaceId), inArray(t.type, types)))
-      .returning({ type: t.type, content: t.content });
-    if (rows.length === 0) return false;
-    // Issuing or cancelling a credit note changes what its invoice owes.
-    const invoiceId = rows[0].type === "credit_note" ? invoiceIdOf(rows[0].content) : null;
-    if (invoiceId) await reconcileInvoice(tx, workspaceId, invoiceId);
-    return true;
-  });
+  try {
+    return await db.transaction(async (tx) => {
+      if (status === "sent" || status === "paid") {
+        const [exists] = await tx.select({ id: t.id }).from(t).where(and(eq(t.id, id), eq(t.workspaceId, workspaceId), inArray(t.type, types))).limit(1);
+        if (!exists) return "not_found" as const;
+        await ensureNumber(tx, workspaceId, id);
+      }
+      const rows = await tx
+        .update(t)
+        .set({ status, statusChangedAt: new Date() })
+        .where(and(eq(t.id, id), eq(t.workspaceId, workspaceId), inArray(t.type, types)))
+        .returning({ type: t.type, content: t.content });
+      if (rows.length === 0) return "not_found" as const;
+      // Issuing or cancelling a credit note changes what its invoice owes.
+      const invoiceId = rows[0].type === "credit_note" ? invoiceIdOf(rows[0].content) : null;
+      if (invoiceId) await reconcileInvoice(tx, workspaceId, invoiceId);
+      return "ok" as const;
+    });
+  } catch (e) {
+    if (e instanceof NumberSeriesFullError) return "series_full";
+    throw e;
+  }
 }
 
-export async function deleteDocument(db: AppDb, workspaceId: string, id: string): Promise<boolean> {
+/** True when the status was changed. Use `changeDocumentStatus` when the reason for a failure matters. */
+export async function setDocumentStatus(db: AppDb, workspaceId: string, id: string, status: StoredStatus): Promise<boolean> {
+  return (await changeDocumentStatus(db, workspaceId, id, status)) === "ok";
+}
+
+export type DeleteResult = "ok" | "not_found" | "numbered";
+
+/**
+ * Deletes a document. An invoice or credit note that has a number is never deleted: it is part of a series GST expects to be
+ * consecutive, so it is Cancelled instead (the number stays and shows as cancelled). Drafts without a number, quotations and
+ * proposals can always be deleted.
+ */
+export async function removeDocument(db: AppDb, workspaceId: string, id: string): Promise<DeleteResult> {
   return db.transaction(async (tx) => {
+    const [row] = await tx.select({ type: t.type, number: t.number }).from(t).where(and(eq(t.id, id), eq(t.workspaceId, workspaceId))).for("update").limit(1);
+    if (!row) return "not_found" as const;
+    if (numberedOnIssue(row.type) && row.number) return "numbered" as const;
     const rows = await tx
       .delete(t)
       .where(and(eq(t.id, id), eq(t.workspaceId, workspaceId)))
       .returning({ type: t.type, content: t.content });
-    if (rows.length === 0) return false;
+    if (rows.length === 0) return "not_found" as const;
     const invoiceId = rows[0].type === "credit_note" ? invoiceIdOf(rows[0].content) : null;
     if (invoiceId) await reconcileInvoice(tx, workspaceId, invoiceId);
-    return true;
+    return "ok" as const;
   });
+}
+
+/** True when the document was deleted. Use `removeDocument` when the reason for a refusal matters. */
+export async function deleteDocument(db: AppDb, workspaceId: string, id: string): Promise<boolean> {
+  return (await removeDocument(db, workspaceId, id)) === "ok";
 }
 
 export interface DashboardStats {

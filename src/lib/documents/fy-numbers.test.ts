@@ -7,7 +7,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { schema, type AppDb } from "@/db";
 import { counterYear, formatNumber, getNumberStyle, MAX_TAX_SERIES, nextNumber, peekNextNumber, setNumberStyle, yearLabel } from "./numbers";
 import { prepareDocument } from "./prepare";
-import { createDocument, updateDocument } from "./repo";
+import { changeDocumentStatus, createDocument, updateDocument } from "./repo";
 
 let db: AppDb;
 let sessionWorkspace = "";
@@ -112,33 +112,41 @@ describe("financial-year document numbers (real migrations, in-memory Postgres)"
     expect(await num(y)).toBe("INV-2026-27-0001");
   });
 
-  it("stops at 9,999 invoices in a financial year with a plain message, rolls the save back, and still numbers other things", async () => {
+  it("stops at 9,999 invoices in a financial year: the last one cannot be issued, nothing is used up, and other things are still numbered", async () => {
     const w = await mk("fy8", "financial");
     at("2026-12-29");
     await db.insert(schema.documentCounters).values({ workspaceId: w, type: "invoice", year: 202627, last: MAX_TAX_SERIES - 1 });
     const prep = invoice();
     if (!prep.ok) throw new Error("bad fixture");
-    const last = await createDocument(db, w, "fy0", prep.doc);
-    expect(last).toMatchObject({ ok: true, number: "INV-2026-27-9999" });
-    const full = await createDocument(db, w, "fy0", prep.doc);
-    expect(full).toEqual({ ok: false, reason: "series_full" });
+    const a = await createDocument(db, w, "fy0", prep.doc);
+    const b = await createDocument(db, w, "fy0", prep.doc);
+    if (!a.ok || !b.ok) throw new Error("drafts are always saved: they use no number");
+    expect(a.number).toBeNull();
+    const numberOf = async (id: string) => (await db.select().from(schema.documents).where(eq(schema.documents.id, id)))[0];
+    expect(await changeDocumentStatus(db, w, a.id, "sent")).toBe("ok");
+    expect((await numberOf(a.id)).number).toBe("INV-2026-27-9999");
+    expect(await changeDocumentStatus(db, w, b.id, "sent")).toBe("series_full");
+    expect((await numberOf(b.id)).status).toBe("draft"); // the failed issue changed nothing
+    expect((await numberOf(b.id)).number).toBeNull();
     const [c] = await db.select().from(schema.documentCounters).where(eq(schema.documentCounters.workspaceId, w));
-    expect(c.last).toBe(MAX_TAX_SERIES); // the failed save used nothing up
+    expect(c.last).toBe(MAX_TAX_SERIES); // and used nothing up
     expect(await num(w, "quotation")).toBe("QT-2026-27-0001");
     expect(await num(w, "receipt")).toBe("RCT-2026-27-0001");
   });
 
-  it("an old document without a number gets one in the current style when saved", async () => {
+  it("an issued invoice without a number (very old data) gets one in the current style when saved; a draft stays unnumbered", async () => {
     const w = await mk("fy9", "financial");
     at("2026-12-29");
     const prep = invoice();
     if (!prep.ok) throw new Error("bad fixture");
     const made = await createDocument(db, w, "fy0", prep.doc);
     if (!made.ok) throw new Error("create failed");
-    await db.update(schema.documents).set({ number: null }).where(eq(schema.documents.id, made.id));
+    expect(await updateDocument(db, w, made.id, prep.doc)).toBe("ok");
+    expect((await db.select().from(schema.documents).where(eq(schema.documents.id, made.id)))[0].number).toBeNull(); // saving a draft never numbers it
+    await db.update(schema.documents).set({ status: "sent", number: null }).where(eq(schema.documents.id, made.id));
     expect(await updateDocument(db, w, made.id, prep.doc)).toBe("ok");
     const [row] = await db.select().from(schema.documents).where(eq(schema.documents.id, made.id));
-    expect(row.number).toBe("INV-2026-27-0002");
+    expect(row.number).toBe("INV-2026-27-0001");
   });
 
   it("the settings route changes the style, rejects nonsense, and needs a session", async () => {

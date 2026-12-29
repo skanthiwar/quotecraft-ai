@@ -72,9 +72,14 @@ describe("credit notes (real migrations, in-memory Postgres)", () => {
   it("numbers credit notes CN-year-0001 in their own series", async () => {
     const inv = await newInvoice();
     const r = await mk(creditInput(inv, "1000"));
-    expect(r).toMatchObject({ ok: true, number: `CN-${year}-0001` });
     const r2 = await mk(creditInput(inv, "1000"));
-    expect(r2).toMatchObject({ ok: true, number: `CN-${year}-0002` });
+    expect(r).toMatchObject({ ok: true, number: null }); // a draft has no number yet
+    if (!r.ok || !r2.ok) throw new Error("create");
+    const numberOf = async (id: string) => (await getDocument(db, ws[0], id, "credit_note"))!.number;
+    await setDocumentStatus(db, ws[0], r2.id, "sent"); // numbered in the order they are issued
+    await setDocumentStatus(db, ws[0], r.id, "sent");
+    expect(await numberOf(r2.id)).toBe(`CN-${year}-0001`);
+    expect(await numberOf(r.id)).toBe(`CN-${year}-0002`);
   });
 
   it("needs a real invoice of the same workspace", async () => {
@@ -135,7 +140,10 @@ describe("credit notes (real migrations, in-memory Postgres)", () => {
     expect(await statusOf(inv)).toBe("sent");
     await setDocumentStatus(db, ws[0], c, "sent");
     expect(await statusOf(inv)).toBe("paid");
-    await deleteDocument(db, ws[0], c);
+    // a numbered credit note is part of the series: it cannot be deleted, only cancelled
+    expect(await deleteDocument(db, ws[0], c)).toBe(false);
+    expect(await statusOf(inv)).toBe("paid");
+    await setDocumentStatus(db, ws[0], c, "void");
     expect(await statusOf(inv)).toBe("sent");
   });
 

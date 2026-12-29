@@ -2,8 +2,8 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
 import { prepareDocument } from "@/lib/documents/prepare";
-import { deleteDocument, getDocument, updateDocument } from "@/lib/documents/repo";
-import { creditMessage, currencyLockedMessage, seriesFullMessage } from "@/lib/documents/credit";
+import { getDocument, removeDocument, updateDocument } from "@/lib/documents/repo";
+import { creditMessage, currencyLockedMessage, numberedDeleteMessage, seriesFullMessage } from "@/lib/documents/credit";
 import { rateLimited } from "@/lib/rate-limit";
 import { readJson } from "@/lib/http";
 import { audit } from "@/lib/audit";
@@ -48,8 +48,9 @@ export async function DELETE(request: Request, ctx: { params: Promise<{ id: stri
   if (limited) return limited;
   const id = idSchema.safeParse((await ctx.params).id);
   if (!id.success) return notFound();
-  const deleted = await deleteDocument(getDb(), session.workspaceId, id.data);
-  if (!deleted) return notFound();
+  const deleted = await removeDocument(getDb(), session.workspaceId, id.data);
+  if (deleted === "numbered") return Response.json({ error: numberedDeleteMessage }, { status: 409 });
+  if (deleted !== "ok") return notFound();
   await audit(session, "document.delete", "Deleted a document", id.data);
   return Response.json({ ok: true });
 }

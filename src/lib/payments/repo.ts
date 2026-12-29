@@ -32,7 +32,7 @@ export const sumPayments = (rows: { amountMinor: bigint }[]) => rows.reduce((a, 
 
 export type RecordResult =
   | { ok: true; id: string; receiptNumber: string; paidMinor: bigint; balanceMinor: bigint; status: string }
-  | { ok: false; reason: "not_found" | "void" | "too_much" | "no_total"; balanceMinor?: bigint };
+  | { ok: false; reason: "not_found" | "void" | "draft" | "too_much" | "no_total"; balanceMinor?: bigint };
 
 /**
  * Records money received. One transaction: the invoice row is locked first, so two payments entered at
@@ -54,6 +54,8 @@ export async function recordPayment(
       .limit(1);
     if (!doc) return { ok: false, reason: "not_found" } as const;
     if (doc.status === "void") return { ok: false, reason: "void" } as const;
+    // A draft has not been issued (no number, nothing sent to the client), so there is nothing to be paid yet.
+    if (doc.status === "draft") return { ok: false, reason: "draft" } as const;
     if (doc.totalMinor === null) return { ok: false, reason: "no_total" } as const;
 
     const before = owed(doc.totalMinor, await settlementOf(tx, workspaceId, input.documentId));

@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { schema, type AppDb } from "@/db";
 import { addDays, todayIst } from "@/lib/dates";
+import { counterYear, MAX_TAX_SERIES } from "@/lib/documents/numbers";
 import { createDocument, deleteDocument, setDocumentStatus } from "@/lib/documents/repo";
 import { prepareDocument } from "@/lib/documents/prepare";
 import { recordPayment } from "@/lib/payments/repo";
@@ -165,6 +166,36 @@ describe("scheduled invoice sending (real migrations, in-memory Postgres, stubbe
       expect(mails).toMatchObject([{ kind: "document", status: "sent", toEmail: "client@example.com" }]);
       const audit = await db.select().from(schema.auditLog).where(eq(schema.auditLog.targetId, id));
       expect(audit.map((a) => a.action)).toContain("invoice.send_run");
+    });
+
+    it("gives a draft its invoice number when it is sent, and keeps that number when a failed send puts it back to draft", async () => {
+      const w = await fresh();
+      const id = await invoice(w, "draft");
+      const numberOf = async () => (await db.select().from(schema.documents).where(eq(schema.documents.id, id)))[0].number;
+      expect(await numberOf()).toBeNull(); // saving a draft numbers nothing
+      await scheduleInvoiceSend(db, w, id, input());
+      fetchMock.mockResolvedValue(new Response("{}", { status: 500 }));
+      await runDueSends(db, tomorrow);
+      expect(await statusOf(id)).toBe("draft");
+      const kept = await numberOf();
+      expect(kept).toMatch(/^INV-\d{4}-0001$/); // given for the send, and not taken back
+      expect(await setDocumentStatus(db, w, id, "sent")).toBe(true); // issuing it again by hand reuses the same number
+      expect(await numberOf()).toBe(kept);
+      const [c] = await db.select().from(schema.documentCounters).where(eq(schema.documentCounters.workspaceId, w));
+      expect(c.last).toBe(1);
+    });
+
+    it("a send that cannot be numbered (financial-year series full) is not emailed, and the invoice stays a draft", async () => {
+      const w = await fresh();
+      await db.update(schema.workspaces).set({ numberStyle: "financial" }).where(eq(schema.workspaces.id, w));
+      await db.insert(schema.documentCounters).values({ workspaceId: w, type: "invoice", year: counterYear("financial", today), last: MAX_TAX_SERIES });
+      const id = await invoice(w, "draft");
+      await scheduleInvoiceSend(db, w, id, input());
+      const out = await runDueSends(db, tomorrow);
+      expect(out).toMatchObject({ sent: 0, failed: 1 });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(await statusOf(id)).toBe("draft");
+      expect((await getSendSchedule(db, w, id))?.note).toMatch(/numbers have run out.*Nothing was sent/);
     });
 
     it("a Sent invoice stays Sent, and running again (or two runs at once) never emails it twice", async () => {

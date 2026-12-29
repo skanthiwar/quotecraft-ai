@@ -42,7 +42,7 @@ export function NumberingForm({ style, examples, yearLabels }: { style: Style; e
         <Hash className="size-4 text-indigo" aria-hidden /> Document numbers
       </h2>
       <p className="mt-2 break-words text-sm text-ink-2">
-        How new quotations, invoices, credit notes and receipts are numbered. Numbers you have already issued never change, and the number is picked when a document is first saved.
+        How new quotations, invoices, credit notes and receipts are numbered. Numbers you have already issued never change, and the number is picked when a quotation is first saved, and when an invoice or credit note is marked Sent (so a draft you throw away never leaves a gap).
       </p>
       <div role="radiogroup" aria-labelledby="numbering-h" className="mt-3 grid gap-2">
         {options.map((o) => {

@@ -1,9 +1,13 @@
 /** Plain-language messages for the two ways a credit note can be refused. */
 export function creditMessage(reason: "credit_invoice" | "credit_limit") {
   return reason === "credit_invoice"
-    ? "Pick the invoice this credit note is for. It must be one of your saved invoices, in the same currency."
+    ? "Pick the invoice this credit note is for. It must be one of your issued invoices (not a draft), in the same currency."
     : "Credit notes for one invoice cannot add up to more than the invoice total. Lower this amount or cancel an earlier credit note.";
 }
+
+/** Shown when someone tries to delete an invoice or credit note that already has a number. */
+export const numberedDeleteMessage =
+  "This document already has a number, so it cannot be deleted: GST expects invoice numbers to run without gaps. Mark it as Cancelled instead; the number stays and shows as cancelled.";
 
 /** Shown when the currency of a sent document, or one with payments, credit notes or a client reply, is changed. */
 export const currencyLockedMessage =

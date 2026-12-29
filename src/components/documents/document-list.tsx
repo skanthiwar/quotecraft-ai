@@ -61,7 +61,8 @@ export function DocumentList({ docs, compact = false }: { docs: DocumentSummary[
                 >
                   <Copy className="size-4" aria-hidden />
                 </Link>
-                <DeleteDocumentButton id={d.id} label={name} />
+                {/* An invoice or credit note with a number is part of a series without gaps: it is cancelled, not deleted. */}
+                {(d.type === "invoice" || d.type === "credit_note") && d.number ? null : <DeleteDocumentButton id={d.id} label={name} />}
               </span>
             )}
           </li>

@@ -112,7 +112,9 @@ describe("share links (real migrations, in-memory Postgres)", () => {
     expect(await findByToken(db, r.share.token)).toBeNull();
     await setDocumentStatus(db, ws[0], id, "sent");
     expect(await findByToken(db, r.share.token)).not.toBeNull();
-    await deleteDocument(db, ws[0], id);
+    // The app refuses to delete a numbered invoice (it is cancelled instead); this checks the link goes with the row itself.
+    expect(await deleteDocument(db, ws[0], id)).toBe(false);
+    await db.delete(schema.documents).where(eq(schema.documents.id, id));
     expect(await findByToken(db, r.share.token)).toBeNull();
     expect(await db.select().from(schema.shareLinks).where(eq(schema.shareLinks.documentId, id))).toHaveLength(0);
   });

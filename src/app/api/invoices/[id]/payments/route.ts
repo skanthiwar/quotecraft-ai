@@ -41,6 +41,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     if (r.reason === "too_much") {
       return Response.json({ error: `That is more than the balance. The invoice has ${formatMoney(r.balanceMinor ?? 0n, doc.currency)} left to pay.` }, { status: 422 });
     }
+    if (r.reason === "draft") return Response.json({ error: "Mark the invoice as Sent first. A payment can only be recorded on an issued invoice." }, { status: 409 });
     if (r.reason === "void") return Response.json({ error: "This invoice is cancelled, so it cannot take payments." }, { status: 409 });
     return Response.json({ error: "Invoice not found" }, { status: 404 });
   }

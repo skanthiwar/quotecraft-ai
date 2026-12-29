@@ -14,6 +14,13 @@ const NUMBER_PREFIX: Partial<Record<CounterType, string>> = { quotation: "QT", i
 export const MAX_TAX_SERIES = 9999;
 const isTaxDocument = (type: CounterType) => type === "invoice" || type === "credit_note";
 
+/**
+ * Invoices and credit notes are numbered when they are ISSUED (leave Draft), not when first saved, so a draft that is thrown
+ * away never leaves a hole in a series GST expects to be consecutive. Quotations (and receipts, made at the moment of payment)
+ * keep being numbered as before: they are not tax documents.
+ */
+export const numberedOnIssue = (type: CounterType | string): boolean => type === "invoice" || type === "credit_note";
+
 /** Thrown inside the saving transaction when a financial-year series has no legal number left. */
 export class NumberSeriesFullError extends Error {
   constructor() {
@@ -81,4 +88,26 @@ export async function nextNumber(tx: Pick<AppDb, "insert" | "select">, workspace
     .returning({ last: counters.last });
   if (style === "financial" && isTaxDocument(type) && row.last > MAX_TAX_SERIES) throw new NumberSeriesFullError();
   return formatNumber(type, style, today, row.last);
+}
+
+/**
+ * Gives an invoice or credit note its number if it has none yet, and returns the number it now has. Call it inside the
+ * transaction that takes the document out of Draft. The row is locked first, so two issues at the same moment cannot both
+ * hand out a number to the same document, and a document that already has a number keeps it (a number is never changed,
+ * removed or reused, even if the document goes back to Draft). Other kinds are returned as they are. Throws
+ * NumberSeriesFullError when a financial-year series has no legal number left.
+ */
+export async function ensureNumber(tx: Pick<AppDb, "insert" | "select" | "update">, workspaceId: string, documentId: string): Promise<string | null> {
+  const docs = schema.documents;
+  const [row] = await tx
+    .select({ type: docs.type, number: docs.number })
+    .from(docs)
+    .where(and(eq(docs.id, documentId), eq(docs.workspaceId, workspaceId)))
+    .for("update")
+    .limit(1);
+  if (!row) return null;
+  if (row.number || !numberedOnIssue(row.type)) return row.number;
+  const number = await nextNumber(tx, workspaceId, row.type);
+  await tx.update(docs).set({ number }).where(and(eq(docs.id, documentId), eq(docs.workspaceId, workspaceId)));
+  return number;
 }

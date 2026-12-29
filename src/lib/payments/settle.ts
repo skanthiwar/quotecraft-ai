@@ -31,12 +31,15 @@ export const owed = (total: bigint, s: { received: bigint; credited: bigint }) =
  */
 export async function reconcileInvoice(tx: Q, workspaceId: string, invoiceId: string): Promise<"paid" | "sent" | "draft" | "void" | "unchanged"> {
   const [doc] = await tx
-    .select({ status: d.status, totalMinor: d.totalMinor })
+    .select({ status: d.status, totalMinor: d.totalMinor, number: d.number })
     .from(d)
     .where(and(eq(d.id, invoiceId), eq(d.workspaceId, workspaceId), eq(d.type, "invoice")))
     .for("update")
     .limit(1);
   if (!doc || doc.totalMinor === null || doc.totalMinor <= 0n) return "unchanged";
+  // A draft that was never issued has no number: it is not moved to Paid or Cancelled behind the owner's back (that would
+  // issue it without a number). Payments and credit notes are only accepted on issued invoices, so this is a safety net.
+  if (doc.status === "draft" && !doc.number) return "unchanged";
   const s = await settlementOf(tx, workspaceId, invoiceId);
   const covered = s.received + s.credited >= doc.totalMinor;
 

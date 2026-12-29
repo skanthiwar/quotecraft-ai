@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { getDb } from "@/db";
 import { getSessionFromRequest, unauthorized } from "@/lib/auth/session";
-import { setDocumentStatus } from "@/lib/documents/repo";
+import { seriesFullMessage } from "@/lib/documents/credit";
+import { changeDocumentStatus } from "@/lib/documents/repo";
 import { documentStatuses } from "@/lib/documents/status";
 import { statusLabels } from "@/components/ui/badge";
 import { rateLimited } from "@/lib/rate-limit";
@@ -21,8 +22,9 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   if (!id.success) return Response.json({ error: "Document not found" }, { status: 404 });
   const body = bodySchema.safeParse(await readJson(request).catch(() => null));
   if (!body.success) return Response.json({ error: "Choose a valid status." }, { status: 422 });
-  const done = await setDocumentStatus(getDb(), session.workspaceId, id.data, body.data.status);
-  if (!done) return Response.json({ error: "Document not found" }, { status: 404 });
+  const done = await changeDocumentStatus(getDb(), session.workspaceId, id.data, body.data.status);
+  if (done === "series_full") return Response.json({ error: seriesFullMessage }, { status: 422 });
+  if (done !== "ok") return Response.json({ error: "Document not found" }, { status: 404 });
   await audit(session, "document.status", `Marked a document as ${statusLabels[body.data.status]}`, id.data);
   return Response.json({ ok: true, status: body.data.status });
 }

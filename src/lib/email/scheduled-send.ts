@@ -2,7 +2,8 @@ import { and, asc, eq, gt, lte } from "drizzle-orm";
 import { schema, type AppDb } from "@/db";
 import { recordAudit } from "@/lib/audit";
 import { addDays, isValidIsoDate, todayIst } from "@/lib/dates";
-import { setDocumentStatus } from "@/lib/documents/repo";
+import { seriesFullMessage } from "@/lib/documents/credit";
+import { changeDocumentStatus, setDocumentStatus } from "@/lib/documents/repo";
 import { logEvent } from "@/lib/log";
 import { emailDocument } from "./document-mail-service";
 import { emailConfigured, FAILURE_MESSAGES } from "./send-document";
@@ -114,7 +115,15 @@ export async function runDueSends(db: AppDb, today = todayIst()): Promise<SendRu
       }
 
       if (doc.status === "draft") {
-        flipped = await setDocumentStatus(db, row.workspaceId, row.documentId, "sent");
+        // Marking it Sent also gives it its invoice number (see ensureNumber). A number given stays with the invoice even if the
+        // email then fails and it goes back to draft, so a retry reuses it instead of using another.
+        const flip = await changeDocumentStatus(db, row.workspaceId, row.documentId, "sent");
+        if (flip === "series_full") {
+          await finish("failed", `${seriesFullMessage} Nothing was sent.`);
+          summary.failed++;
+          continue;
+        }
+        flipped = flip === "ok";
       }
       const res = await emailDocument(db, row.workspaceId, row.documentId, { to: row.toEmail, replyTo: row.replyTo, message: row.message, baseUrl: row.baseUrl });
       if (res.ok) {

@@ -1,6 +1,6 @@
 # Design note: number invoices only when they are issued (proposal, nothing built yet)
 
-Status: proposal for approval. Branch `feature/number-on-issue-design`.
+Status: approved by the owner (recommended answers: invoices and credit notes only; payments and credit notes need an issued invoice; numbered documents cannot be deleted); built on branch `feature/number-on-issue`. Change while building: cancelling a draft invoice does not use up a number (it was never issued), so section 3.1 numbers only on Sent or Paid.
 
 ## 1. The problem today (read from the code)
 

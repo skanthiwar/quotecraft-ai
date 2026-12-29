@@ -261,13 +261,16 @@ describe("clients, saved documents and reports (real migrations, in-memory Postg
 
   it("is locked while a credit note points at the invoice", async () => {
     const { id } = await make();
+await setDocumentStatus(db, ws, id, "sent"); // a credit note needs an issued invoice
     const cn = prepareDocument({ type: "credit_note", invoiceId: id, issueDate: "2026-12-11", clientName: "Acme Inc", title: "Refund", notes: "", form: form({ lines: [{ id: "a", description: "Refund", quantity: "1", unitPrice: "100" }] }) });
     if (!cn.ok) throw new Error("bad credit note");
     expect((await createDocument(db, ws, "mc0", cn.doc)).ok).toBe(true);
+    await setDocumentStatus(db, ws, id, "draft"); // back to draft, so only the credit note keeps the currency locked
     expect(await resave(id, { currency: "EUR" })).toBe("currency_locked");
     // and a credit note cannot be written in a different currency from its invoice
     const other = prepareDocument({ type: "credit_note", invoiceId: id, issueDate: "2026-12-11", clientName: "Acme Inc", title: "Refund", notes: "", form: form({ currency: "EUR", lines: [{ id: "a", description: "Refund", quantity: "1", unitPrice: "1" }] }) });
     if (!other.ok) throw new Error("bad");
+    await setDocumentStatus(db, ws, id, "sent");
     const r = await createDocument(db, ws, "mc0", other.doc);
     expect(!r.ok && r.reason).toBe("credit_invoice");
   });
