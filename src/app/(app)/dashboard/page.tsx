@@ -2,12 +2,15 @@ import { AlertTriangle, ArrowRight, CheckCircle2, FileCheck2, FileText, Percent,
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import { DocumentList } from "@/components/documents/document-list";
+import { SpentCard } from "@/components/expenses/spent-card";
 import { ReceivedCard } from "@/components/documents/received-card";
 import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/db";
 import { requireSession } from "@/lib/auth/session";
 import { todayIst } from "@/lib/dates";
 import { getDashboardStats, listDocuments } from "@/lib/documents/repo";
+import { expenseTotals } from "@/lib/expenses/repo";
+import { monthRange } from "@/lib/reports/gst-register";
 import { winRatePercent } from "@/lib/documents/status";
 import { formatMoney } from "@/lib/money";
 import { receivedThisMonth } from "@/lib/payments/received";
@@ -32,10 +35,13 @@ const actions = [
 export default async function DashboardPage() {
   const session = await requireSession();
   const db = getDb();
-  const [stats, recent, received] = await Promise.all([
+  const month = monthRange(todayIst());
+  const [stats, recent, received, spentMonth, spentEver] = await Promise.all([
     getDashboardStats(db, session.workspaceId, { today: todayIst() }),
     listDocuments(db, session.workspaceId, null, 5),
     receivedThisMonth(db, session.workspaceId, todayIst()),
+    expenseTotals(db, session.workspaceId, { from: month.from, to: month.to }),
+    expenseTotals(db, session.workspaceId, { from: "2000-01-01", to: "9999-12-31" }),
   ]);
 
   // Every figure below is a real count or sum of what is saved. Sent/Accepted/Declined are
@@ -141,6 +147,8 @@ export default async function DashboardPage() {
       )}
 
       {stats.invoices > 0 && <ReceivedCard received={received} />}
+
+      <SpentCard monthLabel={received.monthLabel} total={spentMonth.amount} count={spentMonth.count} hasAny={spentEver.count > 0} />
 
       {recent.length > 0 ? (
         <section aria-label="Recent documents" className="mt-8">

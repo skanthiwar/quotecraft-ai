@@ -47,6 +47,7 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
   const [trialNoticeRow] = await db.select().from(schema.trialNotices).where(eq(schema.trialNotices.workspaceId, workspaceId)).limit(1);
   const [gatewayRow] = await db.select({ mode: schema.paymentGateways.mode, enabled: schema.paymentGateways.enabled, keyId: schema.paymentGateways.keyId }).from(schema.paymentGateways).where(eq(schema.paymentGateways.workspaceId, workspaceId)).limit(1);
   const gatewayPaymentRows = await db.select().from(schema.gatewayPayments).where(eq(schema.gatewayPayments.workspaceId, workspaceId)).orderBy(asc(schema.gatewayPayments.createdAt));
+  const expenseRows = await db.select().from(schema.expenses).where(eq(schema.expenses.workspaceId, workspaceId)).orderBy(asc(schema.expenses.spentOn));
   const reminderRows = await db.select().from(schema.reminderSchedules).where(eq(schema.reminderSchedules.workspaceId, workspaceId)).orderBy(asc(schema.reminderSchedules.createdAt));
   const activity = await db
     .select({ action: schema.auditLog.action, summary: schema.auditLog.summary, at: schema.auditLog.createdAt })
@@ -80,6 +81,7 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     // The Razorpay keys and webhook secret are never part of an export.
     onlinePayments: gatewayRow ? { provider: "razorpay", mode: gatewayRow.mode, enabled: gatewayRow.enabled, keyId: gatewayRow.keyId } : null,
     gatewayPayments: gatewayPaymentRows.map(({ workspaceId: _g, shortUrl: _u, ...x }) => (void _g, void _u, { ...x, amountMinor: x.amountMinor.toString() })),
+    expenses: expenseRows.map(({ workspaceId: _x, createdByUserId: _u, amountMinor, gstMinor, ...x }) => (void _x, void _u, { ...x, amountMinor: amountMinor.toString(), gstMinor: gstMinor.toString() })),
     reminderSchedules: reminderRows.map(({ workspaceId: _s, ...x }) => (void _s, x)),
     recurringInvoices: schedules.map(({ workspaceId: _r, ...s }) => (void _r, s)),
     templates: templates.map(({ workspaceId: _t, createdByUserId: _u, ...t }) => (void _t, void _u, t)),

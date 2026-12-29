@@ -13,7 +13,7 @@ export function MobileNav() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-20 flex border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      {navItems.map(({ href, label, shortLabel, icon: Icon }) => {
+      {navItems.filter((n) => !n.desktopOnly).map(({ href, label, shortLabel, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link

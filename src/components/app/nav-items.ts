@@ -5,6 +5,7 @@ import {
   LayoutTemplate,
   ReceiptIndianRupee,
   Settings,
+  WalletCards,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -15,6 +16,8 @@ export interface NavItem {
   /** A shorter label for the phone tab bar, where seven tabs share a narrow screen. */
   shortLabel?: string;
   icon: LucideIcon;
+  /** Left out of the phone tab bar, where eight tabs would not fit at 320px. Reached from the Overview card and the Invoices page. */
+  desktopOnly?: boolean;
 }
 
 // Single source of truth for navigation (sidebar + mobile bar).
@@ -24,6 +27,7 @@ export const navItems: NavItem[] = [
   { href: "/proposals", label: "Proposals", icon: FileText },
   { href: "/quotations", label: "Quotations", shortLabel: "Quotes", icon: ReceiptIndianRupee },
   { href: "/invoices", label: "Invoices", icon: FileCheck2 },
+  { href: "/expenses", label: "Expenses", icon: WalletCards, desktopOnly: true },
   { href: "/clients", label: "Clients", icon: Users },
   { href: "/templates", label: "Templates", shortLabel: "Templates", icon: LayoutTemplate },
   { href: "/settings", label: "Settings", icon: Settings },

@@ -232,6 +232,13 @@
       "when": 1798526429273,
       "tag": "0032_even_smiling_tiger",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798531632192,
+      "tag": "0033_powerful_risque",
+      "breakpoints": true
     }
   ]
 }

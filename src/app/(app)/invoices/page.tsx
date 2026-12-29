@@ -28,6 +28,7 @@ export default async function Page({ searchParams }: PageProps<"/invoices">) {
             <ButtonLink href="/reports/overdue" variant="secondary">Unpaid invoices</ButtonLink>
             <ButtonLink href="/reports/gst" variant="secondary">GST sales register</ButtonLink>
             <ButtonLink href="/reports/gstr1" variant="secondary">GSTR-1 preparation</ButtonLink>
+            <ButtonLink href="/reports/profit" variant="secondary">Money in and out</ButtonLink>
             <ButtonLink href="/invoices/new">+ New invoice</ButtonLink>
           </>
         }

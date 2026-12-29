@@ -424,3 +424,18 @@ Design: `docs/design-number-on-issue.md`. Built with the recommended answers: in
 - **Screens:** drafts say "No number yet: it gets one when you mark it Sent"; Settings → Document numbers explains when each kind is numbered.
 - **Tests:** 12 new tests plus 2 in scheduled sends. Eleven older tests encoded numbering at first save and were rewritten to the new rule (those that deleted a numbered invoice now check the database cascade directly, because the app refuses that delete).
 - **Not verified here:** real clicking in a browser, and a real scheduled send in production.
+
+## Expenses and "money in and out" (migration 0033)
+
+Design: `docs/design-expenses.md`. Built with the recommended answers: cash-basis profit line with billed beside it, an optional typed "GST included" box per expense, bill photos left for a later step.
+
+- **One new table, `expenses`** (workspace, date, amount, GST part, category, vendor, vendor GSTIN, bill number, paid by, note, optional client, created by). Amounts are whole paise in `bigint`. The GST part is typed from the bill and only checked (never more than the amount), never calculated. A client link clears (not cascades) when the client is deleted. Migration 0033 is purely additive.
+- **Rules in one place** (`src/lib/expenses/schemas.ts`): rupees only; amount above zero; date real, not before 2000, not more than one day ahead (time zones); fixed category list; vendor GSTIN checked with the existing GSTIN check; the server checks every field again and the client id must belong to the same workspace.
+- **Every query filters by workspace.** Another workspace's expense or client is "not found". Per-workspace cap of 20,000 expenses.
+- **Expenses page** (`/expenses`): month and financial-year presets, date range, category and client filters; totals are summed in the database so they never depend on the 500-row page cap; CSV download (5,000-row cap, formula-safe text). Add and edit form at `/expenses/new` and `/expenses/[id]`; delete is allowed (it is the owner's own note, unlike a numbered invoice) and leaves an activity-log line.
+- **Money in and out** (`/reports/profit`, CSV `/api/reports/profit`): Received (real payment rows by the day received) less Spent (expenses by their date) = Kept, cash basis. Billed (the GST register's total) is shown beside it for comparison. A payment on a foreign-currency invoice counts in rupees at that invoice's own rate; one with no usable rate is listed as "not counted", never guessed. The GST position (tax charged less the GST typed on expenses) is labelled for the accountant, not a return.
+- **Navigation:** Expenses is in the desktop sidebar only. The phone tab bar already holds seven tabs, so on phones it is reached from the Overview "Spent in <month>" card and the Invoices page (`desktopOnly` flag in `nav-items.ts`). `/expenses/*` is covered by the sign-in guard in `proxy.ts`.
+- **Account export** now includes expenses (amounts as strings, no workspace id).
+- **Not built:** bill photos, recurring expenses, vendor list, bank import, foreign-currency expenses, per-client profit, input-credit eligibility rules, GSTR-3B.
+- **Tests:** 32 new (rules, exact paise totals, period edges, isolation between workspaces, client link, export, profit with payments and foreign rates, drafts, CSV safety, routes, screens).
+- **Not verified here:** real clicking in a browser, and the phone layout on a real device.
