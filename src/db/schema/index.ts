@@ -22,3 +22,4 @@ export * from "./payment-gateways";
 export * from "./trial-notices";
 export * from "./client-reminder-rules";
 export * from "./payment-claims";
+export * from "./client-portals";

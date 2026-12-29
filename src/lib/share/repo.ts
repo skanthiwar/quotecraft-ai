@@ -120,3 +120,16 @@ export async function recordView(db: AppDb, token: string, ownWorkspaceId: strin
     .returning({ id: s.id });
   return rows.length ? "counted" : "ignored";
 }
+
+/**
+ * The document's share link token for the client portal: uses the link that is already there (never replaces it, so addresses
+ * already sent keep working) or makes one if there is none yet. Returns null when the owner turned that link OFF on purpose
+ * (the portal respects that), or the document is missing, not shareable, a draft or cancelled.
+ */
+export async function ensureShare(db: AppDb, workspaceId: string, documentId: string): Promise<string | null> {
+  const [doc] = await db.select({ type: d.type, status: d.status }).from(d).where(and(eq(d.id, documentId), eq(d.workspaceId, workspaceId))).limit(1);
+  if (!doc || !isShareable(doc.type) || doc.type === "proposal" || doc.status === "draft" || doc.status === "void") return null;
+  await db.insert(s).values({ workspaceId, documentId, token: newToken() }).onConflictDoNothing({ target: s.documentId });
+  const [row] = await db.select({ token: s.token, active: s.active }).from(s).where(and(eq(s.workspaceId, workspaceId), eq(s.documentId, documentId))).limit(1);
+  return row?.active ? row.token : null;
+}

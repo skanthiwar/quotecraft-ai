@@ -23,6 +23,11 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     .from(schema.payments)
     .where(eq(schema.payments.workspaceId, workspaceId))
     .orderBy(asc(schema.payments.paidOn));
+  // The portal link's secret address is never exported, only whether it exists and how often it was opened.
+  const portalRows = await db
+    .select({ clientId: schema.clientPortals.clientId, active: schema.clientPortals.active, viewCount: schema.clientPortals.viewCount, firstViewedAt: schema.clientPortals.firstViewedAt, lastViewedAt: schema.clientPortals.lastViewedAt, createdAt: schema.clientPortals.createdAt })
+    .from(schema.clientPortals)
+    .where(eq(schema.clientPortals.workspaceId, workspaceId));
   const schedules = await db.select().from(schema.recurringInvoices).where(eq(schema.recurringInvoices.workspaceId, workspaceId)).orderBy(asc(schema.recurringInvoices.createdAt));
   const emailRows = await db
     .select({ documentId: schema.documentEmails.documentId, toEmail: schema.documentEmails.toEmail, status: schema.documentEmails.status, sentAt: schema.documentEmails.createdAt })
@@ -66,6 +71,7 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     payments: paymentRows.map((r) => ({ ...r, amountMinor: r.amountMinor.toString() })),
     documentEmails: emailRows,
     statementEmails: statementEmailRows,
+    clientPortals: portalRows,
     sendSchedules: sendScheduleRows.map(({ workspaceId: _x, ...x }) => (void _x, x)),
     paymentClaims: claimRows.map(({ workspaceId: _x, ...x }) => (void _x, x)),
     clientReminderRules: clientRuleRows.map(({ workspaceId: _x, ...x }) => (void _x, x)),

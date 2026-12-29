@@ -1,4 +1,4 @@
-# Design: client portal (proposal, not built yet)
+# Design: client portal (approved and built, migration 0031)
 
 ## What it is
 One private link per client, "Your documents from <business>", that lists that client's current quotations, invoices and credit notes in one place: what needs their attention (quotations waiting for an answer, invoices with a balance, overdue ones first) and recent history (paid invoices, accepted quotations). Each row opens the existing document page, where the client already can read, download the PDF, accept or decline, say "I have paid", or Pay now.

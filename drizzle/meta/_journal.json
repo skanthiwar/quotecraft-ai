@@ -218,6 +218,13 @@
       "when": 1798522627771,
       "tag": "0030_goofy_alex_power",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798523531352,
+      "tag": "0031_crazy_tigra",
+      "breakpoints": true
     }
   ]
 }

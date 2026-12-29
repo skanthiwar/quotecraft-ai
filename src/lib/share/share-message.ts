@@ -43,3 +43,9 @@ export function shareMessage(seed: ShareMessageSeed, url: string, mode: "send" |
   }
   return [hi, "", `Here is our proposal from ${biz}.`, `You can read it here: ${url}`, "", "Please let me know what you think."].join("\n");
 }
+
+/** Ready-to-paste text for the client portal link. Fixed wording, plain text, one line per field, no threats or claims. */
+export function portalMessage(seed: { clientName: string; business: string }, url: string): string {
+  const who = line(seed.clientName) || "there";
+  return [`Hi ${who},`, "", `Here is a page with your documents from ${line(seed.business)}: quotations to look at, invoices and what is still to pay.`, `You can open each one, and download the PDF, here: ${url}`, "", "Thank you!"].join("\n");
+}

@@ -344,3 +344,16 @@ Design in `docs/design-fy-invoice-numbers.md`. Decisions confirmed by the owner:
 - **Limit:** a financial-year invoice or credit-note series stops at 9,999 (`NumberSeriesFullError`, rolled back with the save, plain message; repeating invoices record the reason). Quotations and receipts are not tax documents and are not capped.
 - **Not changed:** search, PDFs, emails, share pages, statements and the GST register need no change (nothing parses numbers).
 - **Needs an accountant:** switching mid-year gives two series in one financial year; GST filing lists series by range, but confirm.
+
+## Client portal (migration 0031)
+
+Design in `docs/design-client-portal.md`. Owner decisions: a private link only (no client accounts); open items plus the last 12 months; proposals left out.
+
+- **One link per client** (`client_portals`, unique per client, 43-character token, on/off, real opened counts). `/portal/<token>` lists that client's ISSUED quotations, invoices and credit notes. Never drafts, cancelled documents, proposals, other clients, or documents typed with the client's name but not linked to the saved client (the owner panel says how many are left out).
+- **Open items always, history 12 months, 50 rows at most** (open items first, so the cap only ever trims old history; the page says how many are not listed). Open = a Sent invoice with a balance, or a Sent quotation not yet expired. Totals per currency (still to pay, how many are past due) come from the saved totals, payments and issued credit notes, the same figures as the overdue report. Nothing is recalculated in the browser.
+- **No new access paths.** A row is a plain link to `/portal/<token>/d/<document id>`, which checks the document belongs to that client and workspace, then redirects to that document's own `/share/<token>` (making the link if there is none, via `ensureShare`, which never replaces an existing token). Accepting, "I have paid", Pay now, PDFs, limits and real view counts therefore work exactly as from a directly sent link. It is a plain `<a>`, not a prefetched Next link.
+- **A document link the owner turned off stays off:** such a document is left out of the portal and the redirect refuses it.
+- **Public routes limited per address** (120 an hour): the open-a-document redirect and the portal opened-count beacon; the beacon never counts the owner's own signed-in visit and counts again only after 30 minutes. A turned-off, replaced or unknown portal link all look the same (not found). Pages send `noindex` and no referrer (public layout).
+- **Owner side:** "Client portal" panel on the client page (create, copy, preview, copy message with link, new link, turn off, opened counts) with a plain warning that anyone with the link sees all of that client's current documents and balances. Audit entries `portal.create` / `portal.revoke`. The account export lists portals WITHOUT the token. Privacy page mentions it.
+- **Not built:** client accounts or sign-in, emailing the portal link from the app (copy and paste only), statements inside the portal, a pay-everything button, proposals.
+- **Never run:** against a real browser, or a real WhatsApp preview of the link.
