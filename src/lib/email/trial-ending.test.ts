@@ -151,6 +151,17 @@ describe("trial ending message", () => {
     expect(m.html).not.toMatch(/<script/i);
     expect(trialEndingMessage({ ...d, daysLeft: 3 }).text).toContain("3 days left");
   });
+  it("lists what changes on Free and what stays yours, from the real plan limits", () => {
+    const m = trialEndingMessage(d);
+    expect(m.text).toContain("What changes:");
+    expect(m.text).toContain("  - 10 new documents a month");
+    expect(m.text).toContain("  - 5 AI drafts a month");
+    expect(m.text).toContain("What stays yours either way:");
+    expect(m.text).toContain("  - Your account, your sign-in and every document you have made");
+    expect(m.html).toContain("<ul");
+    expect(m.html).toContain("10 new documents a month");
+    expect(m.html).not.toContain("undefined");
+  });
   it("escapes the link", () => {
     expect(trialEndingMessage({ ...d, url: 'https://x.example/?a="b"&c=<d>' }).html).not.toContain('"b"');
   });

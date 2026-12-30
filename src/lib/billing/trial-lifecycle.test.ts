@@ -9,7 +9,7 @@ import { exportAccountData } from "@/lib/account/export";
 import { runAi } from "@/lib/ai/service";
 import { todayIst } from "@/lib/dates";
 import { prepareDocument } from "@/lib/documents/prepare";
-import { createDocument, getDocument, listDocuments } from "@/lib/documents/repo";
+import { createDocument, getDocument, listDocuments, updateDocument } from "@/lib/documents/repo";
 import { runTrialEndingNotices } from "@/lib/email/trial-ending";
 import { createSchedule } from "@/lib/recurring/repo";
 import { planOf } from "./repo";
@@ -124,6 +124,19 @@ describe("trial lifecycle (30 days)", () => {
     await signedUp(28);
     expect(await runTrialEndingNotices(db)).toMatchObject({ skipped: "billing_off", sent: 0 });
     expect(sent).toHaveLength(0);
+  });
+
+  it("what the pop-up says stays yours is true: after the trial, existing documents can still be edited and shared", async () => {
+    billingOn();
+    const u = await signedUp(5);
+    const made = await newDoc(u.ws, u.id, "Before", "invoice");
+    if (!made.ok) throw new Error("create");
+    await ageBy(u.ws, u.id, 40);
+    expect((await planOf(db, u.ws)).id).toBe("free");
+    const p = prepareDocument({ type: "invoice", clientName: "Client", title: "Edited after the trial", notes: "", form: { currency: "INR", lines: [{ id: "a", description: "Work", quantity: "2", unitPrice: "1000" }], discountKind: "none", discountValue: "", taxKind: "none", gstRatePercent: "18" } });
+    if (!p.ok) throw new Error("bad doc");
+    expect(await updateDocument(db, u.ws, made.id, p.doc)).toBe("ok");
+    expect((await getDocument(db, u.ws, made.id, "invoice"))?.title).toBe("Edited after the trial");
   });
 
   it("after the trial: the data is all still there, but no new paid-level work", async () => {

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { RoleMobileNav, RoleSidebar } from "@/components/app/role-nav";
 import { RegisterServiceWorker } from "@/components/app/register-sw";
 import { Topbar } from "@/components/app/topbar";
+import { FreePlanUsage } from "@/components/billing/free-plan-usage";
 import { TrialNotice } from "@/components/billing/trial-notice";
 import { requireSession } from "@/lib/auth/session";
 
@@ -35,6 +36,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={<div className="h-64 animate-pulse rounded-lg bg-lavender-soft" aria-hidden />}>
             <AuthGate>
               <TrialNotice />
+              <FreePlanUsage />
               {children}
             </AuthGate>
           </Suspense>

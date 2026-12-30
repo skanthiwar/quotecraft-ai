@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { WHAT_STAYS_YOURS, whatChangesOnFree } from "@/lib/billing/free-plan-text";
 import { SubscribeButton } from "./subscribe-button";
 
 const KEY = "qc-trial-popup-dismissed";
@@ -57,9 +58,19 @@ export function TrialEndedPopup({ today, priceInr }: { today: string; priceInr: 
         className="max-h-full w-full max-w-md overflow-y-auto rounded-lg border border-border bg-surface p-5 shadow-lg outline-none"
       >
         <h2 id="trial-ended-title" className="text-lg font-bold text-ink">Your free trial has ended</h2>
-        <p className="mt-2 text-sm text-ink-2">
-          Thank you for trying QuoteCraft AI. Your account and every document are safe. Without a subscription you have the Free plan: 10 new documents a month, 5 AI drafts and 1 repeating invoice.
-        </p>
+        <p className="mt-2 text-sm text-ink-2">Thank you for trying QuoteCraft AI. Without a subscription your account moves to the Free plan.</p>
+        <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-ink-3">What changes</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-ink-2">
+          {whatChangesOnFree().map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+        <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-ink-3">What stays yours</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-ink-2">
+          {WHAT_STAYS_YOURS.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
         <p className="mt-2 text-sm text-ink-2">
           Pro is ₹{priceInr} a month: unlimited new documents, more AI drafts and up to 20 repeating invoices. You can cancel any time.
         </p>
