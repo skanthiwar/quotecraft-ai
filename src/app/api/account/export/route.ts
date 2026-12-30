@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   const data = await exportAccountData(getDb(), session.workspaceId, session.user.id);
   await audit(session, "account.export", "Downloaded a copy of account data");
   const day = new Date().toISOString().slice(0, 10);
-  return new Response(JSON.stringify(data, null, 2), {
+  return new Response(JSON.stringify(data, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Content-Disposition": `attachment; filename="quotecraft-data-${day}.json"`,

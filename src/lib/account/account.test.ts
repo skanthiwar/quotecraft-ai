@@ -135,3 +135,17 @@ describe("account deletion", () => {
     expect((await db.select().from(schema.documents).where(eq(schema.documents.workspaceId, m.workspaceId))).length).toBe(0);
   });
 });
+
+describe("data export with payment notices and a signature", () => {
+  it("is valid JSON (amounts as exact text) and carries the signature, not raw bytes", async () => {
+    const a = await userWithData("Asha");
+    const [doc] = await db.select().from(schema.documents).where(eq(schema.documents.workspaceId, a.ws));
+    await db.insert(schema.paymentClaims).values({ workspaceId: a.ws, documentId: doc.id, payerName: "Client", amountMinor: 1_234_500n, currency: "INR", paidOn: "2026-12-01", reference: "UTR1" });
+    await db.update(schema.businessProfiles).set({ signatureData: Buffer.from([4, 5, 6]), signatureMime: "image/png" }).where(eq(schema.businessProfiles.workspaceId, a.ws));
+    const data = await exportAccountData(db, a.ws, a.userId);
+    const json = JSON.stringify(data); // would throw on a BigInt
+    expect(json).toContain('"amountMinor":"1234500"');
+    expect(data.businessProfile).toMatchObject({ signature: { mime: "image/png", base64: "BAUG" } });
+    expect(json).not.toContain("signatureData");
+  });
+});

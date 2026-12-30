@@ -8,6 +8,7 @@ import { NumberSeriesFullError, ensureNumber, nextNumber, numberedOnIssue } from
 import { isStatusFor } from "./status";
 import { clientExists } from "@/lib/clients/repo";
 import { getEinvoiceRecord } from "@/lib/einvoice/record";
+import { editLockedReason, issueProblem } from "./guards";
 import type { PreparedDocument } from "./prepare";
 
 const { documents: t } = schema;
@@ -47,7 +48,7 @@ type Reader = Pick<AppDb, "select">;
 export type CreditProblem = "credit_invoice" | "credit_limit";
 export type CurrencyProblem = "currency_locked";
 /** The document has an IRN from the e-invoice portal, so it can no longer be edited. */
-export type EinvoiceProblem = "einvoice_locked";
+export type EinvoiceProblem = "einvoice_locked" | "edit_locked";
 
 /** True when changing this document's currency would change the meaning of something already recorded against it. */
 async function currencyInUse(tx: Reader, workspaceId: string, id: string, status: string): Promise<boolean> {
@@ -63,6 +64,11 @@ async function currencyInUse(tx: Reader, workspaceId: string, id: string, status
     .from(t)
     .where(and(eq(t.workspaceId, workspaceId), eq(t.type, "credit_note"), sql`${t.content}->>'invoiceId' = ${id}`));
   return (cn?.n ?? 0) > 0;
+}
+
+async function hasPayments(tx: Reader, workspaceId: string, id: string): Promise<boolean> {
+  const [r] = await tx.select({ n: count() }).from(schema.payments).where(and(eq(schema.payments.workspaceId, workspaceId), eq(schema.payments.documentId, id)));
+  return (r?.n ?? 0) > 0;
 }
 
 /** The invoice a credit note points at (from its saved content), or null. */
@@ -162,6 +168,8 @@ async function updateInTransaction(db: AppDb, workspaceId: string, id: string, d
     // The currency can only change while nothing depends on it: the document is still a draft with no payments,
     // payment notices, client reply or credit note. Otherwise those amounts would silently change meaning.
     if (existing.currency && doc.currency && existing.currency !== doc.currency && (await currencyInUse(tx, workspaceId, id, existing.status))) return "currency_locked" as const;
+    // An answered quotation, or a paid / cancelled / part-paid invoice, is a record: its content no longer changes.
+    if (editLockedReason(doc.type, existing.status, doc.type === "invoice" && (await hasPayments(tx, workspaceId, id)))) return "edit_locked" as const;
     // A credit note stays attached to the invoice it was written for.
     if (doc.type === "credit_note" && invoiceIdOf(existing.content) !== invoiceIdOf(doc.content)) return "credit_invoice" as const;
     const problem = await creditProblem(tx, workspaceId, doc, id);
@@ -252,7 +260,7 @@ export async function listDocumentsForClient(db: AppDb, workspaceId: string, cli
     .limit(100);
 }
 
-export type StatusResult = "ok" | "not_found" | "series_full" | "einvoice_registered";
+export type StatusResult = "ok" | "not_found" | "series_full" | "einvoice_registered" | { incomplete: string };
 
 /**
  * Changes the status, and says why when it cannot. The document's number and content are untouched, except that an invoice or
@@ -272,6 +280,10 @@ export async function changeDocumentStatus(db: AppDb, workspaceId: string, id: s
       if (status === "sent" || status === "paid") {
         const [exists] = await tx.select({ id: t.id }).from(t).where(and(eq(t.id, id), eq(t.workspaceId, workspaceId), inArray(t.type, types))).limit(1);
         if (!exists) return "not_found" as const;
+        // Only complete documents can be issued: a client name, a quantity on every line and a total above zero.
+        const [doc] = await tx.select({ type: t.type, content: t.content, totalMinor: t.totalMinor }).from(t).where(eq(t.id, id)).limit(1);
+        const why = doc ? issueProblem(doc.type, doc.content, doc.totalMinor) : null;
+        if (why) return { incomplete: why };
         await ensureNumber(tx, workspaceId, id);
       }
       const rows = await tx

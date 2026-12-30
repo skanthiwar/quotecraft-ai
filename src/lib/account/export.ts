@@ -77,16 +77,17 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     .orderBy(desc(schema.auditLog.createdAt))
     .limit(1000);
 
-  const { workspaceId: _w, logoData, logoMime, logoUpdatedAt: _l, ...business } = profile ?? ({} as Partial<typeof schema.businessProfiles.$inferSelect>);
+  const { workspaceId: _w, logoData, logoMime, logoUpdatedAt: _l, signatureData, signatureMime, signatureUpdatedAt: _s, ...business } = profile ?? ({} as Partial<typeof schema.businessProfiles.$inferSelect>);
   void _w;
   void _l;
+  void _s;
 
   return {
     format: EXPORT_FORMAT,
     exportedAt: new Date().toISOString(),
     account,
     businessProfile: profile
-      ? { ...business, logo: logoData ? { mime: logoMime, base64: Buffer.from(logoData).toString("base64") } : null }
+      ? { ...business, logo: logoData ? { mime: logoMime, base64: Buffer.from(logoData).toString("base64") } : null, signature: signatureData ? { mime: signatureMime, base64: Buffer.from(signatureData).toString("base64") } : null }
       : null,
     clients: clients.map(({ workspaceId: _c, ...c }) => (void _c, c)),
     documents: documents.map(({ workspaceId: _d, createdByUserId: _u, totalMinor, ...d }) => (void _d, void _u, { ...d, totalMinor: totalMinor === null ? null : totalMinor.toString() })),
@@ -95,7 +96,7 @@ export async function exportAccountData(db: AppDb, workspaceId: string, userId: 
     statementEmails: statementEmailRows,
     clientPortals: portalRows,
     sendSchedules: sendScheduleRows.map(({ workspaceId: _x, ...x }) => (void _x, x)),
-    paymentClaims: claimRows.map(({ workspaceId: _x, ...x }) => (void _x, x)),
+    paymentClaims: claimRows.map(({ workspaceId: _x, ...x }) => (void _x, { ...x, amountMinor: x.amountMinor.toString() })),
     clientReminderRules: clientRuleRows.map(({ workspaceId: _x, ...x }) => (void _x, x)),
     ownerDigest: digestRow ? { enabled: digestRow.enabled, lastSentOn: digestRow.lastSentOn } : null,
     trialNotice: trialNoticeRow ? { sentOn: trialNoticeRow.sentOn, trialEndsOn: trialNoticeRow.trialEndsOn } : null,

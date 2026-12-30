@@ -36,6 +36,7 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   const result = await updateDocument(getDb(), session.workspaceId, id.data, prepared.doc);
   if (result === "client") return Response.json({ error: "That client was not found." }, { status: 422 });
   if (result === "einvoice_locked") return Response.json({ error: lockedMessage }, { status: 409 });
+  if (result === "edit_locked") return Response.json({ error: "This document can no longer be edited: it has been answered or paid. Make a new document, or use a credit note for an invoice." }, { status: 409 });
   if (result === "currency_locked") return Response.json({ error: currencyLockedMessage }, { status: 422 });
   if (result === "series_full") return Response.json({ error: seriesFullMessage }, { status: 422 });
   if (result === "credit_invoice" || result === "credit_limit") return Response.json({ error: creditMessage(result) }, { status: 422 });

@@ -9,7 +9,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <header className="border-b border-border">
-        <div className="mx-auto flex h-16 max-w-280 items-center gap-2 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-280 items-center gap-1 px-3 sm:gap-2 sm:px-6">
           <Link href="/" aria-label="QuoteCraft AI home">
             <Logo />
           </Link>

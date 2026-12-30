@@ -27,6 +27,7 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   const body = bodySchema.safeParse(await readJson(request).catch(() => null));
   if (!body.success) return Response.json({ error: "Choose a valid status." }, { status: 422 });
   const done = await changeDocumentStatus(getDb(), session.workspaceId, id.data, body.data.status);
+  if (typeof done === "object") return Response.json({ error: done.incomplete }, { status: 422 });
   if (done === "series_full") return Response.json({ error: seriesFullMessage }, { status: 422 });
   if (done === "einvoice_registered") return Response.json({ error: registeredCancelFirstMessage }, { status: 409 });
   if (done !== "ok") return Response.json({ error: "Document not found" }, { status: 404 });

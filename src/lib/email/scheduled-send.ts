@@ -123,6 +123,11 @@ export async function runDueSends(db: AppDb, today = todayIst()): Promise<SendRu
           summary.failed++;
           continue;
         }
+        if (typeof flip === "object") {
+          await finish("failed", `${flip.incomplete} Nothing was sent.`);
+          summary.failed++;
+          continue;
+        }
         flipped = flip === "ok";
       }
       const res = await emailDocument(db, row.workspaceId, row.documentId, { to: row.toEmail, replyTo: row.replyTo, message: row.message, baseUrl: row.baseUrl });

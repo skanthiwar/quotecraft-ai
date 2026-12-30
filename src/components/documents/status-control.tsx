@@ -15,24 +15,27 @@ export function StatusControl({ id, type, status, shown }: { id: string; type: D
   const router = useRouter();
   const [value, setValue] = useState<StoredStatus>(status);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function change(next: StoredStatus) {
     const previous = value;
     setValue(next);
     setBusy(true);
-    setError(false);
+    setError(null);
     try {
       const res = await fetch(`/api/documents/${id}/status`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ status: next }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error ?? "");
+      }
       router.refresh();
-    } catch {
+    } catch (e) {
       setValue(previous);
-      setError(true);
+      setError(e instanceof Error && e.message ? e.message : "Could not update. Try again.");
     } finally {
       setBusy(false);
     }
@@ -57,7 +60,7 @@ export function StatusControl({ id, type, status, shown }: { id: string; type: D
           </option>
         ))}
       </select>
-      {error && <span role="alert" className="text-xs text-danger-ink">Could not update. Try again.</span>}
+      {error && <span role="alert" className="basis-full text-xs text-danger-ink">{error}</span>}
     </div>
   );
 }
