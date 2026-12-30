@@ -51,14 +51,16 @@ export const profileSchema = z.object({
     .refine((v) => v === null || isValidUpiId(v), "Enter a UPI ID like name@bank."),
   defaultTerms: optional(1500),
   // Blank = the QuoteCraft charcoal. Otherwise a readable #RRGGBB (see lib/brand/accent.ts), stored in capitals.
+  // Missing (undefined) means "leave the saved colour alone": a save from an older page or another API caller that does not
+  // know this field must not wipe it. Only an explicit blank clears it.
   accentColor: z
     .string()
     .trim()
     .max(7)
-    .default("")
-    .transform((v) => (v === "" ? null : v.toUpperCase()))
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === "" ? null : v.toUpperCase()))
     .superRefine((v, ctx) => {
-      const problem = v === null ? null : accentProblem(v);
+      const problem = v == null ? null : accentProblem(v);
       if (problem) ctx.addIssue({ code: "custom", message: problem });
     }),
 });

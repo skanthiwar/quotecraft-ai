@@ -58,7 +58,7 @@ describe("accent colour rules", () => {
 describe("accent in the profile form schema", () => {
   const base = { businessName: "Sample Studio", gstin: "", address: "", city: "", state: "", pincode: "", email: "", phone: "", website: "", paymentDetails: "", defaultTerms: "" };
   it("blank means default (null); valid is uppercased; bad is rejected with a message", () => {
-    expect(profileSchema.parse({ ...base }).accentColor).toBeNull();
+    expect(profileSchema.parse({ ...base }).accentColor).toBeUndefined(); // missing = leave the saved colour alone
     expect(profileSchema.parse({ ...base, accentColor: "" }).accentColor).toBeNull();
     expect(profileSchema.parse({ ...base, accentColor: " #00573d " }).accentColor).toBe("#00573D");
     const light = profileSchema.safeParse({ ...base, accentColor: "#FFFF00" });
@@ -80,6 +80,23 @@ describe("accent storage (real migrations)", () => {
     await db.insert(schema.user).values({ id: "a1", name: "U", email: "a1@example.com", emailVerified: true });
     const [w] = await db.insert(schema.workspaces).values({ name: "W", ownerUserId: "a1" }).returning();
     ws = w.id;
+  });
+  it("a save that does not mention the colour keeps it; only an explicit blank clears it", async () => {
+    await saveBusinessProfile(db, ws, profileSchema.parse({ ...FULL, accentColor: "#1F3A5F" }));
+    const { accentColor: _omit, ...withoutColour } = FULL as typeof FULL & { accentColor?: string };
+    void _omit;
+    await saveBusinessProfile(db, ws, profileSchema.parse({ ...withoutColour, businessName: "Renamed Studio" }));
+    const p = await getBusinessProfile(db, ws);
+    expect(p.businessName).toBe("Renamed Studio");
+    expect(p.accentColor).toBe("#1F3A5F");
+    await saveBusinessProfile(db, ws, profileSchema.parse({ ...FULL, accentColor: "" }));
+    expect((await getBusinessProfile(db, ws)).accentColor).toBeNull();
+  });
+  it("a first save with no colour at all leaves it unset", async () => {
+    await db.insert(schema.user).values({ id: "a2", name: "U", email: "a2@example.com", emailVerified: true });
+    const [w2] = await db.insert(schema.workspaces).values({ name: "W2", ownerUserId: "a2" }).returning();
+    await saveBusinessProfile(db, w2.id, profileSchema.parse({ ...FULL }));
+    expect((await getBusinessProfile(db, w2.id)).accentColor).toBeNull();
   });
   it("defaults to none, saves, changes and clears", async () => {
     expect((await getBusinessProfile(db, ws)).accentColor).toBeNull();

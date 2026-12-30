@@ -1,4 +1,4 @@
-import { and, eq, isNull, lte } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lte } from "drizzle-orm";
 import { schema, type AppDb } from "@/db";
 import { resolveAppUrls } from "@/lib/auth/urls";
 import { planFor } from "@/lib/billing/entitlement";
@@ -32,7 +32,7 @@ export interface TrialEndingSummary {
  */
 export async function runTrialEndingNotices(
   db: AppDb,
-  opts: { billingOn?: boolean; today?: string; baseUrl?: string; days?: number; launchDate?: string | null } = {},
+  opts: { billingOn?: boolean; today?: string; baseUrl?: string; days?: number; launchDate?: string | null; limit?: number } = {},
 ): Promise<TrialEndingSummary> {
   const summary: TrialEndingSummary = { due: 0, sent: 0, failed: 0 };
   const billingOn = opts.billingOn ?? billingEnabled();
@@ -45,6 +45,12 @@ export async function runTrialEndingNotices(
   const baseUrl = (opts.baseUrl ?? resolveAppUrls(process.env).baseURL).replace(/\/+$/, "");
   // The trial cannot be near its end for anyone who signed up after this day (it starts no earlier than sign-up).
   const latestSignup = new Date(`${addDays(today, ENDING_SOON_DAYS - days)}T23:59:59+05:30`);
+  // ...and the trial has not ended for anyone whose start day is earlier than this one. Without it, every finished or
+  // subscribed workspace stayed a candidate forever and, past the per-run cap, could crowd out people in their last days.
+  // A launch date moves the start of old accounts to the launch day, so the early cut-off only applies when it cannot matter.
+  const earliestStart = addDays(today, 1 - days);
+  const launchMovesStart = !!launchDate && launchDate >= earliestStart;
+  const notTooOld = launchMovesStart ? undefined : gte(w.createdAt, new Date(`${earliestStart}T00:00:00+05:30`));
 
   const candidates = await db
     .select({ workspaceId: w.id, userId: schema.user.id, email: schema.user.email, signedUpAt: w.createdAt, status: s.status, currentPeriodEnd: s.currentPeriodEnd })
@@ -52,8 +58,9 @@ export async function runTrialEndingNotices(
     .innerJoin(schema.user, eq(schema.user.id, w.ownerUserId))
     .leftJoin(s, eq(s.workspaceId, w.id))
     .leftJoin(n, eq(n.workspaceId, w.id))
-    .where(and(isNull(n.workspaceId), eq(schema.user.emailVerified, true), lte(w.createdAt, latestSignup)))
-    .limit(MAX_PER_RUN);
+    .where(and(isNull(n.workspaceId), eq(schema.user.emailVerified, true), lte(w.createdAt, latestSignup), notTooOld))
+    .orderBy(asc(w.createdAt), asc(w.id))
+    .limit(opts.limit ?? MAX_PER_RUN);
 
   const exempt = fullAccessEmails();
   for (const c of candidates) {

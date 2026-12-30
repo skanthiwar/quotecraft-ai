@@ -91,6 +91,28 @@ describe("trial ending email (real migrations, in-memory Postgres, stubbed Resen
     expect(bodies()[0].to).toEqual([lapsed.email]);
   });
 
+  it("people in their last days are not crowded out by many finished or subscribed workspaces (per-run cap)", async () => {
+    // 6 workspaces whose trial is long over and 4 subscribers, all of which can never get a notice, then 2 people near the end
+    for (let i = 0; i < 6; i++) await owner(`2026-0${(i % 5) + 1}-10`);
+    for (let i = 0; i < 4; i++) {
+      const s = await owner("2026-11-20");
+      await db.insert(schema.subscriptions).values({ workspaceId: s.workspaceId, razorpaySubscriptionId: `sub_cap_${i}`, status: "active" });
+    }
+    const a = await owner("2026-12-16");
+    const b = await owner("2026-12-17");
+    const res = await runTrialEndingNotices(db, { ...opts, limit: 3 }); // a cap far below the number of stale rows
+    expect(res).toMatchObject({ due: 2, sent: 2 });
+    expect(bodies().flatMap((x) => x.to).sort()).toEqual([a.email, b.email].sort());
+  });
+
+  it("with a launch date inside the window, old accounts are still found even with a small cap", async () => {
+    const o = await owner("2026-01-01");
+    for (let i = 0; i < 4; i++) await owner(`2026-02-0${i + 1}`);
+    const res = await runTrialEndingNotices(db, { ...opts, launchDate: "2026-12-17", limit: 50 });
+    expect(res.sent).toBe(5); // all five old accounts started their trial on the launch day
+    expect(bodies().flatMap((x) => x.to)).toContain(o.email);
+  });
+
   it("an old account gets its notice relative to the launch date, not its sign-up", async () => {
     const o = await owner("2026-01-01");
     expect(await runTrialEndingNotices(db, { ...opts, launchDate: "2026-12-28" })).toMatchObject({ sent: 0 });
