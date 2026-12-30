@@ -1,5 +1,5 @@
 import { oneLine } from "./document-email";
-import { amountCard, ctaButton, emailFrame, fineLines, linkFallback, para, quoteBox } from "./templates";
+import { amountCard, ctaButton, emailFrame, fineLines, linkFallback, para, quoteBox, shareLogoUrl } from "./templates";
 
 /**
  * The payment reminder a business sends to ITS client about an unpaid invoice. Written from the business to the
@@ -26,6 +26,8 @@ export interface ReminderEmailInput {
   replyTo: string;
   /** The business's own accent colour ("#RRGGBB"); missing = the QuoteCraft default look. */
   accent?: string | null;
+  /** True when the business has a logo: it is then shown at the top of the card, loaded from the share link. */
+  hasLogo?: boolean;
   /**
    * Which automatic reminder this is (1, 2 or 3). Only the automatic schedule sets it: 1 is the friendly first
    * reminder, 2 is firmer, 3 is the last one. Manual and batch reminders leave it out and keep the usual wording.
@@ -77,6 +79,7 @@ export function reminderEmailMessage(i: ReminderEmailInput): { subject: string; 
 
   const html = emailFrame({
     accent: i.accent,
+    logoUrl: i.hasLogo ? shareLogoUrl(i.url) : null,
     title: subject,
     preheader: intro,
     brand: business,

@@ -3,8 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { StateSelect } from "@/components/ui/state-select";
 import { Field, inputClass } from "@/components/ui/text-field";
+import { isValidGstin } from "@/lib/business/gstin";
 import type { ClientValues } from "@/lib/clients/form-values";
+import { GST_STATES, gstinStateWarning, stateCodeOf } from "@/lib/gst/states";
 import { CURRENCIES } from "@/lib/money/currencies";
 
 /** Create (no clientId) or edit (clientId given) a client. */
@@ -17,6 +20,12 @@ export function ClientForm({ clientId, initial, viewOnly = false, canDelete = tr
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const set = (k: keyof ClientValues) => (val: string) => setV((p) => ({ ...p, [k]: val }));
+  // A valid GSTIN tells us the state: fill it in when the state is still empty.
+  const setGstin = (val: string) =>
+    setV((p) => {
+      const code = isValidGstin(val) ? stateCodeOf(val.trim().toUpperCase()) : null;
+      return { ...p, gstin: val, state: p.state === "" && code && GST_STATES[code] ? GST_STATES[code] : p.state };
+    });
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -72,10 +81,10 @@ export function ClientForm({ clientId, initial, viewOnly = false, canDelete = tr
         <Field label="Client or company name *" name="name" value={v.name} onChange={set("name")} error={errors.name} placeholder="e.g. Sample Retail Pvt. Ltd." className="@lg:col-span-2" maxLength={120} />
         <Field label="Email" name="email" value={v.email} onChange={set("email")} error={errors.email} inputMode="email" maxLength={160} />
         <Field label="Phone" name="phone" value={v.phone} onChange={set("phone")} error={errors.phone} inputMode="tel" maxLength={20} />
-        <Field label="GSTIN" name="gstin" value={v.gstin} onChange={set("gstin")} error={errors.gstin} placeholder="15-character GST number" hint="Optional. Checked for typing mistakes." className="@lg:col-span-2" maxLength={15} />
+        <Field label="GSTIN" name="gstin" value={v.gstin} onChange={setGstin} error={errors.gstin} placeholder="15-character GST number" hint="Optional. Checked for typing mistakes." className="@lg:col-span-2" maxLength={15} />
         <Field label="Address" name="address" value={v.address} onChange={set("address")} error={errors.address} placeholder="Street, area" className="@lg:col-span-2" maxLength={300} />
         <Field label="City" name="city" value={v.city} onChange={set("city")} error={errors.city} maxLength={80} />
-        <Field label="State" name="state" value={v.state} onChange={set("state")} error={errors.state} maxLength={80} />
+        <StateSelect value={v.state} onChange={set("state")} error={errors.state} warning={gstinStateWarning(v.gstin, v.state)} />
         <Field label="PIN code" name="pincode" value={v.pincode} onChange={set("pincode")} error={errors.pincode} inputMode="numeric" maxLength={6} />
         <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink-2 @lg:col-span-2">
           Usually invoiced in

@@ -4,6 +4,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { formatIsoDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import type { PublicStatement } from "@/lib/statements/public-statement";
+import { PublicLogo } from "./public-logo";
 import { ViewBeacon } from "./view-beacon";
 
 const th = "px-3 py-2 text-left text-xs font-semibold text-ink-2";
@@ -29,6 +30,7 @@ export function PublicStatementView({ doc, token, beacon = true }: { doc: Public
     <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12" style={accentStyle(p.seller.accent)}>
       {beacon && <ViewBeacon token={token} endpoint={`/api/share/statement/${token}/view`} />}
       <header className="mb-6">
+        <PublicLogo src={p.seller.logo ? `/api/share/statement/${token}/logo` : null} name={p.seller.name} />
         <p className="text-sm font-semibold text-ink-2">{p.seller.name}</p>
         <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-tight">Statement of account</h1>
         <p className="mt-1 text-ink-2">{formatIsoDate(st.from)} to {formatIsoDate(st.to)} · {st.currency}</p>

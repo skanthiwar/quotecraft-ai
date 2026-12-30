@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { schema, type AppDb } from "@/db";
 import { getBusinessProfile } from "@/lib/business/profile";
 import { ISO_DATE, addDays, isValidIsoDate, todayIst } from "@/lib/dates";
-import { GST_STATES, stateCodeOf, stateName } from "@/lib/gst/states";
+import { stateCodeFromText, stateCodeOf, stateName } from "@/lib/gst/states";
 import { parseScaled, percentLabel, shareDiscount } from "@/lib/money";
 import { computeQuoteForm, type QuoteForm } from "@/lib/quotation/compute-form";
 import { isUnitCode } from "@/lib/quotation/units";
@@ -116,20 +116,8 @@ export interface Gstr1 {
 // ---------------------------------------------------------------------------------------------------------------------
 // Pure helpers
 
-const norm = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-const STATE_BY_NAME = new Map<string, string>([
-  ...Object.entries(GST_STATES).map(([code, name]) => [norm(name), code] as const),
-  ["orissa", "21"], ["pondicherry", "34"], ["jammu and kashmir", "01"], ["dadra and nagar haveli", "26"], ["daman and diu", "26"], ["andaman and nicobar", "35"], ["nct of delhi", "07"], ["new delhi", "07"],
-]);
-
-/** A saved state, typed as a name ("Maharashtra", "Delhi") or with its code ("27", "27 Maharashtra"), as a two-digit state code. Null when it cannot be told. */
-export function stateCodeFromText(text: string | null | undefined): string | null {
-  const t = (text ?? "").trim();
-  if (!t) return null;
-  const lead = /^(\d{2})\b/.exec(t);
-  if (lead && GST_STATES[lead[1]]) return lead[1];
-  return STATE_BY_NAME.get(norm(t)) ?? null;
-}
+// State name recognition lives in lib/gst/states.ts (shared with the forms that offer the state list).
+export { stateCodeFromText };
 
 const posLabel = (code: string) => `${code}-${stateName(code)}`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

@@ -13,3 +13,40 @@ export const stateCodeOf = (gstin: string | null | undefined): string | null =>
   gstin && /^\d{2}/.test(gstin) ? gstin.slice(0, 2) : null;
 
 export const stateName = (code: string) => GST_STATES[code] ?? `state code ${code}`;
+
+const norm = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+const STATE_BY_NAME = new Map<string, string>([
+  ...Object.entries(GST_STATES).map(([code, name]) => [norm(name), code] as const),
+  ["orissa", "21"], ["pondicherry", "34"], ["jammu and kashmir", "01"], ["dadra and nagar haveli", "26"], ["daman and diu", "26"], ["andaman and nicobar", "35"], ["nct of delhi", "07"], ["new delhi", "07"],
+]);
+
+/** A saved state, typed as a name ("Maharashtra", "Delhi") or with its code ("27", "27 Maharashtra"), as a two-digit state code. Null when it cannot be told. */
+export function stateCodeFromText(text: string | null | undefined): string | null {
+  const t = (text ?? "").trim();
+  if (!t) return null;
+  const lead = /^(\d{2})\b/.exec(t);
+  if (lead && GST_STATES[lead[1]]) return lead[1];
+  return STATE_BY_NAME.get(norm(t)) ?? null;
+}
+
+/** The official spelling of a state typed any way we can read ("maharastra" is not readable; "maharashtra", "27", "Orissa" are), or null. */
+export function canonicalState(text: string | null | undefined): string | null {
+  const code = stateCodeFromText(text);
+  return code ? GST_STATES[code] : null;
+}
+
+/** The states for a drop-down, in alphabetical order. */
+export const STATE_OPTIONS: readonly { code: string; name: string }[] = Object.entries(GST_STATES)
+  .map(([code, name]) => ({ code, name }))
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+/**
+ * A GSTIN starts with the state it is registered in. When both a GSTIN and a state are filled in and they disagree, a plain
+ * sentence to show next to the state (a prompt to check, never a block: a business can have a good reason). Null when fine or unknown.
+ */
+export function gstinStateWarning(gstin: string | null | undefined, state: string | null | undefined): string | null {
+  const fromGstin = stateCodeOf((gstin ?? "").trim().toUpperCase());
+  const chosen = stateCodeFromText(state);
+  if (!fromGstin || !GST_STATES[fromGstin] || !chosen || chosen === fromGstin) return null;
+  return `Your GSTIN starts with ${fromGstin} (${GST_STATES[fromGstin]}), but the state is ${GST_STATES[chosen]}. Please check both.`;
+}

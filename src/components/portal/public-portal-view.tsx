@@ -1,4 +1,5 @@
 import { accentStyle } from "@/lib/brand/accent";
+import { PublicLogo } from "@/components/share/public-logo";
 import { ViewBeacon } from "@/components/share/view-beacon";
 import type { PortalRow, PortalTone, PublicPortal } from "@/lib/portal/portal-data";
 
@@ -41,6 +42,7 @@ export function PublicPortalView({ portal, token, beacon = true }: { portal: Pub
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12" style={accentStyle(portal.accent)}>
       {beacon && <ViewBeacon token={token} endpoint={`/api/portal/${token}/view`} />}
       <header className="mb-6">
+        <PublicLogo src={portal.hasLogo ? `/api/portal/${token}/logo` : null} name={portal.business} />
         <p className="text-sm font-semibold text-ink-2">{portal.business}</p>
         <h1 className="mt-1 break-words text-[28px] font-extrabold leading-tight tracking-tight">Your documents</h1>
         <p className="mt-1 break-words text-ink-2">Prepared for {portal.clientName} · {portal.todayLabel}</p>

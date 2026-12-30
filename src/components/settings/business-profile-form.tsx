@@ -2,10 +2,15 @@
 
 import { ImageUp, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { StateSelect } from "@/components/ui/state-select";
 import { Field } from "@/components/ui/text-field";
 import { ACCENT_PRESETS, DEFAULT_ACCENT, accentOrDefault, accentProblem } from "@/lib/brand/accent";
+import { isValidGstin } from "@/lib/business/gstin";
+import { prepareLogo } from "@/lib/business/logo-prepare";
+import { GST_STATES, gstinStateWarning, stateCodeOf } from "@/lib/gst/states";
+import { isDirty, leavesThisPage } from "@/lib/ui-unsaved";
 
 export interface ProfileValues {
   businessName: string;
@@ -24,7 +29,6 @@ export interface ProfileValues {
   accentColor: string;
 }
 
-const MAX_BYTES = 256 * 1024;
 function TextArea({
   label,
   value,
@@ -136,26 +140,62 @@ export function BusinessProfileForm({
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [v, setV] = useState<ProfileValues>(initial);
+  // The values last saved (or loaded). Anything different from this is an unsaved change.
+  const [saved, setSaved] = useState<ProfileValues>(initial);
+  const dirty = isDirty(v, saved);
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [logoBusy, setLogoBusy] = useState(false);
   const [logoError, setLogoError] = useState<string | null>(null);
   const set = (k: keyof ProfileValues) => (val: string) => setV((p) => ({ ...p, [k]: val }));
+  // A valid GSTIN tells us the state: fill it in when the state is still empty.
+  const setGstin = (val: string) =>
+    setV((p) => {
+      const code = isValidGstin(val) ? stateCodeOf(val.trim().toUpperCase()) : null;
+      return { ...p, gstin: val, state: p.state === "" && code && GST_STATES[code] ? GST_STATES[code] : p.state };
+    });
+
+  // Ask before the browser closes or reloads the page, and before a link to another page of this site is followed.
+  useEffect(() => {
+    if (!dirty) return;
+    const beforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      if (!leavesThisPage(a.href, window.location.href)) return;
+      if (!window.confirm("You have unsaved changes. Leave this page without saving?")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", beforeUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [dirty]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setStatus(null);
     setErrors({});
+    const sent = v;
     try {
       const res = await fetch("/api/business/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(v),
+        body: JSON.stringify(sent),
       });
       const data = await res.json().catch(() => null);
       if (res.ok) {
+        setSaved(sent);
         setStatus({ kind: "ok", text: "Saved. Your documents will use these details." });
         router.refresh();
       } else {
@@ -172,13 +212,13 @@ export function BusinessProfileForm({
   async function upload(file: File | undefined) {
     if (!file) return;
     setLogoError(null);
-    // Friendly early checks; the server checks everything again.
-    if (file.size > MAX_BYTES) return setLogoError("The logo must be 256 KB or smaller.");
-    if (!["image/png", "image/jpeg"].includes(file.type)) return setLogoError("Use a PNG or JPG image.");
     setLogoBusy(true);
     try {
+      // Shrink and convert the picture here so a big photo or a WebP is not turned away; the server checks everything again.
+      const prepared = await prepareLogo(file);
+      if (!prepared.ok) throw new Error(prepared.error);
       const body = new FormData();
-      body.set("logo", file);
+      body.set("logo", prepared.file);
       const res = await fetch("/api/business/logo", { method: "POST", body });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
@@ -212,7 +252,7 @@ export function BusinessProfileForm({
       {/* Logo */}
       <section className="rounded-lg border border-border bg-surface p-5 shadow-sm">
         <h2 className="text-lg font-bold">Logo</h2>
-        <p className="mt-1 text-xs text-ink-3">Appears at the top of your quotations and proposals.</p>
+        <p className="mt-1 text-xs text-ink-3">Appears at the top of your PDFs (quotations, proposals, invoices, receipts and statements). It saves as soon as you choose it.</p>
 
         <div className="mt-4 grid h-36 place-items-center overflow-hidden rounded-md border border-dashed border-border bg-canvas">
           {hasLogo ? (
@@ -233,7 +273,7 @@ export function BusinessProfileForm({
         <input
           ref={fileRef}
           type="file"
-          accept="image/png,image/jpeg"
+          accept="image/png,image/jpeg,image/webp"
           className="sr-only"
           id="logo-file"
           onChange={(e) => upload(e.target.files?.[0])}
@@ -253,7 +293,17 @@ export function BusinessProfileForm({
             </Button>
           )}
         </div>
-        <p className="mt-3 text-xs text-ink-3">PNG or JPG, up to 256 KB. A wide logo on a plain or transparent background looks best.</p>
+        <p className="mt-3 text-xs text-ink-3">PNG, JPG or WebP. We resize it for you. A wide logo on a plain or transparent background looks best.</p>
+        {hasLogo && (
+          <div className="mt-4">
+            <p className="text-xs font-medium text-ink-2">How it looks on a document</p>
+            <div className="mt-1.5 flex items-center justify-between gap-3 rounded-md border border-border bg-white p-3">
+              {/* eslint-disable-next-line @next/next/no-img-element -- private, session-protected image */}
+              <img src={`/api/business/logo?v=${logoVersion}`} alt="" className="max-h-10 max-w-[55%] object-contain object-left" />
+              <span className="min-w-0 truncate text-right text-[11px] text-ink-3">{v.businessName || "Your business"}</span>
+            </div>
+          </div>
+        )}
         {logoError && (
           <p role="alert" className="mt-2 text-xs font-medium text-danger">
             {logoError}
@@ -262,16 +312,16 @@ export function BusinessProfileForm({
       </section>
 
       {/* Details */}
-      <form onSubmit={save} className="@container rounded-lg border border-border bg-surface p-5 shadow-sm" noValidate>
+      <form data-profile-form onSubmit={save} className="@container rounded-lg border border-border bg-surface p-5 shadow-sm" noValidate>
         <h2 className="text-lg font-bold">Business details</h2>
         <p className="mt-1 text-xs text-ink-3">Shown on your documents so clients know who is quoting them.</p>
 
         <div className="mt-5 grid gap-4 @lg:grid-cols-2">
           <Field label="Business name *" name="businessName" value={v.businessName} onChange={set("businessName")} error={errors.businessName} placeholder="e.g. Sample Studio" className="@lg:col-span-2" maxLength={120} />
-          <Field label="GSTIN" name="gstin" value={v.gstin} onChange={set("gstin")} error={errors.gstin} placeholder="15-character GST number" hint="Optional. Checked for typing mistakes." className="@lg:col-span-2" maxLength={15} />
+          <Field label="GSTIN" name="gstin" value={v.gstin} onChange={setGstin} error={errors.gstin} placeholder="15-character GST number" hint="Optional. Checked for typing mistakes." className="@lg:col-span-2" maxLength={15} />
           <Field label="Address" name="address" value={v.address} onChange={set("address")} error={errors.address} placeholder="Street, area" className="@lg:col-span-2" maxLength={300} />
           <Field label="City" name="city" value={v.city} onChange={set("city")} error={errors.city} maxLength={80} />
-          <Field label="State" name="state" value={v.state} onChange={set("state")} error={errors.state} maxLength={80} />
+          <StateSelect value={v.state} onChange={set("state")} error={errors.state} warning={gstinStateWarning(v.gstin, v.state)} />
           <Field label="PIN code" name="pincode" value={v.pincode} onChange={set("pincode")} error={errors.pincode} inputMode="numeric" maxLength={6} />
           <Field label="Phone" name="phone" value={v.phone} onChange={set("phone")} error={errors.phone} inputMode="tel" maxLength={20} />
           <Field label="Business email" name="email" value={v.email} onChange={set("email")} error={errors.email} inputMode="email" maxLength={160} />
@@ -309,6 +359,24 @@ export function BusinessProfileForm({
           )}
         </div>
       </form>
+
+      {dirty && (
+        <div
+          role="region"
+          aria-label="Unsaved changes"
+          className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-xl flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 shadow-lg md:bottom-4 md:right-20"
+        >
+          <p className="text-sm font-medium text-ink">You have unsaved changes</p>
+          <div className="flex gap-2">
+            <Button type="button" variant="ghost" size="sm" onClick={() => { setV(saved); setErrors({}); setStatus(null); }}>
+              Discard
+            </Button>
+            <Button type="button" size="sm" disabled={saving} onClick={() => document.querySelector<HTMLFormElement>("form[data-profile-form]")?.requestSubmit()}>
+              {saving ? "Saving…" : "Save changes"}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -40,6 +40,8 @@ export interface PortalTotal {
 
 export interface PublicPortal {
   business: string;
+  /** Whether the business has a logo (fetched from the portal's own logo route). */
+  hasLogo: boolean;
   /** The business's own accent colour ("#RRGGBB") for the page, or null for the default. */
   accent: string | null;
   clientName: string;
@@ -146,6 +148,7 @@ export async function loadPublicPortal(shared: SharedPortal, today: string = tod
 
   return {
     business: profile.businessName || "Your supplier",
+    hasLogo: profile.hasLogo,
     accent: profile.accentColor && accentProblem(profile.accentColor) === null ? profile.accentColor.toUpperCase() : null,
     clientName: client.name,
     todayLabel: formatIsoDate(today),

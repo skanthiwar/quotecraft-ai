@@ -1,4 +1,4 @@
-import { amountCard, ctaButton, emailFrame, fineLines, linkFallback, para, quoteBox } from "./templates";
+import { amountCard, ctaButton, emailFrame, fineLines, linkFallback, para, quoteBox, shareLogoUrl } from "./templates";
 
 /**
  * The email a business sends to ITS client with a quotation, invoice or credit note. It is written from the
@@ -23,6 +23,8 @@ export interface DocumentEmailInput {
   replyTo: string;
   /** The business's own accent colour ("#RRGGBB"); missing = the QuoteCraft default look. */
   accent?: string | null;
+  /** True when the business has a logo: it is then shown at the top of the card, loaded from the share link. */
+  hasLogo?: boolean;
   /** True when a PDF is attached. */
   hasPdf: boolean;
 }
@@ -71,6 +73,7 @@ export function documentEmailMessage(i: DocumentEmailInput): { subject: string; 
 
   const html = emailFrame({
     accent: i.accent,
+    logoUrl: i.hasLogo ? shareLogoUrl(i.url) : null,
     title: subject,
     preheader: intro,
     brand: business,

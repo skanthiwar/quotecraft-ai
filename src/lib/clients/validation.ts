@@ -1,3 +1,4 @@
+import { stateField } from "@/lib/gst/state-field";
 import { z } from "zod";
 import { isValidGstin } from "@/lib/business/gstin";
 import { isCurrencyCode } from "@/lib/money/currencies";
@@ -28,7 +29,7 @@ export const clientSchema = z.object({
     .refine((v) => v === null || isValidGstin(v), "This GSTIN is not valid. Check it for typing mistakes."),
   address: optional(300),
   city: optional(80),
-  state: optional(80),
+  state: stateField,
   pincode: z
     .string()
     .trim()

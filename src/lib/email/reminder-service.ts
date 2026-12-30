@@ -106,6 +106,7 @@ export async function sendInvoiceReminder(
   const mail = reminderEmailMessage({
     businessName: p.seller.name,
     accent: p.seller.accent,
+    hasLogo: !!p.seller.logo,
     docLabel: p.docLabel ?? "Invoice",
     number: p.number ?? null,
     clientName: p.clientName,

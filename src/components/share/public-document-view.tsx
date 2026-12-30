@@ -7,6 +7,7 @@ import type { PublicDocument } from "@/lib/share/public-document";
 import { PaidNotice } from "./paid-notice";
 import { PayNow } from "./pay-now";
 import { QuoteResponse } from "./quote-response";
+import { PublicLogo } from "./public-logo";
 import { ViewBeacon } from "./view-beacon";
 
 /** What a client sees when they open a shared link: the document, its totals, and a PDF download. Read-only. */
@@ -25,6 +26,7 @@ export function PublicDocumentView({ doc, token, beacon = true }: { doc: PublicD
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12" style={accentStyle(p.seller.accent)}>
       {beacon && <ViewBeacon token={token} />}
       <header className="mb-6">
+        <PublicLogo src={p.seller.logo ? `/api/share/${token}/logo` : null} name={p.seller.name} />
         <p className="text-sm font-semibold text-ink-2">{p.seller.name}</p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
           <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">

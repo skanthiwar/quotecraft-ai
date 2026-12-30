@@ -100,6 +100,7 @@ export async function emailDocument(
   // What differs by kind of document: who it is from, how it is described, the figures, and the PDF.
   let sellerName: string;
   let sellerAccent: string | undefined;
+  let hasLogo = false;
   let docLabel: string;
   let number: string | null;
   let clientName: string;
@@ -111,6 +112,7 @@ export async function emailDocument(
     // A proposal has no prices: nothing to show as a figure. The words are in the PDF and on the page.
     sellerName = proposal.pdf.seller.name;
     sellerAccent = proposal.pdf.seller.accent;
+    hasLogo = !!proposal.pdf.seller.logo;
     docLabel = "Proposal";
     number = null;
     clientName = proposal.pdf.clientName;
@@ -130,6 +132,7 @@ export async function emailDocument(
     if (pub.secondDate) facts.push({ label: pub.secondDate.label, value: pub.secondDate.value });
     sellerName = p.seller.name;
     sellerAccent = p.seller.accent;
+    hasLogo = !!p.seller.logo;
     docLabel = p.docLabel ?? "Document";
     number = p.number ?? null;
     clientName = p.clientName;
@@ -137,7 +140,7 @@ export async function emailDocument(
     const safeName = (p.number ?? p.clientName).replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "document";
     filename = `${pub.kind}-${safeName}.pdf`;
   }
-  const mail = documentEmailMessage({ businessName: sellerName, accent: sellerAccent, docLabel, number, clientName, facts, message: input.message, url, replyTo: input.replyTo, hasPdf: true });
+  const mail = documentEmailMessage({ businessName: sellerName, accent: sellerAccent, hasLogo, docLabel, number, clientName, facts, message: input.message, url, replyTo: input.replyTo, hasPdf: true });
 
   const sent = await sendDocumentMail({
     to: input.to,

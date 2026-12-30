@@ -80,10 +80,26 @@ export interface FrameInput {
   brand: string;
   /** Small caps label on the right of the header, e.g. "INVOICE". Optional. */
   eyebrow?: string;
+  /** The sender's logo (absolute web address of the picture), shown at the top of the white card. Client emails only; skipped when it is not a web address. */
+  logoUrl?: string | null;
   /** Already-built, already-escaped HTML for the white card. */
   body: string;
   /** Plain text for the footer under the card (escaped for you). */
   footer: string;
+}
+
+/**
+ * The address of a business's logo for an email, from the private share link we put in that same email
+ * (".../share/<token>" becomes ".../api/share/<token>/logo"). Null when the link is not in that shape.
+ */
+export function shareLogoUrl(shareUrl: string): string | null {
+  return /\/share\/[^/?#]+$/.test(shareUrl) ? shareUrl.replace(/\/share\/([^/?#]+)$/, "/api/share/$1/logo") : null;
+}
+
+/** The logo block at the top of the card. White background on purpose: a dark logo would vanish on the dark header. */
+function logoBlock(url: string | null | undefined, name: string): string {
+  if (!url || !/^https?:\/\//i.test(url)) return "";
+  return `<div style="margin:0 0 22px;"><img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" height="44" style="display:block;height:auto;max-height:44px;max-width:200px;border:0;outline:none;text-decoration:none;"></div>`;
 }
 
 /** The common shell: centred 600px column, dark brand header with a gradient accent line, white card, quiet footer. */
@@ -114,7 +130,7 @@ export function emailFrame(i: FrameInput): string {
     </td></tr>
     <tr><td height="4" bgcolor="${fill.bg}" style="height:4px;line-height:4px;font-size:0;background-color:${fill.bg};background-image:${fill.image};">&nbsp;</td></tr>
     <tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid ${C.border};border-top:0;border-radius:0 0 16px 16px;padding:34px 32px 28px;" class="qc-b">
-${i.body}
+${logoBlock(i.logoUrl, i.brand)}${i.body}
     </td></tr>
     <tr><td align="center" style="padding:22px 20px 0;font:400 12px/1.65 ${FONT};color:${C.ink3};">${escapeHtml(i.footer)}</td></tr>
   </table>
