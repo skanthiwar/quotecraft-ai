@@ -35,21 +35,21 @@ describe("what kind a row is", () => {
 });
 
 describe("day labels use Indian time", () => {
-  it("Today, Yesterday, a date, a date with the year", () => {
-    expect(dayLabel(new Date("2026-12-29T01:00:00Z"), NOW)).toBe("Today");
-    expect(dayLabel(new Date("2026-12-28T10:00:00Z"), NOW)).toBe("Yesterday");
-    expect(dayLabel(new Date("2026-12-24T09:00:00Z"), NOW)).toBe("24 Dec");
-    expect(dayLabel(new Date("2025-12-24T09:00:00Z"), NOW)).toBe("24 Dec 2025");
+  it("Today and Yesterday carry the real date; older days show the weekday and date, with the year when it is not this year", () => {
+    expect(dayLabel(new Date("2026-12-29T01:00:00Z"), NOW)).toBe("Today, 29 Dec");
+    expect(dayLabel(new Date("2026-12-28T10:00:00Z"), NOW)).toBe("Yesterday, 28 Dec");
+    expect(dayLabel(new Date("2026-12-24T09:00:00Z"), NOW)).toBe("Thu, 24 Dec");
+    expect(dayLabel(new Date("2025-12-24T09:00:00Z"), NOW)).toBe("Wed, 24 Dec 2025");
   });
   it("11:30 pm UTC is already tomorrow in India", () => {
-    expect(dayLabel(new Date("2026-12-28T20:00:00Z"), NOW)).toBe("Today");
+    expect(dayLabel(new Date("2026-12-28T20:00:00Z"), NOW)).toBe("Today, 29 Dec");
   });
 });
 
 describe("building the list", () => {
   it("groups by day, newest first, and folds identical neighbours into a count", () => {
     const days = buildActivity(rows, "all", NOW);
-    expect(days.map((d) => d.label)).toEqual(["Today", "Yesterday", "24 Dec", "24 Dec 2025"]);
+    expect(days.map((d) => d.label)).toEqual(["Today, 29 Dec", "Yesterday, 28 Dec", "Thu, 24 Dec", "Wed, 24 Dec 2025"]);
     expect(days[0].items.map((i) => [i.summary, i.count])).toEqual([["Signed in", 1], ["Switched numbering", 3]]);
     expect(days[0].items[1].at).toBe("2026-12-29T06:05:30Z"); // the newest of the three
     expect(itemTotal(days)).toBe(5);
@@ -70,7 +70,7 @@ describe("building the list", () => {
   it("takeItems cuts across day groups and drops empty groups", () => {
     const days = buildActivity(rows, "all", NOW);
     expect(itemTotal(takeItems(days, 2))).toBe(2);
-    expect(takeItems(days, 2).map((d) => d.label)).toEqual(["Today"]);
+    expect(takeItems(days, 2).map((d) => d.label)).toEqual(["Today, 29 Dec"]);
     expect(itemTotal(takeItems(days, 3))).toBe(3);
     expect(takeItems(days, 100)).toHaveLength(4);
     expect(takeItems(days, 0)).toEqual([]);

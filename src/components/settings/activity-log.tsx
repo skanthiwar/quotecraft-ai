@@ -20,7 +20,7 @@ export function ActivityLog({ rows, now }: { rows: ActivityInput[]; now: string 
     <section aria-label="Recent activity" className="mt-8 rounded-lg border border-border bg-surface p-5 shadow-sm">
       <h2 className="text-lg font-bold">Recent activity</h2>
       <p className="mt-1 text-xs text-ink-3">
-        What happened in your account lately, including sign-ins. If you see something you do not recognise, change your password.
+        What happened in your account lately, including sign-ins. Times are India time (IST). If you see something you do not recognise, change your password.
       </p>
       {rows.length === 0 ? (
         <p className="mt-4 text-sm text-ink-2">Nothing yet. Your actions will appear here.</p>

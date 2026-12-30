@@ -6,8 +6,12 @@ import { todayIst } from "@/lib/dates";
 import { summaryStatus } from "@/lib/documents/status";
 import { formatMoney } from "@/lib/money";
 import { DeleteDocumentButton } from "./delete-document-button";
+import { ShowMoreList } from "./show-more-list";
 
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+
+/** The most documents a list page loads (see listDocuments). */
+const LIST_CAP = 100;
 
 const base = { quotation: "/quotations", proposal: "/proposals", invoice: "/invoices", credit_note: "/credit-notes" } as const;
 const fallbackName = { quotation: "Untitled quotation", proposal: "Untitled proposal", invoice: "Untitled invoice", credit_note: "Untitled credit note" } as const;
@@ -16,7 +20,10 @@ const fallbackName = { quotation: "Untitled quotation", proposal: "Untitled prop
 export function DocumentList({ docs, compact = false, irn = {} }: { docs: DocumentSummary[]; compact?: boolean; irn?: Record<string, "registered" | "cancelled" | "needed"> }) {
   const today = todayIst();
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
+    <ShowMoreList
+      className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface shadow-sm"
+      capNote={docs.length >= LIST_CAP ? `These are the ${LIST_CAP} newest. Use Search to find older ones.` : undefined}
+    >
       {docs.map((d) => {
         const Icon = d.type === "proposal" ? FileText : ReceiptIndianRupee;
         const name = d.title || fallbackName[d.type];
@@ -70,7 +77,7 @@ export function DocumentList({ docs, compact = false, irn = {} }: { docs: Docume
           </li>
         );
       })}
-    </ul>
+    </ShowMoreList>
   );
 }
 

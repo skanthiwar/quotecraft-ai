@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackToTop } from "@/components/app/back-to-top";
 import { Logo } from "@/components/brand/logo";
 import { SiteFooter } from "@/components/legal/site-footer";
 import { ButtonLink } from "@/components/ui/button";
@@ -17,7 +18,8 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
           <ButtonLink href="/sign-up" size="sm">Start free</ButtonLink>
         </div>
       </header>
-      <main className="flex-1">{children}</main>
+      <main tabIndex={-1} className="flex-1 outline-none">{children}</main>
+      <BackToTop />
       <SiteFooter />
     </div>
   );

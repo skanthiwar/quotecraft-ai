@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { RoleMobileNav, RoleSidebar } from "@/components/app/role-nav";
 import { RegisterServiceWorker } from "@/components/app/register-sw";
 import { Topbar } from "@/components/app/topbar";
+import { BackToTop } from "@/components/app/back-to-top";
 import { FreePlanUsage } from "@/components/billing/free-plan-usage";
 import { TrialNotice } from "@/components/billing/trial-notice";
 import { requireSession } from "@/lib/auth/session";
@@ -32,7 +33,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </Suspense>
       <div className="min-w-0 flex-1">
         <Topbar />
-        <main className="mx-auto max-w-300 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:px-8 md:pb-10 md:pt-8">
+        <main tabIndex={-1} className="mx-auto max-w-300 px-4 outline-none pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:px-8 md:pb-10 md:pt-8">
           <Suspense fallback={<div className="h-64 animate-pulse rounded-lg bg-lavender-soft" aria-hidden />}>
             <AuthGate>
               <TrialNotice />
@@ -45,6 +46,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={null}>
         <RoleMobileNav />
       </Suspense>
+      <BackToTop aboveMobileNav />
     </div>
   );
 }

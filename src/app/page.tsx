@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { BackToTop } from "@/components/app/back-to-top";
 import { SiteFooter } from "@/components/legal/site-footer";
 import { QuotePreviewCard } from "@/components/marketing/quote-preview-card";
 import { ButtonLink } from "@/components/ui/button";
@@ -309,6 +310,7 @@ export default function Home() {
       </section>
 
       <SiteFooter />
+      <BackToTop />
     </div>
   );
 }

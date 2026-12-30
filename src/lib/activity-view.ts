@@ -42,7 +42,7 @@ export interface ActivityItem {
   security: boolean;
 }
 export interface ActivityDay {
-  /** "Today", "Yesterday" or "24 Dec" (with the year when it is not this year). */
+  /** "Today, 29 Dec", "Yesterday, 28 Dec" or "Thu, 24 Dec" (with the year when it is not this year). Always the real date. */
   label: string;
   items: ActivityItem[];
 }
@@ -54,10 +54,12 @@ const dayNumber = (key: string) => Date.parse(`${key}T00:00:00Z`) / 86_400_000;
 
 export function dayLabel(at: Date, now: Date): string {
   const diff = dayNumber(dayKey(now)) - dayNumber(dayKey(at));
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Yesterday";
   const sameYear = dayKey(at).slice(0, 4) === dayKey(now).slice(0, 4);
-  return new Intl.DateTimeFormat("en-IN", { timeZone: IST, day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) }).format(at);
+  const date = new Intl.DateTimeFormat("en-IN", { timeZone: IST, day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) }).format(at);
+  if (diff === 0) return `Today, ${date}`;
+  if (diff === 1) return `Yesterday, ${date}`;
+  const weekday = new Intl.DateTimeFormat("en-IN", { timeZone: IST, weekday: "short" }).format(at);
+  return `${weekday}, ${date}`;
 }
 
 /** Row counts for each chip, before any folding. */
