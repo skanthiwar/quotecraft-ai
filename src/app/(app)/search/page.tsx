@@ -1,9 +1,11 @@
-import { Search } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
+import { SearchBox } from "@/components/app/search-box";
 import { DocumentList } from "@/components/documents/document-list";
 import { getDb } from "@/db";
 import { requireSession } from "@/lib/auth/session";
+import { matchPages, pagesForRole } from "@/lib/page-search";
 import { cleanQuery, MAX_QUERY_LENGTH, searchWorkspace } from "@/lib/search";
 
 export const metadata = { title: "Search · QuoteCraft AI" };
@@ -12,27 +14,39 @@ export default async function Page({ searchParams }: PageProps<"/search">) {
   const q = cleanQuery((await searchParams).q);
   const session = await requireSession();
   const results = q ? await searchWorkspace(getDb(), session.workspaceId, q) : null;
-  const none = results && results.documents.length === 0 && results.clients.length === 0;
+  const allowedPages = pagesForRole(session.role);
+  const pageMatches = q ? matchPages(allowedPages, q, 5) : [];
+  const none = results && results.documents.length === 0 && results.clients.length === 0 && pageMatches.length === 0;
 
   return (
     <>
-      <PageHeader title="Search" description="Find a quotation, proposal or client by name, title or number." />
-      <form action="/search" role="search" className="relative mb-6 max-w-xl">
-        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          maxLength={MAX_QUERY_LENGTH}
-          aria-label="Search documents and clients"
-          placeholder="e.g. Sample Retail, QT-2026-0001, website…"
-          className="h-11 w-full rounded-sm border border-border bg-surface pl-9 pr-3 text-sm placeholder:text-ink-3"
-        />
-      </form>
+      <PageHeader title="Search" description="Find a quotation, proposal or client by name, title or number, or jump straight to a page." />
+      <div className="mb-6 max-w-xl">
+        <SearchBox pages={allowedPages} variant="page" defaultValue={q} maxLength={MAX_QUERY_LENGTH} />
+      </div>
+
+      {pageMatches.length > 0 && (
+        <section aria-label="Go to" className="mb-8">
+          <h2 className="mb-3 text-lg font-bold">Go to</h2>
+          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
+            {pageMatches.map((p) => (
+              <li key={p.href}>
+                <Link href={p.href} className="group flex min-h-14 items-center gap-3 p-4 hover:bg-lavender-soft">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{p.label}</span>
+                    <span className="block truncate text-xs text-ink-3">{p.hint}</span>
+                  </span>
+                  <ArrowRight className="size-4 shrink-0 text-ink-3 group-hover:text-ink" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {none && (
         <p className="rounded-lg border border-dashed border-border bg-surface p-8 text-center text-sm text-ink-2">
-          Nothing matches “{q}”. Try part of a client name, a document title or a number like QT-2026-0001.
+          Nothing matches “{q}”. Try part of a client name, a document title, a number like QT-2026-0001, or a page name like invoices.
         </p>
       )}
       {results && results.documents.length > 0 && (
