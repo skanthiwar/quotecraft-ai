@@ -1,4 +1,4 @@
-import { boolean, customType, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, customType, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { workspaces } from "./workspace";
 
 /** PostgreSQL bytea <-> Node Buffer (the drivers return Buffer or Uint8Array; we normalise on read). */
@@ -39,5 +39,15 @@ export const businessProfiles = pgTable("business_profiles", {
   einvoiceEnabled: boolean("einvoice_enabled").notNull().default(false),
   // The business's own colour on what its clients see (PDFs, shared pages, emails to clients), "#RRGGBB". Null = the QuoteCraft charcoal.
   accentColor: text("accent_color"),
+  // What a new document starts from. All null = the built-in starting values (15 days, rupees, 18% GST same-state).
+  // defaultDueDays: 0 = no due date filled in; 1 to 365 = that many days after the issue date.
+  defaultDueDays: integer("default_due_days"),
+  defaultCurrency: text("default_currency"),
+  defaultTaxKind: text("default_tax_kind"),
+  defaultGstRate: text("default_gst_rate"),
+  // The authorised signatory's signature or stamp, printed on invoices and credit notes (PDF only). Same rules as the logo.
+  signatureData: bytea("signature_data"),
+  signatureMime: text("signature_mime"),
+  signatureUpdatedAt: timestamp("signature_updated_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });

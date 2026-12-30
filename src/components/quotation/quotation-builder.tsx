@@ -55,6 +55,7 @@ export function QuotationBuilder({
   number,
   sellerGstin = null,
   defaultDates,
+  startForm,
   placeholders,
   ai,
   kind = "quotation",
@@ -72,6 +73,8 @@ export function QuotationBuilder({
   sellerGstin?: string | null;
   /** Issue date and expiry (for an invoice: the due date, in `validUntil`) to start from, computed on the server so they match the user's day in India. */
   defaultDates: { issueDate: string; validUntil: string };
+  /** The business's own starting currency, tax type and GST rate (Settings → Document defaults). Only used for a brand-new document. */
+  startForm?: Partial<Pick<QuoteForm, "currency" | "taxKind" | "gstRatePercent">>;
   /** Examples for empty fields, supplied by a starter template. Never saved or printed. */
   placeholders?: { title?: string; notes?: string };
   /** Whether AI drafting is on and how many drafts are left this month. */
@@ -94,16 +97,18 @@ export function QuotationBuilder({
     if (saved) return saved.form;
     const foreign = initialClient?.currency && initialClient.currency !== "INR" ? initialClient.currency : null;
     // A client usually invoiced in another currency: start in it, with no GST (the owner can change both).
-    if (foreign) return { ...initial, currency: foreign, taxKind: "none" };
-    const s = initialClient ? suggestGstKind(sellerGstin, initialClient.gstin) : null;
-    return s ? { ...initial, taxKind: s.kind } : initial;
+    const base: QuoteForm = { ...initial, ...startForm };
+    if (foreign) return { ...base, currency: foreign, taxKind: "none" };
+    // A tax type the business chose as its default ("No tax") is not overridden by the suggestion.
+    const s = initialClient && base.taxKind !== "none" ? suggestGstKind(sellerGstin, initialClient.gstin) : null;
+    return s ? { ...base, taxKind: s.kind } : base;
   });
   // Once the owner picks a currency themselves, choosing a client never changes it again.
   const [currencyTouched, setCurrencyTouched] = useState(false);
   // The tax kind to go back to if the owner returns to rupees after we switched GST off for a foreign currency.
   const [taxBeforeForeign, setTaxBeforeForeign] = useState<QuoteForm["taxKind"] | null>(null);
   const [gstNote, setGstNote] = useState<string | null>(() =>
-    !saved && initialClient && !(initialClient.currency && initialClient.currency !== "INR") ? (suggestGstKind(sellerGstin, initialClient.gstin)?.reason ?? null) : null,
+    !saved && initialClient && startForm?.taxKind !== "none" && !(initialClient.currency && initialClient.currency !== "INR") ? (suggestGstKind(sellerGstin, initialClient.gstin)?.reason ?? null) : null,
   );
   const [issueDate, setIssueDate] = useState(saved?.issueDate ?? defaultDates.issueDate);
   const [validUntil, setValidUntil] = useState(

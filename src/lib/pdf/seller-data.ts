@@ -1,6 +1,6 @@
 import { getDb } from "@/db";
 import { sniffLogo } from "@/lib/business/logo";
-import { getBusinessProfile, getLogo, type BusinessProfile } from "@/lib/business/profile";
+import { getBusinessProfile, getLogo, getSignature, type BusinessProfile } from "@/lib/business/profile";
 import { accentOrDefault } from "@/lib/brand/accent";
 import type { SellerInfo } from "./seller";
 
@@ -28,8 +28,15 @@ export async function loadSeller(workspaceId: string, fallbackName: string | und
     const format = stored ? sniffLogo(stored.bytes) : null; // re-check: never feed unknown bytes to the renderer
     if (stored && format) logo = { data: stored.bytes, format: format.pdfFormat };
   }
+  let signature: SellerInfo["signature"];
+  if (profile.hasSignature) {
+    const stored = await getSignature(db, workspaceId);
+    const format = stored ? sniffLogo(stored.bytes) : null;
+    if (stored && format) signature = { data: stored.bytes, format: format.pdfFormat };
+  }
   return {
     name,
+    signature,
     gstin: profile.gstin ?? undefined,
     logo,
     details: sellerDetails(profile),

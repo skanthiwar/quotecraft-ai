@@ -6,7 +6,8 @@ import { getAiStatus } from "@/lib/ai/status";
 import { NotAllowed } from "@/components/app/not-allowed";
 import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
-import { getBusinessProfile } from "@/lib/business/profile";
+import { startingForm } from "@/lib/business/defaults";
+import { getBusinessProfile, getDocumentDefaults } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
 import { addDays, todayIst } from "@/lib/dates";
 import { getDocument } from "@/lib/documents/repo";
@@ -21,10 +22,11 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
   const session = await requireSession();
   if (!can(session.role, "write")) return <NotAllowed role={session.role} what="create quotations" />;
   const db = getDb();
-  const [profile, clients, query] = await Promise.all([
+  const [profile, clients, query, defaults] = await Promise.all([
     getBusinessProfile(db, session.workspaceId),
     listClientOptions(db, session.workspaceId),
     searchParams,
+    getDocumentDefaults(db, session.workspaceId),
   ]);
   const uuid = (v: unknown) => (typeof v === "string" && z.uuid().safeParse(v).success ? v : null);
 
@@ -75,6 +77,7 @@ export default async function NewQuotationPage({ searchParams }: PageProps<"/quo
         saved={startedFrom}
         placeholders={fromTemplate?.placeholders}
         defaultDates={defaultDates}
+        startForm={startingForm(defaults)}
       />
     </>
   );

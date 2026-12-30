@@ -269,6 +269,15 @@ export function QuotationPdf({ data }: { data: QuotationPdfData }) {
           </View>
         ) : null}
 
+        {isInvoice && data.seller.signature ? (
+          <View style={{ marginTop: 18, alignSelf: "flex-end", width: 190 }} wrap={false}>
+            <Text style={[s.small, { textAlign: "right" }]}>For {data.seller.name}</Text>
+            {/* eslint-disable-next-line jsx-a11y/alt-text */}
+            <Image src={{ data: data.seller.signature.data, format: data.seller.signature.format }} style={{ height: 52, width: 190, objectFit: "contain", objectPosition: "100% 50%", marginTop: 4 }} />
+            <Text style={[s.small, { textAlign: "right", borderTopWidth: 0.75, borderTopColor: C.ink3, paddingTop: 3 }]}>Authorised signatory</Text>
+          </View>
+        ) : null}
+
         <View style={s.footer} fixed>
           <Text>{data.seller.name}</Text>
           <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />

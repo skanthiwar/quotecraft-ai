@@ -5,7 +5,8 @@ import { getDb } from "@/db";
 import { NotAllowed } from "@/components/app/not-allowed";
 import { can } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
-import { getBusinessProfile } from "@/lib/business/profile";
+import { startingDueDate, startingForm } from "@/lib/business/defaults";
+import { getBusinessProfile, getDocumentDefaults } from "@/lib/business/profile";
 import { listClientOptions } from "@/lib/clients/repo";
 import { addDays, todayIst } from "@/lib/dates";
 import { getDocument } from "@/lib/documents/repo";
@@ -14,22 +15,20 @@ import { withoutRate } from "@/lib/quotation/compute-form";
 
 export const metadata = { title: "New invoice · QuoteCraft AI" };
 
-/** Days to pay, unless the user changes it. Common for Indian B2B work; edit it per invoice. */
-const DEFAULT_DUE_DAYS = 15;
-
 export default async function NewInvoicePage({ searchParams }: PageProps<"/invoices/new">) {
   const session = await requireSession();
   if (!can(session.role, "write")) return <NotAllowed role={session.role} what="create invoices" />;
   const db = getDb();
-  const [profile, clients, query] = await Promise.all([
+  const [profile, clients, query, defaults] = await Promise.all([
     getBusinessProfile(db, session.workspaceId),
     listClientOptions(db, session.workspaceId),
     searchParams,
+    getDocumentDefaults(db, session.workspaceId),
   ]);
   const uuid = (v: unknown) => (typeof v === "string" && z.uuid().safeParse(v).success ? v : null);
   const today = todayIst();
   // For an invoice the builder's second date is the due date.
-  const defaultDates = { issueDate: today, validUntil: addDays(today, DEFAULT_DUE_DAYS) };
+  const defaultDates = { issueDate: today, validUntil: startingDueDate(today, defaults, addDays) };
 
   let start: SavedQuotation | undefined;
   let note: string | null = null;
@@ -92,6 +91,7 @@ export default async function NewInvoicePage({ searchParams }: PageProps<"/invoi
         initialClient={initialClient}
         saved={start}
         defaultDates={defaultDates}
+        startForm={startingForm(defaults)}
       />
     </>
   );

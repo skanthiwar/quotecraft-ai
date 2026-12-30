@@ -6,6 +6,8 @@ export interface SellerInfo {
   /** The seller's GSTIN, when set. Decides between "Tax invoice" and plain "Invoice". */
   gstin?: string;
   logo?: { data: Buffer; format: "png" | "jpg" };
+  /** The authorised signatory's signature or stamp. Printed on invoices and credit notes only, never on a shared web page. */
+  signature?: { data: Buffer; format: "png" | "jpg" };
   /** Already-formatted lines under the name (address, GSTIN, contact). */
   details: string[];
   /** Printed on quotations: bank/UPI details and standard terms from the business profile. */
