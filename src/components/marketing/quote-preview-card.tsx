@@ -28,8 +28,8 @@ export function QuotePreviewCard({ className = "" }: { className?: string }) {
     >
       <div className="flex items-start justify-between border-b-2 border-ink pb-4">
         <div>
-          <div className="font-display text-[15px] font-extrabold">Your Business Name</div>
-          <div className="mt-0.5 text-[10px] text-ink-3">Your city, India</div>
+          <div className="font-display text-[15px] font-extrabold">QuoteCraft AI</div>
+          <div className="mt-0.5 text-[10px] text-ink-3">India</div>
         </div>
         <div className="text-right">
           <div className="font-display text-base font-bold text-indigo">Quotation</div>
